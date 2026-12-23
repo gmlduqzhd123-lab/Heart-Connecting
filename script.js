@@ -1,16 +1,20 @@
-// 마음잇기 AI — 메인 앱 로직
+// 마음잇기 AI — 메인 앱 로직 (v4 UI/UX)
 const STORAGE_PREFIX = 'hc_';
 const STORAGE_KEYS = {
   opened: `${STORAGE_PREFIX}opened`,
   favorites: `${STORAGE_PREFIX}favorites`,
   settings: `${STORAGE_PREFIX}settings`,
   swappedCount: `${STORAGE_PREFIX}swapped_count`,
+  reflectionMeta: `${STORAGE_PREFIX}ref_meta`,
+  unlockedBadges: `${STORAGE_PREFIX}unlocked_badges`,
   migrated: `${STORAGE_PREFIX}migrated_v2`,
 };
 
 let scenarios = [];
 let currentScenario = null;
 let currentFilter = 'all';
+let currentEmotion = 'all';
+let emotionPanelOpen = false;
 let showingFavorites = false;
 let showingReflections = false;
 let displayLimit = 12;
@@ -21,6 +25,8 @@ let stepInputs = { 1: '', 2: '', 3: '' };
 let memoryMode = false;
 let fontSizeLevel = 0; // 0: 보통, 1: 크게, 2: 아주 크게
 let boardMode = false;
+let boardStep = '1';
+let kindHidden = false;
 
 let lessonTimer = null;
 let lessonTotalSeconds = 0;
@@ -28,9 +34,22 @@ let lessonRemaining = 0;
 let lessonPaused = false;
 let lessonPresetMinutes = 0;
 let toastTimer = null;
+let reflectionAutosaveTimer = null;
+
+let activeTtsTarget = null; // 'situation' | 'scripts' | null
+let lastFocusedBeforeModal = null;
+let openModalId = null;
 
 const FONT_SIZE_LABELS = ['가 보통', '가 크게', '가 아주 크게'];
-const CATEGORY_ORDER = ['친구 관계', '모둠 활동', '수업 중', '놀이터', '급식시간', '쉬는 시간'];
+const CATEGORY_ORDER = [
+  '친구 관계',
+  '모둠 활동',
+  '수업 중',
+  '놀이터',
+  '급식시간',
+  '쉬는 시간',
+  '온라인·디지털',
+];
 
 const encourageMessages = [
   '잘했어! 친구 마음을 생각해보는 게 정말 어려웠을 텐데 용감했어.',
@@ -48,6 +67,7 @@ const teacherTips = {
   '놀이터': '체육 시간이나 쉬는 시간 후 간단한 대화 자료로 활용하기 좋습니다.',
   '급식시간': '급식 후 짧은 성찰 활동으로 연결하면 효과가 있습니다.',
   '쉬는 시간': '갈등 상황 직후 바로 연습하기 좋은 주제입니다.',
+  '온라인·디지털': '디지털 시민성·사이버 폭력 예방 수업에 활용해 보세요. “화면 너머에도 친구가 있다”는 점을 함께 짚어 주면 좋습니다.',
 };
 
 const EMOTION_CHIPS = [
@@ -83,7 +103,7 @@ const stepPrompts = {
 
 const lessonPresets = {
   5: '5분 수업: 상황 1개 선택 → 1단계 내 마음 말하기 → 느낌 나누기',
-  10: '10분 수업: 상황 1개 → 3단계 말하기 → 역할 바꾸기 → 짧은 성찰',
+  10: '10분 수업: 상황 1개 → 말 비교 & 3단계 연습 → 역할 바꾸기 → 짧은 성찰',
   40: '40분 수업: 추천 상황 2~3개 → 모둠 역할극 → 전체 나눔 → 활동지 성찰',
 };
 
@@ -94,6 +114,10 @@ function escapeHtml(value) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function formatDateYmd(date = new Date()) {
+  return `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')}`;
 }
 
 function showToast(message) {
@@ -107,7 +131,124 @@ function showToast(message) {
   }, 2600);
 }
 
-// 같은 도메인(gmlduqzhd123-lab.github.io)의 다른 엽쌤 앱과 충돌을 막기 위해 hc_ 접두어 사용
+// 배지 획득·성찰 저장 시 가벼운 축하 마이크로 애니메이션 (감속 설정 시 생략)
+function celebrateSparkles() {
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const layer = document.createElement('div');
+  layer.className = 'sparkle-layer';
+  layer.setAttribute('aria-hidden', 'true');
+  const icons = ['💖', '✨', '🌟', '🎉', '💛', '💫'];
+  for (let i = 0; i < 10; i++) {
+    const p = document.createElement('span');
+    p.className = 'sparkle-dot';
+    p.textContent = icons[i % icons.length];
+    p.style.left = `${18 + Math.random() * 64}%`;
+    p.style.animationDelay = `${(i * 0.045).toFixed(2)}s`;
+    p.style.setProperty('--drift', `${Math.round((Math.random() - 0.5) * 90)}px`);
+    layer.appendChild(p);
+  }
+  document.body.appendChild(layer);
+  setTimeout(() => layer.remove(), 1250);
+}
+
+// ===== 음성 읽어주기 (TTS · 오프라인 브라우저 내장 음성) =====
+function isTtsSupported() {
+  return typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+}
+
+function stopSpeaking() {
+  if (isTtsSupported()) {
+    try { window.speechSynthesis.cancel(); } catch {}
+  }
+  activeTtsTarget = null;
+  updateTtsButtons();
+}
+
+function updateTtsButtons() {
+  const sitBtn = document.getElementById('tts-situation-btn');
+  const scrBtn = document.getElementById('tts-scripts-btn');
+  const supported = isTtsSupported();
+  if (sitBtn) {
+    sitBtn.classList.toggle('hidden', !supported);
+    sitBtn.classList.toggle('speaking', activeTtsTarget === 'situation');
+    sitBtn.textContent = activeTtsTarget === 'situation' ? '⏹ 멈추기' : '🔊 상황 듣기';
+  }
+  if (scrBtn) {
+    scrBtn.classList.toggle('hidden', !supported);
+    scrBtn.classList.toggle('speaking', activeTtsTarget === 'scripts');
+    scrBtn.textContent = activeTtsTarget === 'scripts' ? '⏹ 멈추기' : '🔊 대화 듣기';
+  }
+}
+
+function speakText(text, target) {
+  if (!isTtsSupported()) {
+    showToast('이 브라우저에서는 음성 읽어주기를 지원하지 않아요.');
+    return;
+  }
+  if (activeTtsTarget === target) {
+    stopSpeaking();
+    return;
+  }
+  stopSpeaking();
+  try {
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'ko-KR';
+    utter.rate = 0.96;
+    const voices = window.speechSynthesis.getVoices() || [];
+    const koVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('ko'));
+    if (koVoice) utter.voice = koVoice;
+    activeTtsTarget = target;
+    updateTtsButtons();
+    utter.onend = () => {
+      if (activeTtsTarget === target) {
+        activeTtsTarget = null;
+        updateTtsButtons();
+      }
+    };
+    utter.onerror = () => {
+      if (activeTtsTarget === target) {
+        activeTtsTarget = null;
+        updateTtsButtons();
+      }
+    };
+    window.speechSynthesis.speak(utter);
+  } catch {
+    activeTtsTarget = null;
+    updateTtsButtons();
+    showToast('음성을 재생하지 못했어요.');
+  }
+}
+
+// ===== 모달 접근성 (포커스 이동 · 트랩 · 복원) =====
+function getFocusableElements(container) {
+  return [...container.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')]
+    .filter(el => el.offsetParent !== null);
+}
+
+function openModal(id) {
+  const modal = document.getElementById(id);
+  if (!modal) return;
+  lastFocusedBeforeModal = document.activeElement;
+  openModalId = id;
+  modal.classList.remove('hidden');
+  const focusables = getFocusableElements(modal);
+  if (focusables.length > 0) focusables[0].focus();
+}
+
+function closeModal(id) {
+  const modal = document.getElementById(id);
+  if (!modal || modal.classList.contains('hidden')) return;
+  modal.classList.add('hidden');
+  if (openModalId === id) {
+    openModalId = null;
+    if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+      lastFocusedBeforeModal.focus();
+    }
+    lastFocusedBeforeModal = null;
+  }
+}
+
+// ===== 같은 도메인 다른 엽쌤 앱과 localStorage 충돌 방지 =====
 function migrateLegacyStorage() {
   try {
     if (localStorage.getItem(STORAGE_KEYS.migrated)) return;
@@ -140,9 +281,7 @@ function migrateLegacyStorage() {
       }
     }
     localStorage.setItem(STORAGE_KEYS.migrated, '1');
-  } catch {
-    // localStorage 접근 불가 환경(프라이빗 모드 등)에서는 조용히 무시
-  }
+  } catch {}
 }
 
 function getStorage(key, fallback) {
@@ -170,16 +309,30 @@ function getStepsKey(id) {
   return `${STORAGE_PREFIX}steps_${id}`;
 }
 
+function getReflectionMetaMap() {
+  const meta = getStorage(STORAGE_KEYS.reflectionMeta, {});
+  return meta && typeof meta === 'object' ? meta : {};
+}
+
+function setReflectionMetaDate(id, dateStr) {
+  if (memoryMode) return;
+  const meta = getReflectionMetaMap();
+  meta[id] = dateStr;
+  setStorage(STORAGE_KEYS.reflectionMeta, meta);
+}
+
 function getAllReflectionIds() {
   if (memoryMode) return [];
+  const validIds = new Set(scenarios.map(s => s.id));
   const ids = [];
   try {
     const prefix = `${STORAGE_PREFIX}reflection_`;
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
       if (key && key.startsWith(prefix)) {
+        const id = key.slice(prefix.length);
         const val = (localStorage.getItem(key) || '').trim();
-        if (val) ids.push(key.slice(prefix.length));
+        if (val && (validIds.size === 0 || validIds.has(id))) ids.push(id);
       }
     }
   } catch {}
@@ -243,7 +396,6 @@ function updateMemoryBanner() {
   if (banner) banner.classList.toggle('hidden', !memoryMode);
 }
 
-// 추천 시나리오(24개)를 6개 카테고리에서 번갈아 배치해 첫 화면부터 모든 영역이 골고루 보이게 정렬
 function orderForAllView(items) {
   const recommended = items.filter(s => s.teaching?.recommended);
   const regular = items.filter(s => !s.teaching?.recommended);
@@ -279,15 +431,16 @@ async function loadScenarios() {
       throw new Error('empty or invalid data');
     }
     scenarios = data.scenarios;
-    renderDashboard();
+    renderDashboard(false);
     renderTodayRecommend();
     renderLessonPresets();
     updateModeUI();
+    updateTtsButtons();
     renderScenarioList('all');
     handleHashRoute();
   } catch {
     listEl.innerHTML =
-      '<p style="text-align:center; color:#c00;">상황 자료를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.</p>' +
+      '<p class="empty-message">상황 자료를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.</p>' +
       '<button type="button" onclick="location.reload()" class="load-more-btn">다시 시도</button>';
     document.getElementById('stats').textContent = '자료를 불러오지 못했습니다.';
     document.getElementById('today-card').innerHTML = '<p>추천 자료를 준비 중입니다.</p>';
@@ -321,7 +474,7 @@ function toggleFavorite(id) {
   else favs = favs.filter(f => f !== id);
   setStorage(STORAGE_KEYS.favorites, favs);
   updateFavButton();
-  renderDashboard();
+  renderDashboard(false);
   showToast(adding ? '⭐ 즐겨찾기에 저장했어요.' : '즐겨찾기에서 뺐어요.');
 }
 
@@ -329,11 +482,28 @@ function updateFavButton() {
   const btn = document.getElementById('fav-btn');
   if (!currentScenario || !btn) return;
   const isFav = getFavorites().includes(currentScenario.id);
-  btn.textContent = isFav ? '★ 즐겨찾기됨' : '☆ 즐겨찾기';
+  btn.textContent = isFav ? '★ 저장됨' : '☆ 저장';
   btn.classList.toggle('active', isFav);
 }
 
-function renderAchievements(openedIds, reflectionCount, stepsCount) {
+function computeBadges(openedIds, reflectionCount, stepsCount) {
+  const openedSet = new Set(openedIds);
+  const categoriesCovered = new Set(
+    scenarios.filter(s => openedSet.has(s.id)).map(s => s.category)
+  ).size;
+  const swappedCount = Number(getStorage(STORAGE_KEYS.swappedCount, 0)) || 0;
+
+  return [
+    { id: 'first_step', icon: '🌱', label: '첫 발걸음', unlocked: openedIds.length >= 1 },
+    { id: 'voice_builder', icon: '💬', label: '마음 표현가', unlocked: stepsCount >= 1 },
+    { id: 'role_swap', icon: '🔄', label: '입장 바꾸기', unlocked: swappedCount >= 1 },
+    { id: 'reflector', icon: '✍️', label: '성찰 기록가', unlocked: reflectionCount >= 1 },
+    { id: 'explorer', icon: '🌟', label: '공감 탐험가', unlocked: openedIds.length >= 5 },
+    { id: 'all_cats', icon: '🏆', label: '7개 영역 정복', unlocked: categoriesCovered >= CATEGORY_ORDER.length },
+  ];
+}
+
+function renderAchievements(openedIds, reflectionCount, stepsCount, celebrateNew = false) {
   const el = document.getElementById('achievement');
   if (!el) return;
   if (memoryMode) {
@@ -341,24 +511,24 @@ function renderAchievements(openedIds, reflectionCount, stepsCount) {
     return;
   }
 
-  const openedSet = new Set(openedIds);
-  const categoriesCovered = new Set(
-    scenarios.filter(s => openedSet.has(s.id)).map(s => s.category)
-  ).size;
-  const swappedCount = Number(getStorage(STORAGE_KEYS.swappedCount, 0)) || 0;
-
-  const badges = [
-    { icon: '🌱', label: '첫 발걸음', unlocked: openedIds.length >= 1 },
-    { icon: '💬', label: '마음 표현가', unlocked: stepsCount >= 1 },
-    { icon: '🔄', label: '입장 바꾸기', unlocked: swappedCount >= 1 },
-    { icon: '✍️', label: '성찰 기록가', unlocked: reflectionCount >= 1 },
-    { icon: '🌟', label: '공감 탐험가', unlocked: openedIds.length >= 5 },
-    { icon: '🏆', label: '6개 영역 정복', unlocked: categoriesCovered >= 6 },
-  ];
-
+  const badges = computeBadges(openedIds, reflectionCount, stepsCount);
   const unlocked = badges.filter(b => b.unlocked);
+  const unlockedIds = unlocked.map(b => b.id);
+
+  const prevUnlocked = getStorage(STORAGE_KEYS.unlockedBadges, null);
+  if (celebrateNew && Array.isArray(prevUnlocked)) {
+    const prevSet = new Set(prevUnlocked);
+    const newlyUnlocked = unlocked.filter(b => !prevSet.has(b.id));
+    if (newlyUnlocked.length > 0) {
+      const first = newlyUnlocked[0];
+      showToast(`🎉 새 배지 획득! [${first.icon} ${first.label}]`);
+      celebrateSparkles();
+    }
+  }
+  setStorage(STORAGE_KEYS.unlockedBadges, unlockedIds);
+
   if (unlocked.length === 0) {
-    el.innerHTML = '<span class="achievement-hint">상황을 하나 골라 연습하면 첫 배지(🌱)를 받을 수 있어요!</span>';
+    el.innerHTML = '<span class="achievement-hint">상황을 하나 골라 연습하면 첫 배지(🌱)를 받아요!</span>';
     el.classList.remove('hidden');
     return;
   }
@@ -369,7 +539,7 @@ function renderAchievements(openedIds, reflectionCount, stepsCount) {
   el.classList.remove('hidden');
 }
 
-function renderDashboard() {
+function renderDashboard(celebrateNew = false) {
   const opened = getOpened();
   const reflectionCount = getAllReflectionIds().length;
   const stepsCount = getAllPracticedStepsCount();
@@ -379,7 +549,19 @@ function renderDashboard() {
   const statsEl = document.getElementById('stats');
   if (statsEl) {
     const modeSuffix = memoryMode ? ' · 기록 안 함' : '';
-    statsEl.textContent = `본 상황 ${opened.length}/${total}개 · 성찰 ${reflectionCount}개 · 즐겨찾기 ${favs}개${modeSuffix}`;
+    statsEl.textContent = `본 상황 ${opened.length}/${total}개 · 성찰 ${reflectionCount}개 · 저장 ${favs}개${modeSuffix}`;
+  }
+
+  const favBadge = document.getElementById('fav-count-badge');
+  const refBadge = document.getElementById('ref-count-badge');
+  if (favBadge) favBadge.textContent = String(favs);
+  if (refBadge) refBadge.textContent = String(reflectionCount);
+
+  // 저장된 기록이 1개 이상일 때만 '기록 지우기' 노출해 첫 방문 화면 정리
+  const resetBtn = document.getElementById('reset-data-btn');
+  if (resetBtn) {
+    const hasAnySaved = !memoryMode && (opened.length > 0 || reflectionCount > 0 || favs > 0 || stepsCount > 0);
+    resetBtn.classList.toggle('hidden', !hasAnySaved);
   }
 
   const fillEl = document.getElementById('overall-progress-fill');
@@ -388,7 +570,7 @@ function renderDashboard() {
     fillEl.style.width = `${pct}%`;
   }
 
-  renderAchievements(opened, reflectionCount, stepsCount);
+  renderAchievements(opened, reflectionCount, stepsCount, celebrateNew);
 }
 
 function formatPreview(text, maxLen) {
@@ -396,6 +578,7 @@ function formatPreview(text, maxLen) {
   return clean.length > maxLen ? `${clean.slice(0, maxLen)}...` : clean;
 }
 
+// 이중 중첩 카드를 제거한 단일 히어로 추천 카드
 function renderTodayRecommend() {
   if (scenarios.length === 0) return;
   const recommended = scenarios.filter(s => s.teaching?.recommended);
@@ -408,17 +591,23 @@ function renderTodayRecommend() {
     : '';
 
   document.getElementById('today-card').innerHTML = `
-    <div class="scenario-item" data-id="${escapeHtml(scenario.id)}" style="margin:0;">
-      <div class="top-row">
-        <span class="cat-badge">${escapeHtml(scenario.category)}</span>
+    <button type="button" class="today-hero-btn scenario-item" data-id="${escapeHtml(scenario.id)}" data-cat="${escapeHtml(scenario.category)}">
+      <div class="today-badges">
+        <span class="cat-badge" data-cat="${escapeHtml(scenario.category)}">${escapeHtml(scenario.category)}</span>
         ${emotionTag}
-        <span class="item-title">${escapeHtml(scenario.title)} ⭐</span>
       </div>
-      <div class="item-preview">${escapeHtml(formatPreview(scenario.situation, 75))}</div>
-    </div>
+      <div class="today-title">${escapeHtml(scenario.title)} ⭐</div>
+      <div class="today-preview">${escapeHtml(formatPreview(scenario.situation, 78))}</div>
+      <span class="today-cta">바로 연습하기 →</span>
+    </button>
   `;
   const card = document.querySelector('#today-card .scenario-item');
   if (card) card.addEventListener('click', () => openScenario(scenario.id));
+}
+
+function filterByEmotion(items) {
+  if (currentEmotion === 'all') return items;
+  return items.filter(s => s.teaching?.emotion === currentEmotion);
 }
 
 function filterBySearch(items) {
@@ -433,6 +622,35 @@ function filterBySearch(items) {
   );
 }
 
+function updateEmotionToggleUI() {
+  const toggleBtn = document.getElementById('emotion-toggle-btn');
+  const wrap = document.getElementById('emotion-filter-wrap');
+  const pill = document.getElementById('active-emotion-pill');
+  const resetBtn = document.getElementById('emotion-reset-btn');
+
+  if (wrap) wrap.classList.toggle('hidden', !emotionPanelOpen);
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-expanded', emotionPanelOpen ? 'true' : 'false');
+    toggleBtn.classList.toggle('open', emotionPanelOpen);
+    toggleBtn.classList.toggle('has-selection', currentEmotion !== 'all');
+  }
+  if (pill) {
+    if (currentEmotion !== 'all') {
+      pill.textContent = currentEmotion;
+      pill.classList.remove('hidden');
+    } else {
+      pill.textContent = '';
+      pill.classList.add('hidden');
+    }
+  }
+  if (resetBtn) resetBtn.classList.toggle('hidden', currentEmotion === 'all');
+}
+
+function updateCollectionTabsUI() {
+  document.getElementById('favorites-btn')?.classList.toggle('active', showingFavorites);
+  document.getElementById('reflections-btn')?.classList.toggle('active', showingReflections);
+}
+
 function renderProgressInfo(filtered, label) {
   const el = document.getElementById('progress-info');
   if (!el) return;
@@ -441,14 +659,16 @@ function renderProgressInfo(filtered, label) {
   const total = filtered.length;
   const pct = total > 0 ? Math.round((practicedInView / total) * 100) : 0;
 
+  const emotionSuffix = currentEmotion !== 'all' ? ` · #${currentEmotion}` : '';
+
   if (searchQuery) {
-    el.innerHTML = `<span>“<strong>${escapeHtml(searchQuery)}</strong>” 검색 결과 <strong>${total}개</strong></span>`;
+    el.innerHTML = `<span>“<strong>${escapeHtml(searchQuery)}</strong>”${escapeHtml(emotionSuffix)} 검색 결과 <strong>${total}개</strong></span>`;
     return;
   }
 
   el.innerHTML = `
     <div class="progress-info-row">
-      <span><strong>${escapeHtml(label)}</strong> · 총 ${total}개 중 ${practicedInView}개 연습함 (${pct}%)</span>
+      <span><strong>${escapeHtml(label)}${escapeHtml(emotionSuffix)}</strong> · 총 ${total}개 중 ${practicedInView}개 연습함 (${pct}%)</span>
     </div>
     <div class="mini-progress-track" aria-hidden="true">
       <div class="mini-progress-fill" style="width:${pct}%"></div>
@@ -456,9 +676,10 @@ function renderProgressInfo(filtered, label) {
   `;
 }
 
-function renderListItems(items, container) {
+function renderListItems(items, container, includeReflectionPreview = false) {
   const openedSet = new Set(getOpened());
   const reflectionSet = new Set(getAllReflectionIds());
+  const metaMap = includeReflectionPreview ? getReflectionMetaMap() : {};
   const limited = items.slice(0, displayLimit);
 
   container.innerHTML = limited.map(s => {
@@ -471,15 +692,30 @@ function renderListItems(items, container) {
       ? '<span class="done-badge">성찰 완료</span>'
       : (isOpened ? '<span class="seen-badge">연습함</span>' : '');
 
+    let refPreviewHtml = '';
+    if (includeReflectionPreview && !memoryMode) {
+      const refText = (localStorage.getItem(getReflectionKey(s.id)) || '').trim();
+      const savedDate = metaMap[s.id] ? `<span class="ref-date">${escapeHtml(metaMap[s.id])}</span>` : '';
+      if (refText) {
+        refPreviewHtml = `
+          <div class="reflection-snippet">
+            <div class="reflection-snippet-head"><span>✍️ 나의 성찰</span>${savedDate}</div>
+            <p>${escapeHtml(formatPreview(refText, 120))}</p>
+          </div>
+        `;
+      }
+    }
+
     return `
-      <button type="button" class="scenario-item" data-id="${escapeHtml(s.id)}">
+      <button type="button" class="scenario-item" data-id="${escapeHtml(s.id)}" data-cat="${escapeHtml(s.category)}">
         <div class="top-row">
-          <span class="cat-badge">${escapeHtml(s.category)}</span>
+          <span class="cat-badge" data-cat="${escapeHtml(s.category)}">${escapeHtml(s.category)}</span>
           ${emotion}
-          <span class="item-title">${escapeHtml(s.title)}${s.teaching?.recommended ? ' ⭐' : ''}</span>
           ${statusBadge}
         </div>
+        <div class="item-title">${escapeHtml(s.title)}${s.teaching?.recommended ? ' ⭐' : ''}</div>
         <div class="item-preview">${escapeHtml(formatPreview(s.situation, 76))}</div>
+        ${refPreviewHtml}
       </button>
     `;
   }).join('');
@@ -497,6 +733,79 @@ function renderListItems(items, container) {
   });
 }
 
+function updatePortfolioBar(items) {
+  const bar = document.getElementById('portfolio-bar');
+  const countEl = document.getElementById('portfolio-count-text');
+  if (!bar) return;
+  if (!showingReflections || memoryMode || items.length === 0) {
+    bar.classList.add('hidden');
+    return;
+  }
+  if (countEl) countEl.textContent = `총 ${items.length}개의 성찰 기록`;
+  bar.classList.remove('hidden');
+}
+
+function buildPortfolioEntries() {
+  if (memoryMode) return [];
+  const metaMap = getReflectionMetaMap();
+  const refIds = new Set(getAllReflectionIds());
+  return scenarios
+    .filter(s => refIds.has(s.id))
+    .map(s => ({
+      scenario: s,
+      text: (localStorage.getItem(getReflectionKey(s.id)) || '').trim(),
+      date: metaMap[s.id] || '',
+    }))
+    .filter(e => e.text);
+}
+
+function buildPortfolioPlainText() {
+  const entries = buildPortfolioEntries();
+  if (entries.length === 0) return '';
+  const header = `마음잇기 AI · 나의 성찰 모음 (${formatDateYmd()})\n총 ${entries.length}개 기록\n${'='.repeat(40)}\n\n`;
+  const body = entries.map((e, i) => {
+    const datePart = e.date ? ` (${e.date})` : '';
+    return `${i + 1}. [${e.scenario.category}] ${e.scenario.title}${datePart}\n${e.text}`;
+  }).join('\n\n----------------------------------------\n\n');
+  return header + body + '\n';
+}
+
+function printPortfolio() {
+  const entries = buildPortfolioEntries();
+  if (entries.length === 0) {
+    showToast('인쇄할 성찰 기록이 아직 없어요.');
+    return;
+  }
+  const container = document.getElementById('print-portfolio');
+  if (!container) return;
+  container.innerHTML = `
+    <div class="print-header">
+      <div class="print-header-title">마음잇기 AI · 나의 성찰 포트폴리오</div>
+      <div class="print-header-meta">
+        <span>학년: ____</span>
+        <span>반: ____</span>
+        <span>이름: ____________</span>
+        <span>출력일: ${escapeHtml(formatDateYmd())}</span>
+      </div>
+    </div>
+    ${entries.map((e, i) => `
+      <div class="portfolio-print-card">
+        <div class="portfolio-print-title">${i + 1}. [${escapeHtml(e.scenario.category)}] ${escapeHtml(e.scenario.title)} ${e.date ? `<span class="portfolio-print-date">(${escapeHtml(e.date)})</span>` : ''}</div>
+        <p class="portfolio-print-sit">${escapeHtml(e.scenario.situation)}</p>
+        <div class="portfolio-print-body">${escapeHtml(e.text)}</div>
+      </div>
+    `).join('')}
+  `;
+  document.body.classList.add('printing-portfolio');
+  const cleanup = () => {
+    document.body.classList.remove('printing-portfolio');
+    window.removeEventListener('afterprint', cleanup);
+  };
+  window.addEventListener('afterprint', cleanup);
+  window.print();
+  setTimeout(cleanup, 1500);
+}
+
 function refreshCurrentList() {
   if (showingFavorites) renderFavorites();
   else if (showingReflections) renderReflections();
@@ -507,6 +816,8 @@ function renderScenarioList(category) {
   currentFilter = category;
   showingFavorites = false;
   showingReflections = false;
+  updateCollectionTabsUI();
+  updatePortfolioBar([]);
   const container = document.getElementById('scenario-list');
 
   let filtered;
@@ -522,6 +833,7 @@ function renderScenarioList(category) {
     label = category;
   }
 
+  filtered = filterByEmotion(filtered);
   filtered = filterBySearch(filtered);
   renderProgressInfo(filtered, label);
   document.getElementById('list-title').textContent = searchQuery
@@ -529,48 +841,90 @@ function renderScenarioList(category) {
     : (category === 'recommended' ? '추천 상황 모아보기 ⭐' : '상황 선택하기');
 
   if (filtered.length === 0) {
-    container.innerHTML = '<p class="empty-message">해당 조건의 시나리오가 없습니다. 다른 키워드나 카테고리를 선택해 보세요. 😊</p>';
+    container.innerHTML = '<p class="empty-message">해당 조건의 시나리오가 없습니다. 다른 감정이나 카테고리를 선택해 보세요. 😊</p>';
     return;
   }
 
-  renderListItems(filtered, container);
+  renderListItems(filtered, container, false);
 }
 
 function renderFavorites() {
   showingFavorites = true;
   showingReflections = false;
+  updateCollectionTabsUI();
+  updatePortfolioBar([]);
   const favs = getFavorites();
   let filtered = scenarios.filter(s => favs.includes(s.id));
+  filtered = filterByEmotion(filtered);
   filtered = filterBySearch(filtered);
   const container = document.getElementById('scenario-list');
   document.getElementById('list-title').textContent = '내가 저장한 상황';
   renderProgressInfo(filtered, '즐겨찾기');
   if (filtered.length === 0) {
-    container.innerHTML = '<p class="empty-message">아직 저장한 상황이 없어요. 마음에 드는 상황에서 ☆ 즐겨찾기를 눌러보세요!</p>';
+    container.innerHTML = '<p class="empty-message">아직 저장한 상황이 없어요. 마음에 드는 상황에서 ☆ 저장을 눌러보세요!</p>';
     return;
   }
-  renderListItems(filtered, container);
+  renderListItems(filtered, container, false);
 }
 
 function renderReflections() {
   showingFavorites = false;
   showingReflections = true;
+  updateCollectionTabsUI();
   const container = document.getElementById('scenario-list');
   document.getElementById('list-title').textContent = '내가 작성한 성찰';
   if (memoryMode) {
+    updatePortfolioBar([]);
     document.getElementById('progress-info').innerHTML = '';
     container.innerHTML = '<p class="empty-message">기록 안 함(공용 기기) 모드에서는 성찰이 저장되지 않습니다.</p>';
     return;
   }
   const refIds = new Set(getAllReflectionIds());
-  const items = scenarios.filter(s => refIds.has(s.id));
+  let items = scenarios.filter(s => refIds.has(s.id));
+  items = filterByEmotion(items);
   const filtered = filterBySearch(items);
+  updatePortfolioBar(filtered);
   renderProgressInfo(filtered, '작성한 성찰');
   if (filtered.length === 0) {
     container.innerHTML = '<p class="empty-message">아직 작성한 성찰이 없어요. 상황을 연습한 뒤 나의 성찰을 남겨보세요!</p>';
     return;
   }
-  renderListItems(filtered, container);
+  renderListItems(filtered, container, true);
+}
+
+// ===== 3단계 말하기 & 활동지 인쇄 =====
+function syncPrintSteps() {
+  const box = document.getElementById('print-steps-box');
+  if (!box) return;
+  const rows = [
+    { title: '1. 내 마음 말하기', text: stepInputs[1]?.trim() || '' },
+    { title: '2. 친구 입장 생각하기', text: stepInputs[2]?.trim() || '' },
+    { title: '3. 좋은 말 찾기', text: stepInputs[3]?.trim() || '' },
+  ];
+  box.innerHTML = `
+    <div class="print-steps-title">3단계 말하기 연습 (나-전달법)</div>
+    ${rows.map(r => `
+      <div class="print-step-row">
+        <div class="print-step-label">${escapeHtml(r.title)}</div>
+        <div class="print-step-answer ${r.text ? '' : 'is-blank'}">${r.text ? escapeHtml(r.text) : ''}</div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function updateJumpNavCompletion() {
+  const hasSteps = Boolean(stepInputs[1]?.trim() || stepInputs[2]?.trim() || stepInputs[3]?.trim());
+  const hasRef = Boolean((document.getElementById('reflection')?.value || '').trim());
+  const roleBtn = document.querySelector('.jump-btn[data-jump="sec-roleplay"]');
+  const refBtn = document.querySelector('.jump-btn[data-jump="sec-reflection"]');
+  if (roleBtn) {
+    roleBtn.textContent = hasSteps ? '③ 3단계 연습 ✓' : '③ 3단계 연습';
+    roleBtn.classList.toggle('completed', hasSteps);
+  }
+  if (refBtn) {
+    refBtn.textContent = hasRef ? '④ 성찰 ✓' : '④ 성찰';
+    refBtn.classList.toggle('completed', hasRef);
+  }
 }
 
 function persistStepInputs() {
@@ -585,6 +939,8 @@ function saveCurrentStepInput() {
     persistStepInputs();
     updateStepTabsState();
     renderDialogueSummary();
+    syncPrintSteps();
+    updateJumpNavCompletion();
   }
 }
 
@@ -667,7 +1023,9 @@ function showStepContent(step) {
     persistStepInputs();
     updateStepTabsState();
     renderDialogueSummary();
-    renderDashboard();
+    syncPrintSteps();
+    updateJumpNavCompletion();
+    renderDashboard(true);
   });
 
   container.querySelectorAll('.emotion-chip-btn').forEach(btn => {
@@ -683,7 +1041,9 @@ function showStepContent(step) {
       persistStepInputs();
       updateStepTabsState();
       renderDialogueSummary();
-      renderDashboard();
+      syncPrintSteps();
+      updateJumpNavCompletion();
+      renderDashboard(true);
       inputEl.focus();
     });
   });
@@ -714,6 +1074,8 @@ function initPracticeSteps(id) {
   currentStep = 1;
   showStepContent(1);
   renderDialogueSummary();
+  syncPrintSteps();
+  updateJumpNavCompletion();
 
   document.querySelectorAll('.step').forEach(stepBtn => {
     stepBtn.onclick = () => {
@@ -723,6 +1085,65 @@ function initPracticeSteps(id) {
   });
 }
 
+// ===== 말 한마디 비교 카드 =====
+function renderCompareCard() {
+  const card = document.getElementById('compare-card');
+  if (!card || !currentScenario) return;
+  const cmp = currentScenario.compare;
+  if (!cmp || !cmp.harsh || !cmp.kind) {
+    card.classList.add('hidden');
+    return;
+  }
+  card.classList.remove('hidden');
+  document.getElementById('compare-harsh-text').textContent = cmp.harsh;
+  document.getElementById('compare-kind-text').textContent = cmp.kind;
+  kindHidden = false;
+  updateCompareCover();
+}
+
+function updateCompareCover() {
+  const textEl = document.getElementById('compare-kind-text');
+  const coverEl = document.getElementById('compare-kind-cover');
+  const btn = document.getElementById('toggle-kind-btn');
+  if (textEl) textEl.classList.toggle('hidden', kindHidden);
+  if (coverEl) coverEl.classList.toggle('hidden', !kindHidden);
+  if (btn) btn.textContent = kindHidden ? '💡 좋은 말 보기' : '👀 좋은 말 가리기';
+}
+
+// ===== 성찰 자동 저장 =====
+function setAutosaveStatus(text) {
+  const el = document.getElementById('autosave-status');
+  if (el) el.textContent = text;
+}
+
+function persistReflectionNow(silent = true) {
+  if (!currentScenario) return false;
+  const text = (document.getElementById('reflection')?.value || '').trim();
+  syncPrintReflection(text);
+  updateJumpNavCompletion();
+  if (memoryMode) {
+    setAutosaveStatus('🔒 기록 안 함 모드');
+    return false;
+  }
+  try {
+    if (text) {
+      localStorage.setItem(getReflectionKey(currentScenario.id), text);
+      setReflectionMetaDate(currentScenario.id, formatDateYmd());
+      setAutosaveStatus('자동 저장됨 ✓');
+      renderDashboard(true);
+    } else {
+      localStorage.removeItem(getReflectionKey(currentScenario.id));
+      setAutosaveStatus('');
+      renderDashboard(false);
+    }
+    return Boolean(text);
+  } catch {
+    if (!silent) showToast('저장에 실패했어요.');
+    return false;
+  }
+}
+
+// ===== 시나리오 진입 및 라우팅 =====
 function openScenario(id) {
   const targetHash = `#scenario=${encodeURIComponent(id)}`;
   if (location.hash !== targetHash) {
@@ -733,19 +1154,22 @@ function openScenario(id) {
 }
 
 function showScenario(id) {
+  stopSpeaking();
+  clearTimeout(reflectionAutosaveTimer);
   currentScenario = scenarios.find(s => s.id === id);
   if (!currentScenario) return;
   roleSwapped = false;
   markOpened(id);
-  renderDashboard();
+  renderDashboard(true);
 
+  document.body.classList.add('in-practice');
   document.getElementById('intro').classList.add('hidden');
   document.getElementById('practice').classList.remove('hidden');
 
   const metaEl = document.getElementById('scenario-meta');
   if (metaEl) {
     const badges = [
-      `<span class="cat-badge">${escapeHtml(currentScenario.category)}</span>`,
+      `<span class="cat-badge" data-cat="${escapeHtml(currentScenario.category)}">${escapeHtml(currentScenario.category)}</span>`,
       currentScenario.teaching?.recommended ? '<span class="rec-badge">⭐ 추천 상황</span>' : '',
       currentScenario.teaching?.emotion ? `<span class="emotion-badge">감정: ${escapeHtml(currentScenario.teaching.emotion)}</span>` : '',
       currentScenario.teaching?.grade ? `<span class="grade-badge">${escapeHtml(currentScenario.teaching.grade)}</span>` : '',
@@ -755,7 +1179,8 @@ function showScenario(id) {
 
   document.getElementById('scenario-title').textContent = currentScenario.title;
   document.getElementById('scenario-situation').textContent = currentScenario.situation;
-  renderScripts();
+  renderCompareCard();
+  renderScripts(false);
   initPracticeSteps(id);
 
   document.getElementById('empathy-list').innerHTML =
@@ -766,24 +1191,33 @@ function showScenario(id) {
   const savedReflection = memoryMode ? '' : (localStorage.getItem(getReflectionKey(id)) || '');
   document.getElementById('reflection').value = savedReflection;
   syncPrintReflection(savedReflection);
+  updateJumpNavCompletion();
+  setAutosaveStatus(memoryMode ? '🔒 기록 안 함 모드' : (savedReflection ? '저장된 성찰 불러옴 ✓' : ''));
   document.getElementById('save-message').classList.add('hidden');
   document.getElementById('encourage').classList.add('hidden');
 
   const dateEl = document.getElementById('print-date');
-  if (dateEl) {
-    const now = new Date();
-    dateEl.textContent = `날짜: ${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
-  }
+  if (dateEl) dateEl.textContent = `날짜: ${formatDateYmd()}`;
 
   updateFavButton();
   updateTeacherTip();
   updateRoleUI();
+  updateTtsButtons();
+  document.querySelectorAll('.jump-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  if (boardMode) setBoardStep('1');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function showIntro(skipHashUpdate = false) {
+  stopSpeaking();
+  clearTimeout(reflectionAutosaveTimer);
   saveCurrentStepInput();
+  if (currentScenario && !memoryMode) {
+    const val = (document.getElementById('reflection')?.value || '').trim();
+    if (val) persistReflectionNow(true);
+  }
   if (boardMode) toggleBoardMode(false);
+  document.body.classList.remove('in-practice');
   document.getElementById('practice').classList.add('hidden');
   document.getElementById('intro').classList.remove('hidden');
   currentScenario = null;
@@ -812,7 +1246,10 @@ function updateRoleUI() {
   const btn = document.getElementById('swap-role-btn');
   const badge = document.getElementById('role-status-badge');
   const peerRole = currentScenario?.scripts?.[1]?.role || '친구';
-  if (btn) btn.textContent = roleSwapped ? '🔄 원래 역할로' : '🔄 역할 바꾸기';
+  if (btn) {
+    btn.textContent = roleSwapped ? '🔄 원래대로' : '🔄 역할';
+    btn.classList.toggle('active', roleSwapped);
+  }
   if (badge) {
     badge.textContent = roleSwapped
       ? `지금 내 역할: ${peerRole} (입장 바꿔 보기)`
@@ -821,7 +1258,7 @@ function updateRoleUI() {
   }
 }
 
-function renderScripts() {
+function renderScripts(animate = false) {
   const scriptsEl = document.getElementById('scripts');
   let scripts = currentScenario.scripts || [];
   if (roleSwapped && scripts.length >= 2) {
@@ -841,6 +1278,12 @@ function renderScripts() {
       </div>
     `;
   }).join('');
+
+  if (animate) {
+    scriptsEl.classList.remove('is-swapping');
+    void scriptsEl.offsetWidth;
+    scriptsEl.classList.add('is-swapping');
+  }
 }
 
 function updateTeacherTip() {
@@ -856,13 +1299,37 @@ function updateTeacherTip() {
   }
 }
 
+// ===== 단계별 칠판 보기 =====
+function setBoardStep(step) {
+  boardStep = step;
+  document.querySelectorAll('.board-step-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.boardStep === step);
+  });
+  document.querySelectorAll('.board-section').forEach(sec => {
+    if (!boardMode || step === 'all') {
+      sec.classList.remove('board-hidden');
+    } else {
+      sec.classList.toggle('board-hidden', sec.dataset.boardGroup !== step);
+    }
+  });
+}
+
 function toggleBoardMode(forceState) {
   boardMode = typeof forceState === 'boolean' ? forceState : !boardMode;
   document.body.classList.toggle('board-mode', boardMode);
   const btn = document.getElementById('board-mode-btn');
   if (btn) {
-    btn.textContent = boardMode ? '🖥️ 일반 보기' : '🖥️ 칠판 보기';
+    btn.textContent = boardMode ? '🖥️ 일반' : '🖥️ 칠판';
     btn.classList.toggle('active', boardMode);
+  }
+  const stepBar = document.getElementById('board-step-bar');
+  const jumpNav = document.getElementById('practice-jump-nav');
+  if (stepBar) stepBar.classList.toggle('hidden', !boardMode);
+  if (jumpNav) jumpNav.classList.toggle('hidden', boardMode);
+  if (boardMode) {
+    setBoardStep('1');
+  } else {
+    document.querySelectorAll('.board-section').forEach(sec => sec.classList.remove('board-hidden'));
   }
 }
 
@@ -926,6 +1393,7 @@ function startLesson(minutes) {
   const toggleBtn = document.getElementById('timer-toggle-btn');
   if (bar) {
     bar.classList.remove('hidden', 'finished');
+    document.body.classList.add('has-timer');
     if (labelEl) labelEl.textContent = `${minutes}분 수업 타이머`;
     if (toggleBtn) toggleBtn.textContent = '⏸ 일시정지';
   }
@@ -966,9 +1434,8 @@ function updateTimerDisplay() {
 function syncPrintReflection(text) {
   const el = document.getElementById('print-reflection-text');
   if (el) {
-    el.textContent = text && text.trim()
-      ? text.trim()
-      : '(여기에 오늘 연습하며 느낀 점이나 다음에 하고 싶은 말을 적어 보세요.)';
+    el.textContent = text && text.trim() ? text.trim() : '';
+    el.classList.toggle('is-blank', !text || !text.trim());
   }
 }
 
@@ -986,6 +1453,32 @@ function setupFilters() {
     });
   });
 
+  document.getElementById('emotion-toggle-btn')?.addEventListener('click', () => {
+    emotionPanelOpen = !emotionPanelOpen;
+    updateEmotionToggleUI();
+  });
+
+  document.getElementById('emotion-reset-btn')?.addEventListener('click', () => {
+    currentEmotion = 'all';
+    document.querySelectorAll('.emotion-filter-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.emotion === 'all');
+    });
+    updateEmotionToggleUI();
+    displayLimit = 12;
+    refreshCurrentList();
+  });
+
+  document.querySelectorAll('.emotion-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.emotion-filter-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      currentEmotion = btn.dataset.emotion || 'all';
+      updateEmotionToggleUI();
+      displayLimit = 12;
+      refreshCurrentList();
+    });
+  });
+
   document.querySelectorAll('.keyword-chip').forEach(chip => {
     chip.addEventListener('click', () => {
       const kw = chip.dataset.keyword || '';
@@ -997,6 +1490,22 @@ function setupFilters() {
       refreshCurrentList();
     });
   });
+
+  document.querySelectorAll('.board-step-btn').forEach(btn => {
+    btn.addEventListener('click', () => setBoardStep(btn.dataset.boardStep));
+  });
+
+  document.querySelectorAll('.jump-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.jump;
+      const target = targetId && document.getElementById(targetId);
+      document.querySelectorAll('.jump-btn').forEach(b => b.classList.toggle('active', b === btn));
+      if (target) {
+        const y = target.getBoundingClientRect().top + window.scrollY - 78;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+      }
+    });
+  });
 }
 
 function clearAllHeartConnectingData() {
@@ -1006,13 +1515,9 @@ function clearAllHeartConnectingData() {
     );
     keys.forEach(k => localStorage.removeItem(k));
   } catch {}
-  renderDashboard();
+  renderDashboard(false);
   refreshCurrentList();
   showToast('🧹 마음잇기 연습 기록을 모두 지웠어요.');
-}
-
-function closeModal(id) {
-  document.getElementById(id)?.classList.add('hidden');
 }
 
 // ===== 이벤트 바인딩 =====
@@ -1024,13 +1529,14 @@ document.getElementById('fav-btn')?.addEventListener('click', () => {
 
 document.getElementById('swap-role-btn')?.addEventListener('click', () => {
   if (!currentScenario) return;
+  stopSpeaking();
   roleSwapped = !roleSwapped;
   if (roleSwapped && !memoryMode) {
     const prev = Number(getStorage(STORAGE_KEYS.swappedCount, 0)) || 0;
     setStorage(STORAGE_KEYS.swappedCount, prev + 1);
-    renderDashboard();
+    renderDashboard(true);
   }
-  renderScripts();
+  renderScripts(true);
   updateRoleUI();
   showToast(roleSwapped ? '🔄 친구 입장으로 역할을 바꿨어요!' : '🔄 원래 역할(나)로 돌아왔어요.');
 });
@@ -1047,6 +1553,29 @@ document.getElementById('share-link-btn')?.addEventListener('click', async () =>
 });
 
 document.getElementById('board-mode-btn')?.addEventListener('click', () => toggleBoardMode());
+
+document.getElementById('toggle-kind-btn')?.addEventListener('click', () => {
+  kindHidden = !kindHidden;
+  updateCompareCover();
+});
+
+document.getElementById('compare-kind-cover')?.addEventListener('click', () => {
+  kindHidden = false;
+  updateCompareCover();
+});
+
+document.getElementById('tts-situation-btn')?.addEventListener('click', () => {
+  if (!currentScenario) return;
+  speakText(`${currentScenario.title}. ${currentScenario.situation}`, 'situation');
+});
+
+document.getElementById('tts-scripts-btn')?.addEventListener('click', () => {
+  if (!currentScenario) return;
+  let scripts = currentScenario.scripts || [];
+  if (roleSwapped && scripts.length >= 2) scripts = [scripts[1], scripts[0]];
+  const spoken = scripts.map(s => `${s.role}. ${(s.lines || []).join(' ')}`).join(' ');
+  speakText(spoken, 'scripts');
+});
 
 document.getElementById('copy-dialogue-btn')?.addEventListener('click', async () => {
   const text = buildDialogueSummaryText();
@@ -1066,13 +1595,23 @@ document.getElementById('apply-to-reflection-btn')?.addEventListener('click', ()
   if (!refEl) return;
   const existing = refEl.value.trim();
   refEl.value = existing ? `${existing}\n\n${summary}` : summary;
-  syncPrintReflection(refEl.value);
+  persistReflectionNow(true);
   refEl.focus();
   showToast('📝 3단계 대화를 성찰 칸에 옮겨 적었어요.');
 });
 
 document.getElementById('reflection')?.addEventListener('input', e => {
   syncPrintReflection(e.target.value);
+  updateJumpNavCompletion();
+  if (memoryMode) {
+    setAutosaveStatus('🔒 기록 안 함 모드');
+    return;
+  }
+  setAutosaveStatus('저장 중...');
+  clearTimeout(reflectionAutosaveTimer);
+  reflectionAutosaveTimer = setTimeout(() => {
+    persistReflectionNow(true);
+  }, 400);
 });
 
 document.getElementById('save-reflection')?.addEventListener('click', () => {
@@ -1087,15 +1626,13 @@ document.getElementById('save-reflection')?.addEventListener('click', () => {
     document.getElementById('reflection').focus();
     return;
   }
-  try {
-    localStorage.setItem(getReflectionKey(currentScenario.id), text);
-  } catch {}
-  syncPrintReflection(text);
+  clearTimeout(reflectionAutosaveTimer);
+  persistReflectionNow(false);
   document.getElementById('save-message').classList.remove('hidden');
   document.getElementById('encourage').textContent =
     encourageMessages[Math.floor(Math.random() * encourageMessages.length)];
   document.getElementById('encourage').classList.remove('hidden');
-  renderDashboard();
+  celebrateSparkles();
   showToast('💖 성찰을 저장했어요!');
   setTimeout(() => document.getElementById('save-message').classList.add('hidden'), 2500);
 });
@@ -1116,9 +1653,55 @@ document.getElementById('copy-reflection')?.addEventListener('click', async () =
 
 document.getElementById('print-reflection')?.addEventListener('click', () => {
   saveCurrentStepInput();
+  syncPrintSteps();
   syncPrintReflection(document.getElementById('reflection')?.value || '');
   window.print();
 });
+
+document.getElementById('next-in-cat-btn')?.addEventListener('click', () => {
+  if (!currentScenario) return;
+  saveCurrentStepInput();
+  const sameCat = scenarios.filter(s => s.category === currentScenario.category);
+  const idx = sameCat.findIndex(s => s.id === currentScenario.id);
+  const next = sameCat[(idx + 1) % sameCat.length];
+  if (next) openScenario(next.id);
+});
+
+document.getElementById('next-random-btn')?.addEventListener('click', () => {
+  if (scenarios.length === 0) return;
+  saveCurrentStepInput();
+  const pool = scenarios.filter(s => !currentScenario || s.id !== currentScenario.id);
+  const next = pool[Math.floor(Math.random() * pool.length)] || scenarios[0];
+  openScenario(next.id);
+});
+
+document.getElementById('copy-all-reflections-btn')?.addEventListener('click', async () => {
+  const text = buildPortfolioPlainText();
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('📋 모든 성찰 기록을 복사했어요.');
+  } catch {
+    showToast('복사에 실패했어요.');
+  }
+});
+
+document.getElementById('download-reflections-btn')?.addEventListener('click', () => {
+  const text = buildPortfolioPlainText();
+  if (!text) return;
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `마음잇기_성찰모음_${formatDateYmd().replace(/\./g, '')}.txt`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('📥 성찰 모음 파일을 저장했어요.');
+});
+
+document.getElementById('print-portfolio-btn')?.addEventListener('click', printPortfolio);
 
 document.getElementById('random-btn')?.addEventListener('click', () => {
   if (scenarios.length === 0) return;
@@ -1138,14 +1721,10 @@ document.getElementById('reflections-btn')?.addEventListener('click', () => {
   renderReflections();
 });
 
-document.getElementById('teacher-tips-btn')?.addEventListener('click', () => {
-  document.getElementById('teacher-modal').classList.remove('hidden');
-});
+document.getElementById('teacher-tips-btn')?.addEventListener('click', () => openModal('teacher-modal'));
 document.getElementById('close-modal')?.addEventListener('click', () => closeModal('teacher-modal'));
 
-document.getElementById('reset-data-btn')?.addEventListener('click', () => {
-  document.getElementById('reset-modal').classList.remove('hidden');
-});
+document.getElementById('reset-data-btn')?.addEventListener('click', () => openModal('reset-modal'));
 document.getElementById('cancel-reset-btn')?.addEventListener('click', () => closeModal('reset-modal'));
 document.getElementById('confirm-reset-btn')?.addEventListener('click', () => {
   closeModal('reset-modal');
@@ -1159,9 +1738,39 @@ document.getElementById('confirm-reset-btn')?.addEventListener('click', () => {
 });
 
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    closeModal('teacher-modal');
-    closeModal('reset-modal');
+  if (openModalId) {
+    if (e.key === 'Escape') {
+      closeModal(openModalId);
+      return;
+    }
+    if (e.key === 'Tab') {
+      const modal = document.getElementById(openModalId);
+      const focusables = modal ? getFocusableElements(modal) : [];
+      if (focusables.length > 0) {
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+      return;
+    }
+  }
+
+  if (boardMode && currentScenario && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+    const order = ['1', '2', '3', 'all'];
+    const idx = order.indexOf(boardStep);
+    if (e.key === 'ArrowRight' && idx < order.length - 1) {
+      e.preventDefault();
+      setBoardStep(order[idx + 1]);
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      e.preventDefault();
+      setBoardStep(order[idx - 1]);
+    }
   }
 });
 
@@ -1174,8 +1783,9 @@ document.getElementById('memory-mode')?.addEventListener('change', e => {
   memoryMode = e.target.checked;
   updateMemoryBanner();
   saveSettings();
-  renderDashboard();
+  renderDashboard(false);
   if (showingReflections) renderReflections();
+  if (currentScenario) setAutosaveStatus(memoryMode ? '🔒 기록 안 함 모드' : '');
   showToast(memoryMode ? '🔒 기록 안 함 모드를 켰어요.' : '✅ 이 기기에 연습 기록을 저장해요.');
 });
 
@@ -1223,8 +1833,18 @@ document.getElementById('timer-reset-btn')?.addEventListener('click', () => {
 document.getElementById('timer-close-btn')?.addEventListener('click', () => {
   if (lessonTimer) clearInterval(lessonTimer);
   lessonTimer = null;
+  document.body.classList.remove('has-timer');
   document.getElementById('floating-timer')?.classList.add('hidden');
 });
+
+document.getElementById('scroll-top-btn')?.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+});
+
+window.addEventListener('scroll', () => {
+  const btn = document.getElementById('scroll-top-btn');
+  if (btn) btn.classList.toggle('hidden', window.scrollY < 360);
+}, { passive: true });
 
 window.addEventListener('hashchange', handleHashRoute);
 
@@ -1232,4 +1852,5 @@ window.addEventListener('hashchange', handleHashRoute);
 migrateLegacyStorage();
 loadSettings();
 setupFilters();
+updateEmotionToggleUI();
 loadScenarios();
