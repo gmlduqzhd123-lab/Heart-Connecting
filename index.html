@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>마음잇기 AI - 갈등 해결 연습</title>
   <meta name="description" content="초등 고학년을 위한 감정·갈등 해결 연습 도구">
-  <meta name="theme-color" content="#ff8fab">
+  <meta name="theme-color" content="#ff7aa2">
   <meta property="og:type" content="website">
   <meta property="og:title" content="마음잇기 AI - 갈등 해결 연습">
   <meta property="og:description" content="초등 고학년을 위한 감정·갈등 해결 연습 도구">
@@ -28,97 +28,171 @@
 </head>
 <body>
   <header>
-    <h1>마음잇기 AI</h1>
-    <p>초등 고학년을 위한 감정·갈등 해결 연습 도구</p>
-    <div class="header-controls">
-      <div class="ys-key"><button type="button" class="ys-chip" data-ys-install>📲 <span class="ys-wide">앱 </span>설치</button><button type="button" class="ys-chip" data-qr aria-label="QR 코드로 접속">📱 QR</button></div>
-      <div class="mode-toggle">
-        <label><input type="checkbox" id="teacher-mode"> 교사용 모드</label>
-        <label><input type="checkbox" id="memory-mode"> 메모리 모드</label>
+    <div class="header-inner">
+      <div class="header-controls" role="toolbar" aria-label="화면 설정 및 설치 도구">
+        <div class="mode-controls">
+          <label class="mode-toggle" title="수업 활용 팁, 수업 타이머, 전자칠판 보기를 켭니다">
+            <input type="checkbox" id="teacher-mode"> <span>교사용 모드</span>
+          </label>
+          <label class="mode-toggle" title="학급 공용 태블릿 등에서 연습 기록을 기기에 남기지 않습니다">
+            <input type="checkbox" id="memory-mode"> <span>기록 안 함</span>
+          </label>
+          <button type="button" id="font-size-btn" class="small-btn" aria-label="글자 크기 변경">가 보통</button>
+        </div>
+        <div class="ys-key">
+          <button type="button" class="ys-chip" data-ys-install>📲 <span class="ys-wide">앱 </span>설치</button>
+          <button type="button" class="ys-chip" data-qr aria-label="QR 코드로 접속">📱 QR</button>
+        </div>
       </div>
-      <button id="font-size-btn" class="small-btn">글자 크기</button>
+      <div class="header-hero">
+        <h1>마음잇기 AI</h1>
+        <p>초등 고학년을 위한 감정·갈등 해결 연습 도구</p>
+      </div>
     </div>
   </header>
+
+  <div id="shared-device-banner" class="shared-banner hidden" role="status">
+    🔒 <strong>기록 안 함(공용 기기) 모드</strong>가 켜져 있어요. 작성한 내용과 즐겨찾기는 이 기기에 저장되지 않습니다.
+  </div>
 
   <main>
     <section id="intro">
       <div id="dashboard" class="card">
-        <h3>나의 연습 기록</h3>
-        <p id="stats">로딩 중...</p>
-        <div id="achievement" class="achievement hidden"></div>
+        <div class="card-head-row">
+          <h3>나의 연습 기록</h3>
+          <button type="button" id="reset-data-btn" class="text-danger-btn" title="이 기기에 저장된 마음잇기 기록만 지웁니다">기록 지우기</button>
+        </div>
+        <p id="stats" class="stats-text">로딩 중...</p>
+        <div class="overall-progress-track" aria-hidden="true">
+          <div id="overall-progress-fill" class="overall-progress-fill" style="width: 0%;"></div>
+        </div>
+        <div id="achievement" class="achievement hidden" aria-live="polite"></div>
       </div>
 
       <div id="today-recommend" class="card highlight">
-        <h3>오늘의 추천 상황</h3>
+        <div class="card-head-row">
+          <h3>오늘의 추천 상황</h3>
+          <span class="subtle-tag">매일 새로운 상황</span>
+        </div>
         <div id="today-card"></div>
       </div>
 
-      <div id="lesson-preset-card" class="card" style="display:none;">
-        <h3>📚 수업 프리셋</h3>
+      <div id="lesson-preset-card" class="card teacher-panel" style="display:none;">
+        <h3>📚 교사용 수업 프리셋 &amp; 타이머</h3>
+        <p class="panel-hint">수업 시간을 고르면 연습 화면에 들어가도 타이머가 하단에 계속 표시됩니다.</p>
         <div id="lesson-presets"></div>
       </div>
 
       <div class="action-buttons">
-        <button id="random-btn">🎲 아무 상황이나 도전하기</button>
-        <button id="favorites-btn">⭐ 내가 저장한 상황</button>
-        <button id="reflections-btn">📝 내가 작성한 성찰</button>
-        <button id="teacher-tips-btn">👩‍🏫 선생님을 위한 안내</button>
+        <button type="button" id="random-btn">🎲 아무 상황이나 도전하기</button>
+        <button type="button" id="favorites-btn">⭐ 내가 저장한 상황</button>
+        <button type="button" id="reflections-btn">📝 내가 작성한 성찰</button>
+        <button type="button" id="teacher-tips-btn">👩‍🏫 선생님을 위한 안내</button>
       </div>
 
-      <div class="search-box">
-        <input type="text" id="search-input" placeholder="키워드로 상황 검색 (예: 약속, 놀림, 자리)">
+      <div class="search-section">
+        <div class="search-box">
+          <input type="text" id="search-input" placeholder="키워드나 감정으로 상황 검색 (예: 약속, 발표, 놀림, 서운함)" aria-label="상황 검색">
+          <button type="button" id="search-clear-btn" class="search-clear-btn hidden" aria-label="검색어 지우기">✕</button>
+        </div>
+        <div class="quick-keywords" aria-label="추천 검색어">
+          <span class="quick-label">자주 찾는 키워드:</span>
+          <button type="button" class="keyword-chip" data-keyword="약속">약속</button>
+          <button type="button" class="keyword-chip" data-keyword="발표">발표</button>
+          <button type="button" class="keyword-chip" data-keyword="놀림">놀림</button>
+          <button type="button" class="keyword-chip" data-keyword="비밀">비밀</button>
+          <button type="button" class="keyword-chip" data-keyword="소외">소외</button>
+          <button type="button" class="keyword-chip" data-keyword="새치기">새치기</button>
+        </div>
       </div>
 
       <h2 id="list-title">상황 선택하기</h2>
-      <p>아래 상황을 골라보거나, 비슷한 일을 떠올려 보세요.</p>
-      <div id="category-filter">
-        <button class="filter-btn active" data-category="all">🌈 전체</button>
-        <button class="filter-btn" data-category="친구 관계">👫 친구 관계</button>
-        <button class="filter-btn" data-category="모둠 활동">👥 모둠 활동</button>
-        <button class="filter-btn" data-category="수업 중">📚 수업 중</button>
-        <button class="filter-btn" data-category="놀이터">🚣️ 놀이터</button>
-        <button class="filter-btn" data-category="급식시간">🍽️ 급식시간</button>
-        <button class="filter-btn" data-category="쉬는 시간">⏰ 쉬는 시간</button>
+      <p class="section-subtitle">아래 상황을 골라보거나, 비슷한 일을 떠올려 보세요.</p>
+      <div id="category-filter" role="tablist" aria-label="카테고리 선택">
+        <button type="button" class="filter-btn active" data-category="all">🌈 전체</button>
+        <button type="button" class="filter-btn" data-category="recommended">⭐ 추천</button>
+        <button type="button" class="filter-btn" data-category="친구 관계">👫 친구 관계</button>
+        <button type="button" class="filter-btn" data-category="모둠 활동">👥 모둠 활동</button>
+        <button type="button" class="filter-btn" data-category="수업 중">📚 수업 중</button>
+        <button type="button" class="filter-btn" data-category="놀이터">🛝 놀이터</button>
+        <button type="button" class="filter-btn" data-category="급식시간">🍽️ 급식시간</button>
+        <button type="button" class="filter-btn" data-category="쉬는 시간">⏰ 쉬는 시간</button>
       </div>
-      <div id="progress-info"></div>
+      <div id="progress-info" class="progress-info" aria-live="polite"></div>
       <div id="scenario-list"></div>
     </section>
 
     <section id="practice" class="hidden">
-      <button id="back-btn">← 다른 상황 보기</button>
-      <button id="fav-btn" class="fav-btn">☆ 즐겨찾기</button>
-      <button id="swap-role-btn">🔄 역할 바꾸기</button>
+      <div class="print-header" aria-hidden="true">
+        <div class="print-header-title">마음잇기 AI · 갈등 해결 연습 활동지</div>
+        <div class="print-header-meta">
+          <span>학년: ____</span>
+          <span>반: ____</span>
+          <span>이름: ____________</span>
+          <span id="print-date"></span>
+        </div>
+      </div>
+
+      <div class="practice-toolbar">
+        <button type="button" id="back-btn">← 다른 상황 보기</button>
+        <div class="practice-toolbar-right">
+          <button type="button" id="fav-btn" class="fav-btn">☆ 즐겨찾기</button>
+          <button type="button" id="swap-role-btn">🔄 역할 바꾸기</button>
+          <button type="button" id="share-link-btn">🔗 링크 복사</button>
+          <button type="button" id="board-mode-btn" class="board-mode-btn hidden">🖥️ 칠판 보기</button>
+        </div>
+      </div>
+
+      <div id="scenario-meta" class="scenario-meta"></div>
       <h2 id="scenario-title"></h2>
       <p id="scenario-situation" class="situation"></p>
 
       <div class="card" id="teacher-tip-card" style="display:none;">
         <h3>👩‍🏫 교사용 활용 팁</h3>
         <p id="teacher-tip-text"></p>
-        <p class="teacher-extra">💡 학급 활용: 모둠별로 하나씩 골라 2분 연습 후 느낌 공유하기</p>
+        <p class="teacher-extra">💡 학급 활용: 모둠별로 역할을 바꿔 2분 연습한 뒤 “어떤 말이 가장 마음을 편안하게 했는지” 나눠 보세요.</p>
       </div>
 
-      <div class="card">
-        <h3>역할극 연습</h3>
-        <div class="steps">
-          <span class="step active" data-step="1">1. 내 마음 말하기</span>
-          <span class="step" data-step="2">2. 친구 입장 생각해보기</span>
-          <span class="step" data-step="3">3. 좋은 말 찾기</span>
+      <div class="card roleplay-card">
+        <div class="card-head-row">
+          <h3>역할극 연습</h3>
+          <span id="role-status-badge" class="role-status-badge">지금 내 역할: 나</span>
+        </div>
+        <div class="steps" role="tablist" aria-label="3단계 말하기 연습">
+          <button type="button" class="step active" data-step="1" role="tab" aria-selected="true">1. 내 마음 말하기</button>
+          <button type="button" class="step" data-step="2" role="tab" aria-selected="false">2. 친구 입장 생각하기</button>
+          <button type="button" class="step" data-step="3" role="tab" aria-selected="false">3. 좋은 말 찾기</button>
         </div>
         <div id="step-content" class="step-content"></div>
-        <div id="scripts"></div>
+
+        <div id="dialogue-summary" class="dialogue-summary hidden">
+          <div class="dialogue-summary-head">
+            <strong>💬 내가 만든 대화 정리</strong>
+            <div class="dialogue-summary-actions">
+              <button type="button" id="copy-dialogue-btn" class="mini-btn">대화 복사</button>
+              <button type="button" id="apply-to-reflection-btn" class="mini-btn primary">성찰에 옮기기</button>
+            </div>
+          </div>
+          <div id="dialogue-summary-body" class="dialogue-summary-body"></div>
+        </div>
+
+        <div class="scripts-section">
+          <h4 class="sub-heading">예시 대화 읽어 보기</h4>
+          <div id="scripts" class="chat-scripts"></div>
+        </div>
       </div>
 
       <div class="card">
         <h3>공감 표현 예시</h3>
-        <ul id="empathy-list"></ul>
+        <ul id="empathy-list" class="styled-list"></ul>
       </div>
 
       <div class="card">
         <h3>생각해 볼 질문</h3>
-        <ul id="questions-list"></ul>
+        <ul id="questions-list" class="styled-list"></ul>
       </div>
 
-      <div class="card">
+      <div class="card reflection-card">
         <h3>나의 성찰</h3>
         <div class="reflection-guide">
           <p>아래 질문에 답하면서 적어보세요:</p>
@@ -129,10 +203,11 @@
           </ul>
         </div>
         <textarea id="reflection" placeholder="위 질문을 참고해서 느낀 점이나 배운 점을 적어보세요. (이 내용은 이 기기에만 저장됩니다)"></textarea>
+        <div id="print-reflection-text" class="print-reflection-text" aria-hidden="true"></div>
         <div class="btn-group">
-          <button id="save-reflection">성찰 저장하기</button>
-          <button id="copy-reflection">복사하기</button>
-          <button id="print-reflection">인쇄하기</button>
+          <button type="button" id="save-reflection">성찰 저장하기</button>
+          <button type="button" id="copy-reflection">복사하기</button>
+          <button type="button" id="print-reflection">활동지 인쇄</button>
         </div>
         <p id="save-message" class="success hidden">저장되었습니다!</p>
         <p id="encourage" class="encourage hidden"></p>
@@ -140,19 +215,44 @@
     </section>
   </main>
 
-  <div id="teacher-modal" class="modal hidden">
-    <div class="modal-content">
-      <h3>선생님을 위한 활용 안내</h3>
-      <ul>
-        <li><strong>모둠 활동 전</strong>: 관련 상황을 2분 정도 함께 연습해 보세요.</li>
-        <li><strong>갈등 발생 후</strong>: 성찰 시간을 가지고 학생이 쓴 내용을 바탕으로 대화하세요.</li>
-        <li><strong>즐겨찾기 활용</strong>: 학생이 저장한 상황을 중심으로 개별 지도하기 좋습니다.</li>
-        <li><strong>교사용 모드</strong>: 켜면 각 상황마다 구체적인 수업 활용 팁이 표시됩니다.</li>
-        <li><strong>검색 기능</strong>: “약속”, “놀림”, “자리” 등 키워드로 원하는 상황을 빠르게 찾을 수 있습니다.</li>
-      </ul>
-      <button id="close-modal">닫기</button>
+  <div id="floating-timer" class="floating-timer hidden" role="status" aria-live="polite">
+    <div class="floating-timer-info">
+      <span id="floating-timer-label" class="floating-timer-label">수업 타이머</span>
+      <strong id="floating-timer-time" class="floating-timer-time">05:00</strong>
+    </div>
+    <div class="floating-timer-actions">
+      <button type="button" id="timer-toggle-btn" class="timer-ctrl-btn">⏸ 일시정지</button>
+      <button type="button" id="timer-reset-btn" class="timer-ctrl-btn">↺ 다시</button>
+      <button type="button" id="timer-close-btn" class="timer-ctrl-btn" aria-label="타이머 닫기">✕</button>
     </div>
   </div>
+
+  <div id="teacher-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="teacher-modal-title">
+    <div class="modal-content">
+      <h3 id="teacher-modal-title">선생님을 위한 활용 안내</h3>
+      <ul>
+        <li><strong>모둠 활동 전</strong>: 추천 상황(⭐) 중 관련 주제를 2분 정도 함께 연습해 보세요.</li>
+        <li><strong>갈등 발생 후</strong>: 3단계 말하기와 성찰을 적은 뒤, <strong>활동지 인쇄</strong>로 정리할 수 있습니다.</li>
+        <li><strong>교사용 모드</strong>: 켜면 상황별 수업 팁, 하단 고정 수업 타이머, <strong>🖥️ 칠판 보기</strong>를 사용할 수 있습니다.</li>
+        <li><strong>링크 공유</strong>: 연습 화면의 <strong>🔗 링크 복사</strong>로 오늘 다룰 상황 주소를 학생에게 바로 보낼 수 있습니다.</li>
+        <li><strong>공용 기기 사용 시</strong>: 상단의 <strong>기록 안 함</strong>을 켜면 기기에 기록이 남지 않습니다.</li>
+      </ul>
+      <button type="button" id="close-modal">닫기</button>
+    </div>
+  </div>
+
+  <div id="reset-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-content">
+      <h3 id="reset-modal-title">연습 기록을 모두 지울까요?</h3>
+      <p>이 기기에 저장된 마음잇기 AI의 본 상황, 즐겨찾기, 3단계 연습, 성찰 기록이 모두 삭제됩니다. (다른 엽쌤 앱의 기록은 그대로 유지됩니다.)</p>
+      <div class="modal-btn-row">
+        <button type="button" id="cancel-reset-btn" class="modal-secondary-btn">취소</button>
+        <button type="button" id="confirm-reset-btn" class="modal-danger-btn">모두 지우기</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
   <footer>
     <p>개인정보를 수집하지 않습니다. 모든 기록은 이 기기에만 남습니다.</p>
