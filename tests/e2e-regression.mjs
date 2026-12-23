@@ -209,6 +209,16 @@ async function runSuite() {
     timerVisible: !document.getElementById('floating-timer').classList.contains('hidden'),
   }));
   check(boardCheck.bodyBoard && boardCheck.headerHidden && boardCheck.fsBtnVisible && boardCheck.timerVisible, '16:9 전자칠판 모드(헤더 접기·전체화면 버튼·타이머)');
+  // 칠판 바에서 오프라인 상황 QR 모달 열기 검증 (v7)
+  await page.click('#board-qr-btn');
+  await page.waitForSelector('#scenario-qr-modal:not(.hidden)');
+  const boardQrValid = await page.evaluate(() => {
+    const svg = document.querySelector('#scenario-qr-box svg.scenario-qr-svg');
+    return Boolean(svg && svg.querySelector('path') && svg.getAttribute('viewBox'));
+  });
+  check(boardQrValid, '칠판 모드에서 오프라인 상황 QR SVG 정상 생성');
+  await page.click('#close-scenario-qr-btn');
+
   await page.click('#board-exit-btn');
   check(await page.evaluate(() => !document.body.classList.contains('board-mode')), '칠판 닫기 버튼으로 일반 모드 복귀');
 
@@ -232,6 +242,203 @@ async function runSuite() {
     }
   });
   check(!quotaResult.saved && quotaResult.statusText.includes('저장 실패') && quotaResult.toastText.includes('저장 공간'), 'QuotaExceededError 발생 시 실패 상태 및 경고 표시');
+
+  // ===== v7 신규 기능 종합 검증 =====
+  // (A) 완료 상태 연동 + 3단 아직 안 한 순 정렬 + 영역 맞춤 조립 칩 + 친구 입장 칩 + Alt+화살표 단축키
+  await page.click('#back-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+  await page.click('.filter-btn[data-category="온라인·디지털"]');
+  await page.waitForTimeout(80);
+  const firstDigitalId = await page.locator('#scenario-list .scenario-item').nth(0).getAttribute('data-id');
+  const secondDigitalId = await page.locator('#scenario-list .scenario-item').nth(1).getAttribute('data-id');
+
+  // 첫 번째 온라인·디지털 상황: 조립기(내 마음 + 친구 입장 + 영역 맞춤) + Alt+화살표 + 완료
+  await page.locator('#scenario-list .scenario-item').nth(0).click();
+  await page.waitForSelector('#practice:not(.hidden)');
+
+  // Alt+ArrowRight / Alt+ArrowLeft 위저드 키보드 단축키
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('Alt+ArrowRight');
+  const step2Active = await page.evaluate(() => document.querySelector('.wiz-step-btn[data-wiz-target="2"]')?.classList.contains('active'));
+  await page.keyboard.press('Alt+ArrowLeft');
+  const step1Active = await page.evaluate(() => document.querySelector('.wiz-step-btn[data-wiz-target="1"]')?.classList.contains('active'));
+  check(step2Active && step1Active, '위저드 Alt+화살표 키보드 단계 이동');
+
+  // Step 3 영역 맞춤 칩 + 친구 입장 칩 검증
+  await page.click('.wiz-step-btn[data-wiz-target="3"]');
+  const asmCheck = await page.evaluate(() => {
+    const label = document.getElementById('asm-request-label')?.textContent || '';
+    const reqChips = [...document.querySelectorAll('#asm-request-chips [data-asm-request]')].map(b => b.textContent);
+    const peerChips = document.querySelectorAll('#asm-peer-chips [data-asm-peer]').length;
+    return { label, reqChips, peerChips };
+  });
+  check(asmCheck.label.includes('온라인·디지털') && asmCheck.reqChips.length >= 4 && asmCheck.peerChips >= 4, `영역 맞춤 조립 칩 및 친구 입장 칩 렌더링 (${asmCheck.label})`);
+  await page.click('#asm-feeling-chips [data-asm-feeling]');
+  await page.click('#asm-peer-chips [data-asm-peer]');
+  await page.click('#asm-request-chips [data-asm-request]');
+  const stepsSaved = await page.evaluate(id => JSON.parse(localStorage.getItem(`hc_steps_${id}`) || '{}'), firstDigitalId);
+  check(Boolean(stepsSaved['1'] && stepsSaved['2'] && stepsSaved['3']), '3단계 조립(감정·친구 입장·영역 요청) 자동 저장');
+
+  // 연습 완료 클릭 → hc_completed 저장 및 대시보드/배지 반영
+  await page.click('.wiz-step-btn[data-wiz-target="4"]');
+  await page.click('#finish-practice-btn');
+  await page.click('#back-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+
+  // 두 번째 온라인·디지털 상황은 방문(연습함)만 하고 뒤로 가기
+  await page.click(`.scenario-item[data-id="${secondDigitalId}"]`);
+  await page.waitForSelector('#practice:not(.hidden)');
+  await page.click('#back-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+
+  const completedUi = await page.evaluate(({ doneId }) => {
+    const statsText = document.getElementById('stats')?.textContent || '';
+    const completedList = JSON.parse(localStorage.getItem('hc_completed') || '[]');
+    const doneCard = document.querySelector(`.scenario-item[data-id="${doneId}"]`);
+    const badgeText = doneCard?.querySelector('.done-badge, .completed-badge')?.textContent || '';
+    return { statsText, hasDoneId: completedList.includes(doneId), badgeText };
+  }, { doneId: firstDigitalId });
+  check(completedUi.hasDoneId && completedUi.statsText.includes('완료 1/') && completedUi.badgeText.includes('완료'), `완료 상태 대시보드·배지 연동 (${completedUi.statsText} | ${completedUi.badgeText})`);
+
+  // 3단 '아직 안 한 순' 정렬 확인 (미방문 → 연습함 → 완료)
+  await page.selectOption('#sort-select', 'unpracticed');
+  await page.waitForTimeout(80);
+  // 온라인·디지털 20개 모두 보이도록 더 보기 클릭
+  if (await page.isVisible('#load-more')) await page.click('#load-more');
+  const unpracticedOrder = await page.evaluate(({ doneId, seenId }) => {
+    const ids = [...document.querySelectorAll('#scenario-list .scenario-item')].map(el => el.dataset.id);
+    return {
+      firstIsUnvisited: ids[0] !== doneId && ids[0] !== seenId,
+      seenIdx: ids.indexOf(seenId),
+      doneIdx: ids.indexOf(doneId),
+    };
+  }, { doneId: firstDigitalId, seenId: secondDigitalId });
+  check(unpracticedOrder.firstIsUnvisited && unpracticedOrder.seenIdx < unpracticedOrder.doneIdx && unpracticedOrder.doneIdx > 0, `3단 아직 안 한 순 정렬 (미방문→연습함(${unpracticedOrder.seenIdx})→완료(${unpracticedOrder.doneIdx}))`);
+  await page.selectOption('#sort-select', 'recommended');
+
+  // (B) 우리 반 상황 만들기 + ✨ 우리 반 탭 + 오프라인 QR + #custom= 링크 공유 + JSON 백업 포함 + 삭제
+  await page.click('#open-custom-modal-btn');
+  await page.waitForSelector('#custom-scenario-modal:not(.hidden)');
+  await page.selectOption('#custom-category', '놀이터');
+  await page.selectOption('#custom-emotion', '억울함');
+  await page.fill('#custom-title', '피구 경기 선 밟기 규칙 다툼');
+  await page.fill('#custom-situation', '체육 시간 피구 경기에서 금을 밟았는지 의견이 달라 서로 큰 소리가 났어요.');
+  await page.fill('#custom-harsh', '너 반칙했으면서 왜 우겨!');
+  await page.fill('#custom-kind', '헷갈려서 억울했는데 잠깐 멈추고 다시 정하자.');
+  await page.fill('#custom-questions', '경기가 과열될 때 규칙을 공정하게 정하는 방법은?');
+  await page.click('#submit-custom-btn');
+  await page.waitForSelector('#practice:not(.hidden)');
+
+  const customOpenState = await page.evaluate(() => ({
+    title: document.getElementById('scenario-title')?.textContent || '',
+    canDelete: !document.getElementById('delete-custom-btn')?.classList.contains('hidden'),
+    hasBackupCustom: (buildBackupPayload().data.customScenarios || []).length === 1,
+  }));
+  check(customOpenState.title === '피구 경기 선 밟기 규칙 다툼' && customOpenState.canDelete && customOpenState.hasBackupCustom, '우리 반 상황 생성·삭제 버튼 노출·JSON 백업 포함');
+
+  // 커스텀 상황 QR 생성 및 공유 URL 추출
+  await page.click('#scenario-qr-btn');
+  await page.waitForSelector('#scenario-qr-modal:not(.hidden)');
+  const customQrCheck = await page.evaluate(async () => {
+    const svg = document.querySelector('#scenario-qr-box svg.scenario-qr-svg');
+    let copied = '';
+    const origClip = navigator.clipboard?.writeText?.bind(navigator.clipboard);
+    try {
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText: async t => { copied = t; } },
+      });
+    } catch {}
+    document.getElementById('scenario-qr-copy-btn')?.click();
+    await new Promise(r => setTimeout(r, 30));
+    if (origClip) {
+      try { Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: origClip } }); } catch {}
+    }
+    return { hasSvg: Boolean(svg && svg.querySelector('path')), copied };
+  });
+  check(customQrCheck.hasSvg && customQrCheck.copied.includes('#custom='), `커스텀 상황 오프라인 QR 및 #custom 공유 URL 생성`);
+  await page.click('#close-scenario-qr-btn');
+
+  // 새 브라우저 컨텍스트에서 #custom= 링크만으로 공유 상황 열기 검증 (서버 없이)
+  if (customQrCheck.copied.includes('#custom=')) {
+    const shareCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    const sharePage = await shareCtx.newPage();
+    await sharePage.goto(customQrCheck.copied, { waitUntil: 'load' });
+    await sharePage.waitForSelector('#practice:not(.hidden)', { timeout: 8000 });
+    const sharedState = await sharePage.evaluate(() => ({
+      title: document.getElementById('scenario-title')?.textContent || '',
+      deleteHidden: document.getElementById('delete-custom-btn')?.classList.contains('hidden'),
+    }));
+    check(sharedState.title === '피구 경기 선 밟기 규칙 다툼' && sharedState.deleteHidden, '서버 없이 #custom= 공유 링크로 새 기기에서 우리 반 상황 열기');
+    await shareCtx.close();
+  }
+
+  // 목록에서 ✨ 우리 반 탭 확인 후 삭제 → 기본 탭 복귀 확인
+  await page.click('#back-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+  check(await page.isVisible('#custom-cat-btn'), '우리 반 상황 생성 후 ✨ 우리 반 필터 탭 노출');
+  await page.click('#custom-cat-btn');
+  await page.waitForTimeout(80);
+  check((await page.locator('#scenario-list .scenario-item').count()) === 1, '✨ 우리 반 탭에 커스텀 상황 1개 필터링');
+  await page.click('#scenario-list .scenario-item');
+  await page.waitForSelector('#practice:not(.hidden)');
+  await page.click('#delete-custom-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+  const afterDeleteCustom = await page.evaluate(() => ({
+    tabHidden: document.getElementById('custom-cat-btn')?.classList.contains('hidden'),
+    allActive: document.querySelector('.filter-btn[data-category="all"]')?.classList.contains('active'),
+  }));
+  check(afterDeleteCustom.tabHidden && afterDeleteCustom.allActive, '우리 반 상황 삭제 후 탭 숨김 및 전체 목록 복귀');
+
+  // (C) 교사용 묶음 활동지 인쇄 모달 (프리셋 3종 선택 및 A4 페이지 생성 검증)
+  if (!(await page.isChecked('#teacher-mode'))) await page.click('.switch-pill');
+  await page.waitForSelector('#open-bundle-print-btn', { state: 'visible' });
+  await page.click('#open-bundle-print-btn');
+  await page.waitForSelector('#bundle-print-modal:not(.hidden)');
+  await page.click('[data-bundle-preset="digital"]');
+  const bundleSelectedText = await page.textContent('#bundle-selected-count');
+  const bundlePrintResult = await page.evaluate(() => {
+    const origPrint = window.print;
+    let called = false;
+    window.print = () => { called = true; };
+    try {
+      document.getElementById('confirm-bundle-print-btn')?.click();
+      return {
+        called,
+        sheetCount: document.querySelectorAll('#print-portfolio .bundle-sheet-page').length,
+      };
+    } finally {
+      window.print = origPrint;
+      document.body.classList.remove('printing-portfolio');
+    }
+  });
+  check(bundleSelectedText?.includes('3개') && bundlePrintResult.called && bundlePrintResult.sheetCount === 3, `교사용 묶음 활동지 인쇄 3장 생성 (${bundleSelectedText}, ${bundlePrintResult.sheetCount}장)`);
+
+  // (D) 화면 테마(어두운 교실 / 고대비) & TTS 속도 순환 + 새로고침 영속성 검증
+  await page.click('#settings-btn');
+  await page.click('#theme-mode-btn');
+  await page.click('#tts-rate-btn');
+  const themeBeforeReload = await page.evaluate(() => ({
+    dark: document.body.classList.contains('theme-dark'),
+    themeBtn: document.getElementById('theme-mode-btn')?.textContent || '',
+    ttsBtn: document.getElementById('tts-rate-btn')?.textContent || '',
+  }));
+  check(themeBeforeReload.dark && themeBeforeReload.themeBtn.includes('어두운 교실') && themeBeforeReload.ttsBtn.includes('빠르게'), `어두운 교실 테마 & TTS 속도 전환 (${themeBeforeReload.themeBtn} / ${themeBeforeReload.ttsBtn})`);
+
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
+  const themeAfterReload = await page.evaluate(() => ({
+    dark: document.body.classList.contains('theme-dark'),
+    ttsBtn: document.getElementById('tts-rate-btn')?.textContent || '',
+  }));
+  check(themeAfterReload.dark && themeAfterReload.ttsBtn.includes('빠르게'), '새로고침 후 테마 및 TTS 속도 설정 유지');
+
+  await page.click('#settings-btn');
+  await page.click('#theme-mode-btn');
+  const contrastActive = await page.evaluate(() => document.body.classList.contains('theme-contrast'));
+  await page.click('#theme-mode-btn');
+  const defaultActive = await page.evaluate(() => !document.body.classList.contains('theme-dark') && !document.body.classList.contains('theme-contrast'));
+  check(contrastActive && defaultActive, '고대비 테마 → 기본 테마 순환 전환');
 
   check(pageErrors.length === 0, `메인 시나리오 JS 오류 없음 (${pageErrors.join(' | ')})`);
   await ctx.close();
@@ -346,4 +553,4 @@ if (failures.length > 0) {
   console.error('E2E 회귀 테스트 실패:\n- ' + failures.join('\n- '));
   process.exit(1);
 }
-console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 오프라인/재시도 · 320~1440px · 태블릿 회전)');
+console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/QR · 묶음 인쇄 · 테마/TTS · 단축키 · 오프라인/재시도 · 320~1440px · 태블릿 회전)');

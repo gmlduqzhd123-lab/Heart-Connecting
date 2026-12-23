@@ -68,9 +68,9 @@ if (!Array.isArray(scenarios) || scenarios.length === 0) {
     catCounts[s.category] = (catCounts[s.category] || 0) + 1;
     if (s.teaching?.recommended) {
       recCounts[s.category] = (recCounts[s.category] || 0) + 1;
-      if (!s.teaching.tip || !s.teaching.tip.trim()) {
-        errors.push(`${s.id}: 추천 시나리오에 teaching.tip 누락`);
-      }
+    }
+    if (!s.teaching?.tip || !s.teaching.tip.trim()) {
+      errors.push(`${s.id}: teaching.tip 누락`);
     }
 
     if (!s.situation || s.situation.trim().length < 15) {
