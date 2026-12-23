@@ -27,6 +27,7 @@
   <script src="ys-qr.js" defer></script>
 </head>
 <body>
+  <a href="#main-content" class="skip-link">본문으로 바로가기</a>
   <header>
     <div class="header-inner">
       <div class="header-controls" role="toolbar" aria-label="화면 설정 및 설치 도구">
@@ -57,6 +58,24 @@
                   <span class="switch-track dark" aria-hidden="true"></span>
                 </label>
               </div>
+              <div class="settings-row">
+                <div>
+                  <strong>다음 학생 시작</strong>
+                  <p>이전 입력과 화면을 즉시 비워요</p>
+                </div>
+                <button type="button" id="next-student-btn" class="settings-action-btn">👤 전환</button>
+              </div>
+              <div class="settings-row">
+                <div>
+                  <strong>기록 백업 · 복원</strong>
+                  <p>JSON 파일로 안전하게 옮겨요</p>
+                </div>
+                <div class="settings-btn-pair">
+                  <button type="button" id="export-backup-btn" class="settings-action-btn">백업</button>
+                  <button type="button" id="import-backup-btn" class="settings-action-btn">복원</button>
+                  <input type="file" id="import-backup-file" class="hidden" accept=".json,application/json" aria-label="백업 JSON 파일 선택">
+                </div>
+              </div>
               <div class="settings-row settings-danger-row" id="settings-reset-row">
                 <div>
                   <strong>연습 기록 지우기</strong>
@@ -64,6 +83,7 @@
                 </div>
                 <button type="button" id="settings-reset-btn" class="text-danger-btn">지우기</button>
               </div>
+              <p class="settings-scope-note">ℹ️ 모든 기록은 현재 기기·브라우저에만 저장되며 다른 기기와 동기화되지 않아요.</p>
             </div>
           </div>
         </div>
@@ -80,10 +100,15 @@
   </header>
 
   <div id="shared-device-banner" class="shared-banner hidden" role="status">
-    🔒 <strong>공용 기기(기록 안 함) 모드</strong>가 켜져 있어요. 작성한 내용과 즐겨찾기는 이 기기에 저장되지 않습니다.
+    <span>🔒 <strong>공용 기기(기록 안 함) 모드</strong>가 켜져 있어요. 작성한 내용과 즐겨찾기는 이 기기에 저장되지 않습니다.</span>
+    <button type="button" id="banner-next-student-btn" class="banner-action-btn">👤 다음 학생 시작</button>
   </div>
 
-  <main>
+  <div id="offline-banner" class="offline-banner hidden" role="status" aria-live="polite">
+    📡 인터넷 연결이 끊어졌어요. 오프라인에서도 연습할 수 있고, 기록은 이 기기에 안전하게 저장돼요.
+  </div>
+
+  <main id="main-content" tabindex="-1">
     <section id="intro">
       <!-- 첫 방문자 전용 웰컴 시작 카드 (재방문자도 '❓ 처음이라면'으로 언제든 열 수 있음) -->
       <div id="welcome-card" class="card welcome-card">
@@ -199,11 +224,16 @@
 
           <div class="search-toolbar">
             <div class="search-box">
-              <input type="text" id="search-input" placeholder="상황·감정 검색 (예: 약속)" aria-label="상황 검색">
+              <input type="text" id="search-input" maxlength="100" placeholder="상황·감정 검색 (예: 약속)" aria-label="상황 검색">
               <button type="button" id="search-clear-btn" class="search-clear-btn hidden" aria-label="검색어 지우기">✕</button>
             </div>
+            <select id="sort-select" class="sort-select" aria-label="상황 정렬 방식">
+              <option value="recommended">⭐ 추천순</option>
+              <option value="unpracticed">🌱 아직 안 한 순</option>
+              <option value="title">🔤 가나다순</option>
+            </select>
             <button type="button" id="emotion-toggle-btn" class="emotion-toggle-btn" aria-expanded="false" aria-controls="emotion-filter-wrap">
-              🎭 감정 필터 <span id="active-emotion-pill" class="active-emotion-pill hidden"></span><span class="chevron" aria-hidden="true">▾</span>
+              🎭 감정 <span class="emotion-btn-wide">필터 </span><span id="active-emotion-pill" class="active-emotion-pill hidden"></span><span class="chevron" aria-hidden="true">▾</span>
             </button>
           </div>
 
@@ -264,7 +294,9 @@
         </div>
 
         <div id="progress-info" class="progress-info" aria-live="polite"></div>
-        <div id="scenario-list" class="scenario-grid"></div>
+        <div id="scenario-list" class="scenario-grid" aria-busy="true">
+          <div class="loading-skeleton" role="status">상황 카드를 불러오는 중이에요...</div>
+        </div>
       </div>
     </section>
 
@@ -314,6 +346,10 @@
         <button type="button" class="board-step-btn" data-board-step="2">② 말 비교 &amp; 예시 대화</button>
         <button type="button" class="board-step-btn" data-board-step="3">③ 공감 &amp; 생각해 볼 질문</button>
         <button type="button" class="board-step-btn" data-board-step="all">전체 보기</button>
+        <div class="board-bar-utils">
+          <button type="button" id="board-fullscreen-btn" class="board-step-btn board-util-btn">⛶ 전체 화면</button>
+          <button type="button" id="board-exit-btn" class="board-step-btn board-util-btn is-exit">✕ 칠판 닫기</button>
+        </div>
       </div>
 
       <!-- STEP 1: 상황 알아보기 + 1탭 기분 체크인 -->
@@ -354,9 +390,16 @@
       <!-- STEP 2: 좋은 말 고르기 2지선다 퀴즈 + 비교 카드 -->
       <div class="card compare-card board-section wiz-panel" id="compare-card" data-board-group="2" data-wiz-step="2">
         <div id="quiz-mode-area" class="quiz-mode-area">
-          <div class="quiz-badge">🎯 10초 퀴즈</div>
+          <div class="quiz-head-row">
+            <div class="quiz-badge">🎯 10초 퀴즈</div>
+            <div class="quiz-head-actions">
+              <button type="button" id="quiz-hint-btn" class="mini-btn" aria-expanded="false" aria-controls="quiz-hint-box">💡 힌트 보기</button>
+              <button type="button" id="quiz-retry-btn" class="mini-btn hidden">🔄 다시 풀어 보기</button>
+            </div>
+          </div>
           <h3>친구의 마음을 덜 다치게 하면서 내 마음을 잘 전하는 말은?</h3>
           <p class="panel-desc">두 말풍선 중 더 좋은 표현을 하나 골라 눌러 보세요!</p>
+          <div id="quiz-hint-box" class="quiz-hint-box hidden" role="note"></div>
           <div id="quiz-choices" class="quiz-choices"></div>
           <div id="quiz-feedback" class="quiz-feedback hidden"></div>
         </div>
@@ -492,7 +535,11 @@
             <button type="button" class="quick-ref-chip" data-ref="앞으로 비슷한 일이 생기면 상처 주지 않는 말로 부탁해 볼게요.">🌱 부드럽게 부탁하기</button>
           </div>
         </div>
-        <textarea id="reflection" placeholder="오늘 연습하며 느낀 점이나 다음에 하고 싶은 말을 한 줄만 적어 보세요! (자동 저장됩니다)"></textarea>
+        <textarea id="reflection" maxlength="2000" aria-label="한 줄 마무리 성찰 입력" aria-describedby="reflection-counter" placeholder="오늘 연습하며 느낀 점이나 다음에 하고 싶은 말을 한 줄만 적어 보세요! (자동 저장됩니다)"></textarea>
+        <div class="textarea-meta">
+          <span class="textarea-hint">최대 2,000자 · 이 기기에만 저장돼요</span>
+          <span id="reflection-counter" class="char-counter">0 / 2,000자</span>
+        </div>
         <div id="print-reflection-text" class="print-reflection-text" aria-hidden="true"></div>
         <div class="btn-group">
           <button type="button" id="finish-practice-btn" class="finish-cta-btn">🎉 이 상황 연습 완료하기</button>
@@ -569,11 +616,11 @@
     <div class="modal-content">
       <h3 id="teacher-modal-title">선생님을 위한 활용 안내</h3>
       <ul>
-        <li><strong>3초 수업 시작</strong>: 수업 시간(5·10·40분)만 고르면 추천 상황 + 타이머 + 칠판 보기가 한 번에 켜집니다.</li>
+        <li><strong>3초 수업 시작 &amp; 전자칠판</strong>: 수업 시간(5·10·40분)만 고르면 추천 상황 + 타이머 + 16:9 칠판 보기(전체 화면 지원)가 한 번에 켜집니다.</li>
         <li><strong>차근차근 vs 한눈에</strong>: 학생 개인 연습은 “차근차근(1단계씩)”이 좋고, 전체를 훑을 땐 상단 <strong>📄 한눈에</strong>를 눌러 보세요.</li>
         <li><strong>🔊 음성 읽어주기</strong>: 상황과 예시 대화를 오프라인 음성으로 들려줄 수 있습니다.</li>
         <li><strong>종이 활동지 &amp; 성찰 모음</strong>: 빈 상태에서도 3단계 활동지 인쇄가 가능하며, 작성한 성찰은 한 번에 모아 인쇄·저장할 수 있습니다.</li>
-        <li><strong>공용 기기 사용 시</strong>: 상단 <strong>⚙️ 설정 → 공용 기기(기록 안 함)</strong>를 켜면 기록이 남지 않습니다.</li>
+        <li><strong>공용 태블릿 학생 전환</strong>: 상단 <strong>⚙️ 설정 → 공용 기기(기록 안 함)</strong> 또는 <strong>👤 다음 학생 시작</strong>을 누르면 이전 학생의 화면·입력이 즉시 비워집니다.</li>
       </ul>
       <button type="button" id="close-modal">닫기</button>
     </div>
@@ -582,7 +629,7 @@
   <div id="reset-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
     <div class="modal-content">
       <h3 id="reset-modal-title">연습 기록을 모두 지울까요?</h3>
-      <p>이 기기에 저장된 마음잇기 AI의 본 상황, 즐겨찾기, 3단계 연습, 성찰 기록이 모두 삭제됩니다. (다른 엽쌤 앱의 기록은 그대로 유지됩니다.)</p>
+      <p>이 기기에 저장된 마음잇기 AI의 본 상황, 즐겨찾기, 3단계 연습, 성찰 기록이 모두 삭제됩니다. 실수로 지웠을 때는 10초 안에 <strong>되돌리기</strong>로 복구할 수 있어요. (다른 엽쌤 앱의 기록은 유지됩니다.)</p>
       <div class="modal-btn-row">
         <button type="button" id="cancel-reset-btn" class="modal-secondary-btn">취소</button>
         <button type="button" id="confirm-reset-btn" class="modal-danger-btn">모두 지우기</button>
@@ -590,7 +637,10 @@
     </div>
   </div>
 
-  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-text"></span>
+    <button type="button" id="toast-action-btn" class="toast-action-btn hidden"></button>
+  </div>
 
   <footer>
     <p>개인정보를 수집하지 않습니다. 모든 기록은 이 기기에만 남습니다.</p>
