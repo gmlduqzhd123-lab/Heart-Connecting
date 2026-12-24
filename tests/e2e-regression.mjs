@@ -359,7 +359,7 @@ async function runSuite() {
   check(customQrCheck.hasSvg && customQrCheck.copied.includes('#custom='), `커스텀 상황 오프라인 QR 및 #custom 공유 URL 생성`);
   await page.click('#close-scenario-qr-btn');
 
-  // 새 브라우저 컨텍스트에서 #custom= 링크만으로 공유 상황 열기 검증 (서버 없이)
+  // 새 브라우저 컨텍스트에서 #custom= 링크만으로 공유 상황 열기 + 성찰 저장·새로고침 복원 + 목록에 담기 검증 (v8)
   if (customQrCheck.copied.includes('#custom=')) {
     const shareCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const sharePage = await shareCtx.newPage();
@@ -368,12 +368,38 @@ async function runSuite() {
     const sharedState = await sharePage.evaluate(() => ({
       title: document.getElementById('scenario-title')?.textContent || '',
       deleteHidden: document.getElementById('delete-custom-btn')?.classList.contains('hidden'),
+      saveSharedVisible: !document.getElementById('save-shared-custom-btn')?.classList.contains('hidden'),
     }));
-    check(sharedState.title === '피구 경기 선 밟기 규칙 다툼' && sharedState.deleteHidden, '서버 없이 #custom= 공유 링크로 새 기기에서 우리 반 상황 열기');
+    check(sharedState.title === '피구 경기 선 밟기 규칙 다툼' && sharedState.deleteHidden && sharedState.saveSharedVisible, '서버 없이 #custom= 공유 링크 열기 및 목록에 담기 버튼 노출');
+
+    // 공유받은 상황에서 성찰 저장 → 새로고침 후 복원 확인
+    await sharePage.click('.wiz-step-btn[data-wiz-target="4"]');
+    await sharePage.fill('#reflection', '공유받은 우리 반 상황에서도 내 성찰이 안전하게 남아요!');
+    await sharePage.click('#save-reflection');
+    await sharePage.reload({ waitUntil: 'load' });
+    await sharePage.waitForSelector('#practice:not(.hidden)', { timeout: 8000 });
+    const sharedRefRestored = await sharePage.inputValue('#reflection');
+    check(sharedRefRestored.includes('공유받은 우리 반 상황에서도'), '공유받은 #custom= 상황 성찰 새로고침 후 유지');
+
+    // 📥 목록에 담기 클릭 → 내 목록에 영구 보관 및 수정/삭제 버튼 활성화
+    await sharePage.click('#save-shared-custom-btn');
+    const afterSaveShared = await sharePage.evaluate(() => ({
+      saveBtnHidden: document.getElementById('save-shared-custom-btn')?.classList.contains('hidden'),
+      editVisible: !document.getElementById('edit-custom-btn')?.classList.contains('hidden'),
+    }));
+    check(afterSaveShared.saveBtnHidden && afterSaveShared.editVisible, '공유받은 상황 📥 목록에 담기 후 내 목록 보관');
     await shareCtx.close();
   }
 
-  // 목록에서 ✨ 우리 반 탭 확인 후 삭제 → 기본 탭 복귀 확인
+  // 커스텀 상황 수정(✏️ 수정) → 삭제 + 10초 되돌리기(Undo) 복구 → 최종 삭제 확인 (v8)
+  await page.click('#edit-custom-btn');
+  await page.waitForSelector('#custom-scenario-modal:not(.hidden)');
+  await page.fill('#custom-title', '피구 선 밟기 규칙 다툼 (수정)');
+  await page.click('#submit-custom-btn');
+  await page.waitForTimeout(80);
+  const editedTitle = await page.textContent('#scenario-title');
+  check(editedTitle === '피구 선 밟기 규칙 다툼 (수정)', `우리 반 상황 수정 반영 (${editedTitle})`);
+
   await page.click('#back-btn');
   await page.waitForSelector('#intro:not(.hidden)');
   check(await page.isVisible('#custom-cat-btn'), '우리 반 상황 생성 후 ✨ 우리 반 필터 탭 노출');
@@ -384,11 +410,102 @@ async function runSuite() {
   await page.waitForSelector('#practice:not(.hidden)');
   await page.click('#delete-custom-btn');
   await page.waitForSelector('#intro:not(.hidden)');
+  check(await page.isVisible('#toast-action-btn'), '우리 반 상황 삭제 시 10초 되돌리기(Undo) 버튼 표시');
+  await page.click('#toast-action-btn');
+  await page.waitForTimeout(100);
+  check(await page.isVisible('#custom-cat-btn'), '우리 반 상황 삭제 되돌리기(Undo) 복구 성공');
+
+  // 최종 삭제하여 목록 복귀 확인
+  await page.click('#custom-cat-btn');
+  await page.waitForTimeout(80);
+  await page.click('#scenario-list .scenario-item');
+  await page.waitForSelector('#practice:not(.hidden)');
+  await page.click('#delete-custom-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
   const afterDeleteCustom = await page.evaluate(() => ({
     tabHidden: document.getElementById('custom-cat-btn')?.classList.contains('hidden'),
     allActive: document.querySelector('.filter-btn[data-category="all"]')?.classList.contains('active'),
   }));
   check(afterDeleteCustom.tabHidden && afterDeleteCustom.allActive, '우리 반 상황 삭제 후 탭 숨김 및 전체 목록 복귀');
+
+  // ===== v8 신규 기능 종합 검증 (이어서 하기 · 상태 필터 · 검색 하이라이트 · 1인 역할극 · 마음 변화 · 마음 카드 PNG · WAI-ARIA) =====
+  // 방금 방문했지만 미완료인 secondDigitalId 이어서 하기 배너 확인
+  await page.click(`.scenario-item[data-id="${secondDigitalId}"]`).catch(async () => {
+    await page.click('.filter-btn[data-category="온라인·디지털"]');
+    await page.waitForTimeout(80);
+    await page.click(`.scenario-item[data-id="${secondDigitalId}"]`);
+  });
+  await page.waitForSelector('#practice:not(.hidden)');
+  await page.click('#back-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+  const resumeOk = await page.evaluate((id) => {
+    const b = document.getElementById('resume-banner');
+    return Boolean(b && !b.classList.contains('hidden') && b.dataset.scenarioId === id);
+  }, secondDigitalId);
+  check(resumeOk, '미완료 직전 상황 이어서 하기 배너 노출');
+
+  // 완료 상태 필터 (✅ 완료만 / 🌱 미완료만) & 검색어 <mark> 하이라이트 & WAI-ARIA 검증
+  await page.click('.filter-btn[data-category="all"]');
+  await page.waitForTimeout(80);
+  await page.click('.status-filter-btn[data-status="done"]');
+  await page.waitForTimeout(80);
+  const doneOnlyCount = await page.locator('#scenario-list .scenario-item').count();
+  await page.click('.status-filter-btn[data-status="all"]');
+  await page.waitForTimeout(80);
+  await page.fill('#search-input', '단톡방');
+  await page.waitForTimeout(180);
+  const hasSearchMark = await page.evaluate(() => document.querySelectorAll('#scenario-list mark.search-hl').length > 0);
+  await page.click('#search-clear-btn');
+  await page.waitForTimeout(80);
+  const ariaIntroCheck = await page.evaluate(() => {
+    const catTabs = document.querySelectorAll('#category-filter [role="tab"][aria-selected]');
+    const emoTabs = document.querySelectorAll('#emotion-filter [role="tab"][aria-selected]');
+    const boardTabs = document.querySelectorAll('#board-step-bar [role="tab"][aria-selected]');
+    return catTabs.length >= 9 && emoTabs.length >= 10 && boardTabs.length === 4;
+  });
+  check(doneOnlyCount >= 1 && hasSearchMark && ariaIntroCheck, `상태 필터(완료 ${doneOnlyCount}개) · 검색 <mark> 하이라이트 · WAI-ARIA role=tab 정합성`);
+
+  // 이어서 하기 클릭 → Step 1 체크인 → Step 4 1인 번갈아 역할극 → 완료 + 마음 변화 체크 + 마음 카드 1080x1080 PNG 생성 검증
+  await page.click('#resume-continue-btn');
+  await page.waitForSelector('#practice:not(.hidden)');
+  await page.click('.checkin-chip[data-feeling="서운해"]');
+  await page.click('.wiz-step-btn[data-wiz-target="4"]');
+  const wizAriaCurrent = await page.evaluate(() => document.querySelector('.wiz-step-btn[data-wiz-target="4"]')?.getAttribute('aria-current') === 'step');
+  check(wizAriaCurrent, '위저드 활성 단계 aria-current=step 설정');
+
+  // 1인 번갈아 역할극 시작 → 다음 대사 → 완료
+  await page.click('#roleplay-turn-btn');
+  const rpTurn1 = await page.evaluate(() => ({
+    bannerVisible: !document.getElementById('roleplay-turn-banner')?.classList.contains('hidden'),
+    bubble0Speaking: document.querySelector('#scripts .script-bubble[data-bubble-idx="0"]')?.classList.contains('is-speaking'),
+  }));
+  await page.click('#roleplay-next-btn');
+  const rpTurn2 = await page.evaluate(() => document.querySelector('#scripts .script-bubble[data-bubble-idx="1"]')?.classList.contains('is-speaking'));
+  await page.click('#roleplay-next-btn');
+  const rpFinished = await page.evaluate(() => document.getElementById('roleplay-turn-banner')?.classList.contains('hidden'));
+  check(rpTurn1.bannerVisible && rpTurn1.bubble0Speaking && rpTurn2 && rpFinished, '1인 번갈아 역할극(말풍선 강조·턴 진행·종료)');
+
+  // 완료 + 연습 후 마음 변화 선택 + 마음 카드 PNG Canvas 생성 검증
+  await page.fill('#reflection', '단톡방에서도 친구 마음을 한 번 더 생각해 볼래요.');
+  await page.click('#finish-practice-btn');
+  await page.click('.post-mood-btn[data-post-mood="courage"]');
+  const moodAndCardCheck = await page.evaluate(() => {
+    const summary = document.getElementById('post-mood-summary')?.textContent || '';
+    const backupHasMood = Object.keys(buildBackupPayload().data.moodShift || {}).length >= 1;
+    const payload = window.HeartConnecting.buildMindCardPayload();
+    const canvas = window.HeartConnecting.renderMindCardCanvas(payload);
+    const pngUrl = canvas ? canvas.toDataURL('image/png') : '';
+    return {
+      summary,
+      backupHasMood,
+      validPng: Boolean(canvas && canvas.width === 1080 && canvas.height === 1080 && pngUrl.startsWith('data:image/png;base64,') && pngUrl.length > 5000),
+    };
+  });
+  check(moodAndCardCheck.summary.includes('서운해') && moodAndCardCheck.summary.includes('용기') && moodAndCardCheck.backupHasMood, `연습 전·후 마음 변화 기록 및 백업 연동 (${moodAndCardCheck.summary})`);
+  check(moodAndCardCheck.validPng, '오늘의 마음 카드 1080x1080 Canvas PNG 정상 생성');
+
+  await page.click('#back-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
 
   // (C) 교사용 묶음 활동지 인쇄 모달 (프리셋 3종 선택 및 A4 페이지 생성 검증)
   if (!(await page.isChecked('#teacher-mode'))) await page.click('.switch-pill');
@@ -553,4 +670,4 @@ if (failures.length > 0) {
   console.error('E2E 회귀 테스트 실패:\n- ' + failures.join('\n- '));
   process.exit(1);
 }
-console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/QR · 묶음 인쇄 · 테마/TTS · 단축키 · 오프라인/재시도 · 320~1440px · 태블릿 회전)');
+console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/편집/공유저장/QR · 1인 역할극 · 마음 변화 · 마음 카드 PNG · 이어서하기/상태필터/하이라이트 · 묶음 인쇄 · 테마/TTS · WAI-ARIA · 320~1440px · 태블릿 회전)');

@@ -3051,6 +3051,9 @@ body.guided-mode .full-view-only {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.55rem;
 }
+.complete-actions > :first-child {
+  grid-column: 1 / -1;
+}
 
 .next-nav-btn.inline {
   flex: 0 1 auto;
@@ -3626,10 +3629,10 @@ body.theme-dark .assembler-preview p,
 body.theme-dark .asm-done-tag {
   color: #d1fae5;
 }
-body.theme-dark .quiz-feedback.is-wrong {
-  background: #351d23;
-  color: #ffe4e6;
-  border-color: #883242;
+body.theme-dark .quiz-feedback.is-hint {
+  background: #352718;
+  color: #fef3c7;
+  border-color: #9a6d28;
 }
 
 body.theme-dark .script-bubble.is-mine {
@@ -3639,6 +3642,9 @@ body.theme-dark .script-bubble.is-mine {
 body.theme-dark .script-bubble.is-peer {
   background: #162a42;
   border-color: #2b4e78;
+}
+body.theme-dark .script-bubble.is-speaking {
+  box-shadow: 0 0 0 3px #f472b6;
 }
 body.theme-dark .compare-box.is-harsh {
   background: #351d23;
@@ -3678,6 +3684,8 @@ body.theme-dark .settings-row {
 
 body.theme-dark .filter-btn.active,
 body.theme-dark .emotion-filter-btn.active,
+body.theme-dark .status-filter-btn.active,
+body.theme-dark .post-mood-btn.active,
 body.theme-dark .wiz-step-btn.active,
 body.theme-dark .step.active,
 body.theme-dark .asm-chip.active,
@@ -3695,7 +3703,8 @@ body.theme-dark .modal-content button:not(.modal-secondary-btn):not(.modal-dange
   color: #ffffff;
   border-color: #d94378;
 }
-body.theme-dark .create-custom-btn {
+body.theme-dark .create-custom-btn,
+body.theme-dark .save-shared-btn {
   background: #3b1d2e;
   color: #ffc2d6;
   border-color: #c2416f;
@@ -3709,6 +3718,24 @@ body.theme-dark .danger-pill-btn {
   background: #3b1820;
   color: #fecdd3;
   border-color: #9f2d3f;
+}
+body.theme-dark .resume-banner,
+body.theme-dark .roleplay-turn-banner,
+body.theme-dark .post-mood-wrap,
+body.theme-dark .status-filter-btn,
+body.theme-dark .post-mood-btn,
+body.theme-dark .bubble-tts-btn {
+  background: #1f2937;
+  color: #f3f4f6;
+  border-color: #374151;
+}
+body.theme-dark .resume-eyebrow,
+body.theme-dark .post-mood-summary {
+  color: #ffd1e0;
+}
+body.theme-dark mark.search-hl {
+  background: #854d0e;
+  color: #fef9c3;
 }
 body.theme-dark .modal-content .modal-secondary-btn {
   background: #374151;
@@ -3789,6 +3816,10 @@ body.theme-contrast .board-step-bar,
 body.theme-contrast .empty-state-box,
 body.theme-contrast .bundle-checklist,
 body.theme-contrast .bundle-check-item,
+body.theme-contrast .resume-banner,
+body.theme-contrast .roleplay-turn-banner,
+body.theme-contrast .post-mood-wrap,
+body.theme-contrast .sw-update-banner,
 body.theme-contrast footer {
   background: #000000 !important;
   color: #ffffff !important;
@@ -3810,7 +3841,8 @@ body.theme-contrast .today-preview,
 body.theme-contrast .mood-pick-title,
 body.theme-contrast .stats-text,
 body.theme-contrast .dialogue-summary-body,
-body.theme-contrast .dialogue-row,
+body.theme-contrast .summary-line,
+body.theme-contrast .summary-line p,
 body.theme-contrast .bundle-check-title {
   color: #ffffff !important;
 }
@@ -3827,12 +3859,16 @@ body.theme-contrast .subtle-tag,
 body.theme-contrast .count-pill,
 body.theme-contrast .quiz-badge,
 body.theme-contrast .role-status-badge,
-body.theme-contrast .step-badge,
+body.theme-contrast .summary-label,
 body.theme-contrast .asm-done-tag,
 body.theme-contrast .welcome-badge {
   background: #000000 !important;
   color: #facc15 !important;
   border: 1.5px solid #facc15 !important;
+}
+body.theme-contrast mark.search-hl {
+  background: #facc15 !important;
+  color: #000000 !important;
 }
 body.theme-contrast .overall-progress-track,
 body.theme-contrast .mini-progress-track {
@@ -3886,6 +3922,202 @@ body.theme-contrast .scenario-qr-box {
   border: 3px solid #facc15 !important;
 }
 
+/* ===== v8 신규 컴포넌트 스타일 (이어서 하기 · 상태 필터 · 검색 하이라이트 · 1인 역할극 · 마음 변화 · SW 업데이트) ===== */
+.sw-update-banner {
+  background: #eff6ff;
+  color: #1e40af;
+  border-bottom: 1.5px solid #bfdbfe;
+  padding: 0.55rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.resume-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, #fff5f9 0%, #f5f8ff 100%);
+  border: 1.5px solid #f6bfd2;
+  border-radius: 16px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--shadow-sm);
+}
+
+.resume-banner-copy {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.resume-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+  white-space: nowrap;
+}
+
+.quick-filter-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.status-filter-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  flex-wrap: wrap;
+}
+
+.status-filter-btn {
+  padding: 0.24rem 0.62rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.status-filter-btn.active {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+mark.search-hl {
+  background: #fef08a;
+  color: #1f2430;
+  border-radius: 4px;
+  padding: 0 2px;
+}
+
+.save-shared-btn {
+  background: #fff0f5;
+  color: var(--primary-dark);
+  border-color: #f3b5ca;
+  font-weight: 800;
+}
+
+.roleplay-turn-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  background: #f0f9ff;
+  border: 1.5px solid #bae6fd;
+  border-radius: 14px;
+  padding: 0.68rem 0.9rem;
+  margin: 0.55rem 0 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0c4a6e;
+}
+
+.roleplay-turn-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.bubble-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.bubble-tts-btn {
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.script-bubble.is-speaking {
+  box-shadow: 0 0 0 3px rgba(217, 67, 120, 0.35);
+  transform: translateY(-1px);
+  transition: box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.post-mood-wrap {
+  margin: 0.85rem 0 0.95rem;
+  padding: 0.8rem 0.9rem;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1.5px dashed #d6e9dd;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.post-mood-title {
+  margin: 0 0 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.post-mood-chips {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.post-mood-btn {
+  padding: 0.4rem 0.78rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.post-mood-btn.active {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+.post-mood-summary {
+  margin: 0.58rem 0 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #166534;
+}
+
+body.theme-dark .sw-update-banner {
+  background: #172554;
+  color: #dbeafe;
+  border-bottom-color: #1d4ed8;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
@@ -3908,6 +4140,10 @@ body.theme-contrast .scenario-qr-box {
   footer,
   .shared-banner,
   .offline-banner,
+  .sw-update-banner,
+  .resume-banner,
+  .roleplay-turn-banner,
+  .bubble-tts-btn,
   .sticky-practice-bar,
   .wizard-stepper,
   .wizard-nav-footer,

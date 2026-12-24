@@ -9,8 +9,16 @@ export const STORAGE_KEYS = {
   unlockedBadges: `${STORAGE_PREFIX}unlocked_badges`,
   completed: `${STORAGE_PREFIX}completed`,
   customScenarios: `${STORAGE_PREFIX}custom_scenarios`,
+  lastScenario: `${STORAGE_PREFIX}last_scenario`,
+  moodShift: `${STORAGE_PREFIX}mood_shift`,
   migrated: `${STORAGE_PREFIX}migrated_v2`,
 };
+
+export const POST_MOOD_OPTIONS = [
+  { id: 'lighter', icon: '😌', label: '한결 가벼워졌어요' },
+  { id: 'courage', icon: '💪', label: '말할 용기가 생겼어요' },
+  { id: 'thinking', icon: '🤔', label: '조금 더 생각해 볼래요' },
+];
 
 export const MAX_REFLECTION_LEN = 2000;
 export const MAX_STEP_LEN = 500;
@@ -207,4 +215,25 @@ export function formatDateYmd(date = new Date()) {
 export function formatPreview(text, maxLen) {
   const clean = String(text || '').trim();
   return clean.length > maxLen ? `${clean.slice(0, maxLen)}...` : clean;
+}
+
+export function highlightMatchHtml(text, query) {
+  const src = String(text ?? '');
+  const q = String(query || '').trim();
+  if (!q) return escapeHtml(src);
+  const lowerSrc = src.toLowerCase();
+  const lowerQ = q.toLowerCase();
+  let out = '';
+  let pos = 0;
+  while (pos < src.length) {
+    const idx = lowerSrc.indexOf(lowerQ, pos);
+    if (idx === -1) {
+      out += escapeHtml(src.slice(pos));
+      break;
+    }
+    out += escapeHtml(src.slice(pos, idx));
+    out += `<mark class="search-hl">${escapeHtml(src.slice(idx, idx + q.length))}</mark>`;
+    pos = idx + q.length;
+  }
+  return out;
 }

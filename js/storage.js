@@ -244,6 +244,15 @@ export function encodeCustomScenarioShare(scenario) {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+function hashPayloadBase36(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(36).padStart(6, '0');
+}
+
 export function decodeCustomScenarioShare(encoded) {
   try {
     if (!encoded || encoded.length > 2400) return null;
@@ -252,9 +261,11 @@ export function decodeCustomScenarioShare(encoded) {
     const bin = atob(base64 + pad);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const parsed = JSON.parse(new TextDecoder().decode(bytes));
+    const jsonText = new TextDecoder().decode(bytes);
+    const parsed = JSON.parse(jsonText);
     if (!parsed || typeof parsed !== 'object') return null;
-    return sanitizeCustomScenario({
+    const stableId = `custom_s_${hashPayloadBase36(jsonText)}`;
+    const sanitized = sanitizeCustomScenario({
       category: parsed.c,
       emotion: parsed.e,
       title: parsed.t,
@@ -262,7 +273,9 @@ export function decodeCustomScenarioShare(encoded) {
       harsh: parsed.h,
       kind: parsed.k,
       questions: parsed.q,
-    }, 'custom_shared');
+    }, stableId);
+    if (!sanitized) return null;
+    return { ...sanitized, isShared: true };
   } catch {
     return null;
   }

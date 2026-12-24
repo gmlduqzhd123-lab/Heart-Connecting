@@ -31,6 +31,20 @@ export function buildBackupPayload({ validIds, opened, favorites, reflectionMeta
     ? Array.from(new Set(rawBadges.filter(id => ALLOWED_BADGE_IDS.has(id))))
     : [];
   const customScenarios = loadCustomScenarios();
+  const rawMoodShift = getStorage(STORAGE_KEYS.moodShift, {});
+  const moodShift = {};
+  if (rawMoodShift && typeof rawMoodShift === 'object' && !Array.isArray(rawMoodShift)) {
+    for (const [id, entry] of Object.entries(rawMoodShift)) {
+      if ((validIds.size === 0 || validIds.has(id) || id.startsWith('custom_s_')) && entry && typeof entry === 'object') {
+        moodShift[id] = {
+          before: String(entry.before || '').slice(0, 30),
+          after: String(entry.after || '').slice(0, 20),
+          label: String(entry.label || '').slice(0, 40),
+          date: String(entry.date || '').slice(0, 20),
+        };
+      }
+    }
+  }
 
   const reflections = {};
   const steps = {};
@@ -43,10 +57,10 @@ export function buildBackupPayload({ validIds, opened, favorites, reflectionMeta
       if (k.startsWith(refPrefix)) {
         const id = k.slice(refPrefix.length);
         const val = (localStorage.getItem(k) || '').trim().slice(0, MAX_REFLECTION_LEN);
-        if (val && (validIds.size === 0 || validIds.has(id))) reflections[id] = val;
+        if (val && (validIds.size === 0 || validIds.has(id) || id.startsWith('custom_s_'))) reflections[id] = val;
       } else if (k.startsWith(stepPrefix)) {
         const id = k.slice(stepPrefix.length);
-        if (validIds.size > 0 && !validIds.has(id)) continue;
+        if (validIds.size > 0 && !validIds.has(id) && !id.startsWith('custom_s_')) continue;
         const parsed = JSON.parse(localStorage.getItem(k) || '{}');
         const cleaned = {
           1: String(parsed?.[1] || '').slice(0, MAX_STEP_LEN),
@@ -69,6 +83,7 @@ export function buildBackupPayload({ validIds, opened, favorites, reflectionMeta
       swappedCount,
       unlockedBadges,
       reflectionMeta,
+      moodShift,
       reflections,
       steps,
       customScenarios,
@@ -106,7 +121,7 @@ export function validateAndApplyBackup(rawText, baseValidIds) {
 
   const validIds = new Set(baseValidIds);
   for (const cs of customScenarios) validIds.add(cs.id);
-  const isValidId = id => typeof id === 'string' && (validIds.size === 0 || validIds.has(id));
+  const isValidId = id => typeof id === 'string' && (validIds.size === 0 || validIds.has(id) || /^custom_s_[a-z0-9]{4,16}$/.test(id));
 
   const opened = Array.isArray(d.opened) ? Array.from(new Set(d.opened.filter(isValidId))) : [];
   const favorites = Array.isArray(d.favorites) ? Array.from(new Set(d.favorites.filter(isValidId))) : [];
@@ -131,6 +146,20 @@ export function validateAndApplyBackup(rawText, baseValidIds) {
     for (const [id, val] of Object.entries(d.reflectionMeta)) {
       if (isValidId(id) && typeof val === 'string') {
         reflectionMeta[id] = val.trim().slice(0, 20);
+      }
+    }
+  }
+
+  const moodShift = {};
+  if (d.moodShift && typeof d.moodShift === 'object' && !Array.isArray(d.moodShift)) {
+    for (const [id, entry] of Object.entries(d.moodShift)) {
+      if (isValidId(id) && entry && typeof entry === 'object') {
+        moodShift[id] = {
+          before: String(entry.before || '').slice(0, 30),
+          after: String(entry.after || '').slice(0, 20),
+          label: String(entry.label || '').slice(0, 40),
+          date: String(entry.date || '').slice(0, 20),
+        };
       }
     }
   }
@@ -161,6 +190,9 @@ export function validateAndApplyBackup(rawText, baseValidIds) {
       localStorage.setItem(STORAGE_KEYS.unlockedBadges, JSON.stringify(unlockedBadges));
     }
     localStorage.setItem(STORAGE_KEYS.reflectionMeta, JSON.stringify(reflectionMeta));
+    if (Object.keys(moodShift).length > 0) {
+      localStorage.setItem(STORAGE_KEYS.moodShift, JSON.stringify(moodShift));
+    }
     if (customScenarios.length > 0) {
       localStorage.setItem(STORAGE_KEYS.customScenarios, JSON.stringify(customScenarios));
     }
