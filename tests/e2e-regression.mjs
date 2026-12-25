@@ -557,6 +557,206 @@ async function runSuite() {
   const defaultActive = await page.evaluate(() => !document.body.classList.contains('theme-dark') && !document.body.classList.contains('theme-contrast'));
   check(contrastActive && defaultActive, '고대비 테마 → 기본 테마 순환 전환');
 
+  // ===== v9 신규 10종 기능 종합 E2E 검증 =====
+  // 1) SVG 마음 정원 & 이번 주 마음 미션 3칸 스탬프 보드
+  const gardenAndMission = await page.evaluate(() => ({
+    hasSvg: Boolean(document.querySelector('#mind-garden-svg-wrap svg.mind-garden-svg')),
+    caption: document.getElementById('mind-garden-caption')?.textContent || '',
+    missionSlots: document.querySelectorAll('#weekly-mission-list .weekly-mission-chip').length,
+  }));
+  check(gardenAndMission.hasSvg && gardenAndMission.missionSlots === 3, `SVG 마음 정원 & 주간 미션 3칸 (${gardenAndMission.caption})`);
+
+  // 2) 🎯 3분 스피드 좋은 말 챌린지 (5문제 완주 + 결과 타이틀 + 1080x1080 PNG + 백업 포함)
+  await page.click('#dash-challenge-btn');
+  await page.waitForSelector('#challenge-modal:not(.hidden)');
+  for (let i = 0; i < 5; i++) {
+    await page.locator('#challenge-choices .challenge-choice-btn').first().click();
+    await page.waitForSelector('#challenge-next-btn:not(.hidden)');
+    await page.click('#challenge-next-btn');
+  }
+  await page.waitForSelector('#challenge-result-view:not(.hidden)');
+  const challengeResultCheck = await page.evaluate(() => {
+    const title = document.getElementById('challenge-result-title')?.textContent || '';
+    const score = document.getElementById('challenge-result-score')?.textContent || '';
+    const backupHasChallenge = Boolean(buildBackupPayload().data.challengeStats?.plays >= 1);
+    const canvas = window.HeartConnecting.renderChallengeCardCanvas({ score: 5, total: 5, maxCombo: 5, badgeIcon: '👑', title: '따뜻한 공감 마스터' });
+    const pngUrl = canvas ? canvas.toDataURL('image/png') : '';
+    return {
+      title,
+      score,
+      backupHasChallenge,
+      validPng: Boolean(canvas && canvas.width === 1080 && canvas.height === 1080 && pngUrl.startsWith('data:image/png;base64,') && pngUrl.length > 5000),
+    };
+  });
+  check(Boolean(challengeResultCheck.title) && challengeResultCheck.backupHasChallenge && challengeResultCheck.validPng, `3분 좋은 말 챌린지 5문제 완주·백업·1080x1080 PNG (${challengeResultCheck.title} / ${challengeResultCheck.score})`);
+  await page.click('#close-challenge-result-btn');
+
+  // 3) 🎓 학년·난이도 필터 (5~6학년 필터링 → 초기화)
+  await page.selectOption('#grade-select', '5~6학년');
+  await page.waitForTimeout(80);
+  const gradeFilterCheck = await page.evaluate(() => {
+    const info = document.getElementById('progress-info')?.textContent || '';
+    const count = document.querySelectorAll('#scenario-list .scenario-item').length;
+    return { info, count };
+  });
+  check(gradeFilterCheck.info.includes('5~6학년') && gradeFilterCheck.info.includes('총 26개') && gradeFilterCheck.count > 0, `학년·난이도 필터(5~6학년 26개 필터링)`);
+  await page.selectOption('#grade-select', 'all');
+  await page.waitForTimeout(80);
+
+  // 4) 📖 1탭 어려운 말 사전 (Step 2) & 5) 🔀 2턴 분기 대화 & 6) 👥 짝꿍 2인 1태블릿 역할극(180° 회전)
+  await page.locator('#scenario-list .scenario-item').first().click();
+  await page.waitForSelector('#practice:not(.hidden)');
+  await page.click('.wiz-step-btn[data-wiz-target="2"]');
+  await page.click('.glossary-term-btn[data-term="나-전달법"]');
+  const glossaryOpenText = await page.textContent('#glossary-tip-box');
+  await page.click('.glossary-term-btn[data-term="나-전달법"]');
+  const glossaryClosed = await page.evaluate(() => document.getElementById('glossary-tip-box')?.classList.contains('hidden'));
+  check((glossaryOpenText || '').includes('나-전달법') && glossaryClosed, 'Step 2 어려운 말 1탭 사전 열기·닫기');
+
+  // Step 4: 2턴 분기 대화 (거칠게→재도전 팁→마음 전하기→2턴 진입→마무리 해결)
+  await page.click('.wiz-step-btn[data-wiz-target="4"]');
+  await page.click('[data-branch-choice="harsh"]');
+  const branchAfterHarsh = await page.evaluate(() => ({
+    badge: document.getElementById('branch-sim-stage-badge')?.textContent || '',
+    hasHarshMsg: Boolean(document.querySelector('#branch-sim-log .branch-msg.is-harsh')),
+    hasRetryCoach: Boolean(document.querySelector('#branch-sim-coach.is-retry')),
+  }));
+  await page.click('[data-branch-choice="kind"]');
+  const branchStage2 = await page.textContent('#branch-sim-stage-badge');
+  await page.click('[data-branch-choice="empathy_close"]');
+  const branchDone = await page.textContent('#branch-sim-stage-badge');
+  check(branchAfterHarsh.hasHarshMsg && branchAfterHarsh.hasRetryCoach && (branchStage2 || '').includes('2턴') && (branchDone || '').includes('해결 완료'), `2턴 분기 대화(거칠게→재도전→마음 전하기→2턴 해결)`);
+
+  // Step 4: 짝꿍 2인 1태블릿 역할극 + 180° 마주보기 회전 토글 + 역할 맞바꾸기 + 끝까지 진행
+  await page.click('#pair-roleplay-btn');
+  await page.waitForSelector('#pair-roleplay-modal:not(.hidden)');
+  await page.click('#pair-flip-btn');
+  const pairFlipped = await page.evaluate(() => document.getElementById('pair-card-top')?.classList.contains('is-flipped'));
+  await page.click('#pair-swap-btn');
+  for (let step = 0; step < 6; step++) {
+    const isHidden = await page.evaluate(() => document.getElementById('pair-roleplay-modal')?.classList.contains('hidden'));
+    if (isHidden) break;
+    await page.click('#pair-next-btn');
+    await page.waitForTimeout(30);
+  }
+  const pairClosedAfterFinish = await page.evaluate(() => document.getElementById('pair-roleplay-modal')?.classList.contains('hidden'));
+  check(pairFlipped && pairClosedAfterFinish, '짝꿍 2인 1태블릿 역할극(180° 회전·역할 맞바꾸기·완주)');
+
+  await page.click('#back-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+
+  // 7) 📚 학사 일정별 수업 꾸러미(5개 코스) + 4장 묶음 활동지 인쇄
+  if (!(await page.isChecked('#teacher-mode'))) await page.click('.switch-pill');
+  const courseCardsCount = await page.locator('#course-grid .course-card').count();
+  await page.click('.course-card[data-course-id="digital_citizenship"]');
+  await page.waitForSelector('#course-modal:not(.hidden)');
+  const courseBundleResult = await page.evaluate(() => {
+    const itemsCount = document.querySelectorAll('#course-modal-scenarios .course-item-btn').length;
+    const flowCount = document.querySelectorAll('#course-modal-flow li').length;
+    const origPrint = window.print;
+    let called = false;
+    window.print = () => { called = true; };
+    try {
+      document.getElementById('course-print-bundle-btn')?.click();
+      return {
+        itemsCount,
+        flowCount,
+        called,
+        sheets: document.querySelectorAll('#print-portfolio .bundle-sheet-page').length,
+      };
+    } finally {
+      window.print = origPrint;
+      document.body.classList.remove('printing-portfolio');
+    }
+  });
+  check(courseCardsCount === 5 && courseBundleResult.itemsCount === 4 && courseBundleResult.flowCount === 4 && courseBundleResult.called && courseBundleResult.sheets === 4, `학사 일정별 수업 꾸러미 5종·4장 묶음 활동지 인쇄`);
+
+  // 8) 🎰 전자칠판 오늘의 상황 뽑기 룰렛
+  await page.click('#teacher-roulette-btn');
+  await page.waitForSelector('#roulette-modal:not(.hidden)');
+  await page.click('#roulette-spin-btn');
+  await page.waitForSelector('#roulette-display.is-landed', { timeout: 6000 });
+  const rouletteLanded = await page.evaluate(() => ({
+    title: document.getElementById('roulette-title')?.textContent || '',
+    boardBtnVisible: !document.getElementById('roulette-open-board-btn')?.classList.contains('hidden'),
+  }));
+  check(Boolean(rouletteLanded.title) && rouletteLanded.boardBtnVisible, `전자칠판 상황 룰렛 뽑기 완료 (${rouletteLanded.title})`);
+  await page.click('#close-roulette-modal-btn');
+
+  // 9) 🖼️ 교실·위클래스 A4 QR 포스터 인쇄
+  await page.click('#open-poster-modal-btn');
+  await page.waitForSelector('#poster-modal:not(.hidden)');
+  await page.fill('#poster-place-input', '5학년 3반 마음 쉼터');
+  const posterPrintCheck = await page.evaluate(() => {
+    const previewHasQr = Boolean(document.querySelector('#poster-preview-box svg.scenario-qr-svg'));
+    const origPrint = window.print;
+    let called = false;
+    window.print = () => { called = true; };
+    try {
+      document.getElementById('print-poster-btn')?.click();
+      return {
+        previewHasQr,
+        called,
+        badgeText: document.querySelector('#print-portfolio .poster-badge')?.textContent || '',
+        printHasQr: Boolean(document.querySelector('#print-portfolio .poster-print-page svg.scenario-qr-svg')),
+      };
+    } finally {
+      window.print = origPrint;
+      document.body.classList.remove('printing-portfolio');
+    }
+  });
+  check(posterPrintCheck.previewHasQr && posterPrintCheck.called && posterPrintCheck.badgeText === '5학년 3반 마음 쉼터' && posterPrintCheck.printHasQr, '교실·위클래스 A4 QR 포스터 실시간 미리보기 및 1페이지 인쇄');
+
+  // 10) 📦 우리 학교 상황 꾸러미 안전 병합 불러오기 & 중복 방지 (기존 학생 진행률 유지)
+  await page.click('#open-pack-modal-btn');
+  await page.waitForSelector('#custom-pack-modal:not(.hidden)');
+  const packTestResult = await page.evaluate(() => {
+    const completedBefore = JSON.parse(localStorage.getItem('hc_completed') || '[]').length;
+    const samplePack = JSON.stringify({
+      app: 'heart-connecting-pack',
+      schemaVersion: 1,
+      packName: '5학년 동학년 공유 꾸러미',
+      scenarios: [
+        {
+          id: 'custom_pack_a1',
+          category: '놀이터',
+          emotion: '억울함',
+          title: '줄넘기 순서 새치기 갈등',
+          situation: '단체 줄넘기 순서를 기다리는데 친구가 갑자기 앞으로 끼어들어서 억울했어요.',
+          harsh: '너 왜 새치기해! 뒤로 가!',
+          kind: '오래 기다렸는데 끼어들어서 억울했어. 순서대로 서 줄래?',
+        },
+        {
+          id: 'custom_pack_a2',
+          category: '수업 중',
+          emotion: '불편함',
+          title: '짝꿍이 자꾸 지우개 가루를 넘겨요',
+          situation: '수업 시간에 짝꿍이 지우개 가루를 내 책상 쪽으로 밀어서 공부하기 불편했어요.',
+        },
+      ],
+    });
+    const first = window.HeartConnecting.importCustomPackJson(samplePack);
+    const second = window.HeartConnecting.importCustomPackJson(samplePack);
+    const exported = window.HeartConnecting.buildCustomPackPayload('재내보내기 테스트');
+    const completedAfter = JSON.parse(localStorage.getItem('hc_completed') || '[]').length;
+    return {
+      firstAdded: first.addedCount,
+      secondAdded: second.addedCount,
+      secondSkipped: second.skippedCount,
+      exportedCount: exported.scenarios.length,
+      progressPreserved: completedBefore === completedAfter && completedAfter >= 1,
+    };
+  });
+  check(
+    packTestResult.firstAdded === 2
+      && packTestResult.secondAdded === 0
+      && packTestResult.secondSkipped === 2
+      && packTestResult.exportedCount === 2
+      && packTestResult.progressPreserved,
+    '우리 학교 상황 꾸러미 내보내기·안전 병합 불러오기·중복 건너뛰기 및 기존 학생 기록 보존',
+  );
+  await page.click('#close-pack-modal-btn');
+
   check(pageErrors.length === 0, `메인 시나리오 JS 오류 없음 (${pageErrors.join(' | ')})`);
   await ctx.close();
 
@@ -670,4 +870,4 @@ if (failures.length > 0) {
   console.error('E2E 회귀 테스트 실패:\n- ' + failures.join('\n- '));
   process.exit(1);
 }
-console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/편집/공유저장/QR · 1인 역할극 · 마음 변화 · 마음 카드 PNG · 이어서하기/상태필터/하이라이트 · 묶음 인쇄 · 테마/TTS · WAI-ARIA · 320~1440px · 태블릿 회전)');
+console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/편집/공유저장/QR · 1인 역할극 · 마음 변화 · 마음 카드 PNG · 이어서하기/상태필터/하이라이트 · 묶음 인쇄 · 테마/TTS · WAI-ARIA · v9 10종 기능[챌린지·마음정원·주간미션·2턴분기·수업꾸러미·룰렛·QR포스터·짝꿍2인·학년필터/사전·꾸러미공유] · 320~1440px · 태블릿 회전)');

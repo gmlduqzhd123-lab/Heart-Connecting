@@ -1,7 +1,8 @@
-// 마음잇기 AI — 메인 앱 오케스트레이션 (v8: 공유 커스텀 저장·편집/Undo · 1인 역할극 · 마음 변화 · 마음 카드 PNG · 이어서 하기 · 상태 필터 · WAI-ARIA · 도메인 모듈 분리)
+// 마음잇기 AI — 메인 앱 오케스트레이션 (v9: 3분 챌린지 · SVG 마음 정원 · 주간 미션 · 2턴 분기 대화 · 학사 수업 꾸러미 · 룰렛 · A4 QR 포스터 · 짝꿍 2인 모드 · 학년 필터/1탭 사전 · 커스텀 팩 공유)
 import {
   STORAGE_PREFIX,
   STORAGE_KEYS,
+  GLOSSARY_TERMS,
   POST_MOOD_OPTIONS,
   MAX_REFLECTION_LEN,
   MAX_STEP_LEN,
@@ -50,13 +51,39 @@ import {
   startRoleplayTurns,
   advanceRoleplayTurn,
 } from './js/tts.js';
-import { renderMindCardCanvas, downloadMindCardPng } from './js/mind-card.js';
+import {
+  renderMindCardCanvas,
+  downloadMindCardPng,
+  renderChallengeCardCanvas,
+  downloadChallengeCardPng,
+} from './js/mind-card.js';
 import {
   populateCustomScenarioForm,
   readCustomScenarioForm,
   snapshotSingleCustomScenario,
   restoreDeletedCustomScenario,
 } from './js/custom-ui.js';
+import {
+  renderMindGarden,
+  loadWeeklyMissionState,
+  markWeeklyMissionDone,
+} from './js/garden.js';
+import {
+  createChallengeSession,
+  getChallengeTitle,
+  loadChallengeStats,
+  recordChallengeResult,
+} from './js/challenge.js';
+import { buildBranchSimulation } from './js/branch-sim.js';
+import {
+  SCHOOL_COURSES,
+  resolveCourseScenarios,
+  buildCourseLessonPlanText,
+} from './js/courses.js';
+import { spinScenarioRoulette } from './js/roulette.js';
+import { buildClassroomPosterHtml } from './js/poster-print.js';
+import { buildPairRoleplayState } from './js/pair-roleplay.js';
+import { buildCustomPackPayload, importCustomPackJson } from './js/custom-pack.js';
 
 let baseScenarios = [];
 let customScenarios = [];
@@ -69,6 +96,7 @@ let cachedAllOrderLen = -1;
 let currentScenario = null;
 let currentFilter = 'all';
 let currentEmotion = 'all';
+let currentGradeFilter = 'all'; // all | 4~6학년 | 5~6학년
 let currentStatusFilter = 'all'; // all | todo | done
 let currentSort = 'recommended'; // recommended | unpracticed | title
 let emotionPanelOpen = false;
@@ -108,6 +136,16 @@ let editingCustomId = null;
 let lastDeletedCustom = null;
 let undoCustomDeleteTimer = null;
 let bundleSelectedIds = new Set();
+
+// v9 인터랙션 상태 (사전 · 챌린지 · 2턴 분기 · 수업 코스 · 룰렛 · 짝꿍 2인 모드)
+let activeGlossaryTerm = '';
+let challengeSession = null;
+let lastChallengeResult = null;
+let branchState = null;
+let activeCourseId = null;
+let rouletteController = null;
+let rouletteSelectedScenario = null;
+let pairRoleplayState = null;
 
 let lessonTimer = null;
 let lessonTotalSeconds = 0;
@@ -427,6 +465,7 @@ function handleRoleplayNext() {
   if (res.finished) {
     celebrateSparkles();
     showToast('🎉 역할극 한 편을 끝까지 소리 내어 연습했어요!');
+    completeWeeklyMission('pair_or_turn');
   }
 }
 
@@ -448,6 +487,10 @@ function openModal(id) {
 }
 
 function closeModal(id) {
+  if (id === 'roulette-modal' && rouletteController) {
+    rouletteController.cancel();
+    rouletteController = null;
+  }
   const modal = document.getElementById(id);
   if (!modal || modal.classList.contains('hidden')) return;
   modal.classList.add('hidden');
@@ -680,8 +723,57 @@ async function handleDownloadMindCard() {
   const res = await downloadMindCardPng(payload);
   if (res.ok) {
     showToast('🖼️ 오늘의 마음 카드 PNG 이미지를 저장했어요!');
+    completeWeeklyMission('reflection_or_card');
   } else {
     showToast('⚠️ 이미지 저장에 실패했어요. 인쇄 기능을 이용해 주세요.');
+  }
+}
+
+function renderMindGardenAndMissions(opened, completed) {
+  const svgWrap = document.getElementById('mind-garden-svg-wrap');
+  const capEl = document.getElementById('mind-garden-caption');
+  if (svgWrap && capEl) {
+    const garden = renderMindGarden(scenarios, opened, completed);
+    svgWrap.innerHTML = garden.svg;
+    capEl.textContent = garden.caption;
+  }
+
+  const missionBox = document.getElementById('weekly-mission-box');
+  const missionList = document.getElementById('weekly-mission-list');
+  const missionCount = document.getElementById('weekly-mission-count');
+  if (!missionBox || !missionList) return;
+
+  if (memoryMode) {
+    missionBox.classList.add('hidden');
+    return;
+  }
+  missionBox.classList.remove('hidden');
+  const state = loadWeeklyMissionState();
+  const doneSet = new Set(state.done);
+  if (missionCount) {
+    missionCount.textContent = doneSet.size >= state.missions.length
+      ? `🎉 ${doneSet.size} / ${state.missions.length} 완료!`
+      : `${doneSet.size} / ${state.missions.length}`;
+  }
+  missionList.innerHTML = state.missions.map(m => {
+    const isDone = doneSet.has(m.id);
+    return `<div class="weekly-mission-chip ${isDone ? 'is-done' : ''}" data-mission-id="${escapeHtml(m.id)}">
+      <span aria-hidden="true">${isDone ? '✅' : m.icon}</span>
+      <span>${escapeHtml(m.label)}</span>
+    </div>`;
+  }).join('');
+}
+
+function completeWeeklyMission(missionId) {
+  if (memoryMode) return;
+  const res = markWeeklyMissionDone(missionId);
+  if (!res.newlyCompleted) return;
+  renderMindGardenAndMissions(getOpened(), getCompleted());
+  celebrateSparkles();
+  if (res.allCleared) {
+    showToast('🎉 이번 주 마음 미션 3칸을 모두 완료했어요! 정말 대단해요!', { duration: 4000 });
+  } else if (res.mission) {
+    showToast(`🗓️ 이번 주 미션 달성! [${res.mission.icon} ${res.mission.label}]`, { duration: 3400 });
   }
 }
 
@@ -790,6 +882,7 @@ function renderDashboard(celebrateNew = false) {
   }
 
   renderAchievements(opened, completed, reflectionCount, stepsCount, celebrateNew);
+  renderMindGardenAndMissions(opened, completed);
   updateHomeExperience();
 }
 
@@ -908,6 +1001,11 @@ function filterByEmotion(items) {
   return items.filter(s => s.teaching?.emotion === currentEmotion);
 }
 
+function filterByGrade(items) {
+  if (currentGradeFilter === 'all') return items;
+  return items.filter(s => s.teaching?.grade === currentGradeFilter);
+}
+
 function filterByStatus(items) {
   if (currentStatusFilter === 'all') return items;
   const completedSet = new Set(getCompleted());
@@ -947,6 +1045,7 @@ function applySorting(items) {
 function hasActiveFilters() {
   return currentFilter !== 'all'
     || currentEmotion !== 'all'
+    || currentGradeFilter !== 'all'
     || currentStatusFilter !== 'all'
     || currentSort !== 'recommended'
     || Boolean(searchQuery)
@@ -976,6 +1075,7 @@ function resetAllFilters() {
   clearTimeout(searchDebounceTimer);
   currentFilter = 'all';
   currentEmotion = 'all';
+  currentGradeFilter = 'all';
   currentStatusFilter = 'all';
   currentSort = 'recommended';
   showingFavorites = false;
@@ -986,6 +1086,9 @@ function resetAllFilters() {
   const searchEl = document.getElementById('search-input');
   if (searchEl) searchEl.value = '';
   document.getElementById('search-clear-btn')?.classList.add('hidden');
+
+  const gradeEl = document.getElementById('grade-select');
+  if (gradeEl) gradeEl.value = 'all';
 
   const sortEl = document.getElementById('sort-select');
   if (sortEl) sortEl.value = 'recommended';
@@ -1046,6 +1149,8 @@ function renderProgressInfo(filtered, label) {
   const pct = total > 0 ? Math.round(((completedInView || practicedInView) / total) * 100) : 0;
 
   const emotionSuffix = currentEmotion !== 'all' ? ` · #${currentEmotion}` : '';
+  const gradeSuffix = currentGradeFilter !== 'all' ? ` · ${currentGradeFilter}` : '';
+  const metaSuffix = `${emotionSuffix}${gradeSuffix}`;
   const resetBtnHtml = hasActiveFilters()
     ? '<button type="button" id="progress-reset-btn" class="progress-reset-btn">🔄 조건 초기화</button>'
     : '';
@@ -1053,14 +1158,14 @@ function renderProgressInfo(filtered, label) {
   if (searchQuery) {
     el.innerHTML = `
       <div class="progress-info-row">
-        <span>“<strong>${escapeHtml(searchQuery)}</strong>”${escapeHtml(emotionSuffix)} 검색 결과 <strong>${total}개</strong></span>
+        <span>“<strong>${escapeHtml(searchQuery)}</strong>”${escapeHtml(metaSuffix)} 검색 결과 <strong>${total}개</strong></span>
         ${resetBtnHtml}
       </div>
     `;
   } else {
     el.innerHTML = `
       <div class="progress-info-row">
-        <span><strong>${escapeHtml(label)}${escapeHtml(emotionSuffix)}</strong> · 총 ${total}개 중 ${completedInView}개 완료 · ${practicedInView}개 연습함 (${pct}%)</span>
+        <span><strong>${escapeHtml(label)}${escapeHtml(metaSuffix)}</strong> · 총 ${total}개 중 ${completedInView}개 완료 · ${practicedInView}개 연습함 (${pct}%)</span>
         ${resetBtnHtml}
       </div>
       <div class="mini-progress-track" aria-hidden="true">
@@ -1250,6 +1355,7 @@ function renderScenarioList(category) {
   }
 
   filtered = filterByEmotion(filtered);
+  filtered = filterByGrade(filtered);
   filtered = filterByStatus(filtered);
   filtered = filterBySearch(filtered);
   filtered = applySorting(filtered);
@@ -1259,7 +1365,7 @@ function renderScenarioList(category) {
     : (category === 'recommended' ? '추천 상황 모아보기 ⭐' : (category === 'custom' ? '✨ 우리 반이 만든 상황' : '상황 선택하기'));
 
   if (filtered.length === 0) {
-    renderEmptyListState(container, '조건에 맞는 상황이 아직 없어요. 검색어나 감정·상태 필터를 초기화해 볼까요? 😊', true);
+    renderEmptyListState(container, '조건에 맞는 상황이 아직 없어요. 검색어나 감정·학년·상태 필터를 초기화해 볼까요? 😊', true);
     return;
   }
 
@@ -1274,6 +1380,7 @@ function renderFavorites() {
   const favs = new Set(getFavorites());
   let filtered = scenarios.filter(s => favs.has(s.id));
   filtered = filterByEmotion(filtered);
+  filtered = filterByGrade(filtered);
   filtered = filterByStatus(filtered);
   filtered = filterBySearch(filtered);
   filtered = applySorting(filtered);
@@ -1305,6 +1412,7 @@ function renderReflections() {
   const refIds = new Set(getAllReflectionIds());
   let items = scenarios.filter(s => refIds.has(s.id));
   items = filterByEmotion(items);
+  items = filterByGrade(items);
   items = filterByStatus(items);
   let filtered = filterBySearch(items);
   filtered = applySorting(filtered);
@@ -1339,6 +1447,7 @@ async function loadScenarios() {
     renderDashboard(false);
     renderTodayRecommend();
     renderLessonPresets();
+    renderCourseGrid();
     updateModeUI();
     updateTtsButtons();
     updateHomeExperience();
@@ -1845,6 +1954,7 @@ function persistReflectionNow(silent = true) {
     setReflectionMetaDate(currentScenario.id, formatDateYmd());
     setAutosaveStatus('자동 저장됨 ✓', false);
     renderDashboard(true);
+    completeWeeklyMission('reflection_or_card');
     return true;
   }
   try {
@@ -1950,8 +2060,10 @@ function showScenarioObject(scenarioObj) {
   document.getElementById('scenario-title').textContent = currentScenario.title;
   document.getElementById('scenario-situation').textContent = currentScenario.situation;
   initStep1Checkin();
+  closeGlossaryTip();
   renderCompareCard();
   renderScripts(false);
+  initBranchSimulation(currentScenario);
   initPracticeSteps(id);
 
   document.getElementById('empathy-list').innerHTML =
@@ -2063,6 +2175,7 @@ function doRoleSwap() {
     const prev = Number(getStorage(STORAGE_KEYS.swappedCount, 0)) || 0;
     setStorage(STORAGE_KEYS.swappedCount, prev + 1);
     renderDashboard(true);
+    completeWeeklyMission('role_swap');
   }
   renderScripts(true);
   updateRoleUI();
@@ -2462,6 +2575,16 @@ function switchToNextStudent() {
   lastClearedSnapshot = null;
   lastDeletedCustom = null;
   editingCustomId = null;
+  if (rouletteController) {
+    rouletteController.cancel();
+    rouletteController = null;
+  }
+  rouletteSelectedScenario = null;
+  challengeSession = null;
+  lastChallengeResult = null;
+  branchState = null;
+  activeCourseId = null;
+  pairRoleplayState = null;
 
   stopSpeaking();
   setSettingsOpen(false);
@@ -2485,6 +2608,7 @@ function switchToNextStudent() {
   moodPickOffset = 0;
   savedIntroScrollY = 0;
   welcomeForceOpen = false;
+  closeGlossaryTip();
 
   const refEl = document.getElementById('reflection');
   if (refEl) refEl.value = '';
@@ -2693,6 +2817,645 @@ function deleteCurrentCustomScenario() {
   });
 }
 
+// ===== v9 기능 1: 1탭 어려운 말 사전 (Step 2) =====
+function closeGlossaryTip() {
+  activeGlossaryTerm = '';
+  document.querySelectorAll('.glossary-term-btn').forEach(btn => {
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded', 'false');
+  });
+  const tipBox = document.getElementById('glossary-tip-box');
+  if (tipBox) {
+    tipBox.innerHTML = '';
+    tipBox.classList.add('hidden');
+  }
+}
+
+function toggleGlossaryTerm(term) {
+  const entry = GLOSSARY_TERMS[term];
+  const tipBox = document.getElementById('glossary-tip-box');
+  if (!entry || !tipBox) return;
+  if (activeGlossaryTerm === term) {
+    closeGlossaryTip();
+    return;
+  }
+  activeGlossaryTerm = term;
+  document.querySelectorAll('.glossary-term-btn').forEach(btn => {
+    const active = btn.dataset.term === term;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-expanded', active ? 'true' : 'false');
+  });
+  tipBox.innerHTML = `<strong>${escapeHtml(entry.title)}</strong><span>${escapeHtml(entry.desc)}</span>`;
+  tipBox.classList.remove('hidden');
+}
+
+// ===== v9 기능 2: 2턴 분기 대화 체험 (Step 4) =====
+function initBranchSimulation(scenario) {
+  const data = buildBranchSimulation(scenario);
+  branchState = data ? { data, stage: 1, log: [], coach: null } : null;
+  renderBranchSimulation();
+}
+
+function renderBranchSimulation() {
+  const card = document.getElementById('branch-sim-card');
+  const stageBadge = document.getElementById('branch-sim-stage-badge');
+  const resetBtn = document.getElementById('branch-sim-reset-btn');
+  const logEl = document.getElementById('branch-sim-log');
+  const choicesEl = document.getElementById('branch-sim-choices');
+  const coachEl = document.getElementById('branch-sim-coach');
+  if (!card || !branchState) return;
+
+  const { data, stage, log, coach } = branchState;
+  if (stageBadge) {
+    stageBadge.textContent = stage === 1
+      ? '1턴 · 첫 마디 선택'
+      : (stage === 2 ? '2턴 · 마무리 대화 선택' : '🎉 대화 해결 완료!');
+  }
+  if (resetBtn) resetBtn.classList.toggle('hidden', log.length === 0);
+
+  if (logEl) {
+    logEl.innerHTML = log.map(item => `
+      <div class="branch-msg ${item.side === 'me' ? 'is-me' : 'is-peer'} ${item.tone ? `is-${item.tone}` : ''}">
+        <span class="branch-msg-role">${escapeHtml(item.role)}</span>
+        ${escapeHtml(item.text)}
+      </div>
+    `).join('');
+  }
+
+  if (coachEl) {
+    if (coach) {
+      coachEl.textContent = coach.text;
+      coachEl.className = `branch-sim-coach ${coach.positive ? 'is-positive' : 'is-retry'}`;
+    } else {
+      coachEl.textContent = '';
+      coachEl.className = 'branch-sim-coach hidden';
+    }
+  }
+
+  if (choicesEl) {
+    if (stage === 1) {
+      choicesEl.innerHTML = data.turn1Options.map(opt => `
+        <button type="button" class="branch-choice-btn" data-branch-choice="${escapeHtml(opt.id)}">
+          <span class="branch-choice-badge">${escapeHtml(opt.badge)}</span>
+          <span>“${escapeHtml(opt.text)}”</span>
+        </button>
+      `).join('');
+    } else if (stage === 2) {
+      choicesEl.innerHTML = data.turn2Options.map(opt => `
+        <button type="button" class="branch-choice-btn" data-branch-choice="${escapeHtml(opt.id)}">
+          <span class="branch-choice-badge">${escapeHtml(opt.badge)}</span>
+          <span>“${escapeHtml(opt.text)}”</span>
+        </button>
+      `).join('');
+    } else {
+      choicesEl.innerHTML = '';
+    }
+  }
+}
+
+function handleBranchChoice(choiceId) {
+  if (!branchState) return;
+  const { data, stage } = branchState;
+  if (stage === 1) {
+    const opt = data.turn1Options.find(o => o.id === choiceId);
+    if (!opt) return;
+    const tone = opt.id === 'harsh' ? 'harsh' : (opt.advances ? 'warm' : '');
+    branchState.log.push({ side: 'me', role: '나', text: opt.text });
+    branchState.log.push({ side: 'peer', role: data.peerRole, text: opt.peerReply, tone });
+    branchState.coach = {
+      text: opt.advances ? `💖 ${opt.coaching}` : `💡 ${opt.coaching}`,
+      positive: Boolean(opt.advances),
+    };
+    if (opt.advances) {
+      branchState.stage = 2;
+    }
+    renderBranchSimulation();
+  } else if (stage === 2) {
+    const opt = data.turn2Options.find(o => o.id === choiceId);
+    if (!opt) return;
+    branchState.log.push({ side: 'me', role: '나', text: opt.text });
+    branchState.log.push({ side: 'peer', role: data.peerRole, text: opt.peerReply, tone: 'warm' });
+    branchState.coach = {
+      text: `🎉 ${opt.coaching}`,
+      positive: true,
+    };
+    branchState.stage = 'done';
+    renderBranchSimulation();
+    celebrateSparkles();
+    showToast('🎉 2턴 분기 대화를 따뜻하게 해결했어요!');
+    completeWeeklyMission('branch_solve');
+  }
+}
+
+// ===== v9 기능 3: 🎯 3분 스피드 좋은 말 챌린지 =====
+function openChallengeModal() {
+  const session = createChallengeSession(scenarios, 5);
+  if (!session) {
+    showToast('상황 데이터를 불러온 뒤 챌린지를 시작할 수 있어요.');
+    return;
+  }
+  challengeSession = session;
+  lastChallengeResult = null;
+  document.getElementById('challenge-play-view')?.classList.remove('hidden');
+  document.getElementById('challenge-result-view')?.classList.add('hidden');
+  renderChallengeQuestion();
+  openModal('challenge-modal');
+}
+
+function renderChallengeQuestion() {
+  if (!challengeSession) return;
+  const { questions, index, combo } = challengeSession;
+  const q = questions[index];
+  if (!q) return;
+
+  const progEl = document.getElementById('challenge-progress-pill');
+  const comboEl = document.getElementById('challenge-combo-pill');
+  const catEl = document.getElementById('challenge-cat-badge');
+  const titleEl = document.getElementById('challenge-sc-title');
+  const sitEl = document.getElementById('challenge-sc-sit');
+  const choicesEl = document.getElementById('challenge-choices');
+  const fbEl = document.getElementById('challenge-feedback');
+  const nextBtn = document.getElementById('challenge-next-btn');
+
+  if (progEl) progEl.textContent = `${index + 1} / ${questions.length}`;
+  if (comboEl) comboEl.textContent = `🔥 ${combo}콤보`;
+  if (catEl) {
+    catEl.textContent = q.scenario.category;
+    catEl.dataset.cat = q.scenario.category;
+  }
+  if (titleEl) titleEl.textContent = q.scenario.title;
+  if (sitEl) sitEl.textContent = q.scenario.situation;
+  if (fbEl) {
+    fbEl.textContent = '';
+    fbEl.className = 'challenge-feedback hidden';
+  }
+  if (nextBtn) nextBtn.classList.add('hidden');
+
+  if (choicesEl) {
+    choicesEl.innerHTML = q.choices.map((c, idx) => `
+      <button type="button" class="challenge-choice-btn" data-challenge-idx="${idx}">
+        ${idx === 0 ? '①' : '②'} “${escapeHtml(c.text)}”
+      </button>
+    `).join('');
+  }
+}
+
+function handleChallengePick(choiceIdx) {
+  if (!challengeSession) return;
+  const q = challengeSession.questions[challengeSession.index];
+  if (!q || q.answered) return;
+  const picked = q.choices[choiceIdx];
+  if (!picked) return;
+
+  q.answered = true;
+  q.isCorrect = picked.type === 'kind';
+
+  if (q.isCorrect) {
+    challengeSession.score += 1;
+    challengeSession.combo += 1;
+    challengeSession.maxCombo = Math.max(challengeSession.maxCombo, challengeSession.combo);
+  } else {
+    challengeSession.combo = 0;
+  }
+
+  const comboEl = document.getElementById('challenge-combo-pill');
+  if (comboEl) comboEl.textContent = `🔥 ${challengeSession.combo}콤보`;
+
+  document.querySelectorAll('#challenge-choices .challenge-choice-btn').forEach((btn, idx) => {
+    btn.disabled = true;
+    const item = q.choices[idx];
+    if (item.type === 'kind') btn.classList.add('is-correct');
+    else if (idx === choiceIdx) btn.classList.add('is-wrong');
+  });
+
+  const fbEl = document.getElementById('challenge-feedback');
+  if (fbEl) {
+    const emotion = q.scenario.teaching?.emotion || '속상함';
+    fbEl.textContent = q.isCorrect
+      ? `🎉 정답! 비난 대신 ‘${emotion}’ 내 마음과 바라는 점을 부드럽게 전했어요. (${challengeSession.combo}콤보!)`
+      : `💡 아쉬워요! 상대를 탓하는 말 대신 내 마음(${emotion})을 전하는 초록색 표현을 기억해 봐요.`;
+    fbEl.className = `challenge-feedback ${q.isCorrect ? 'is-correct' : 'is-wrong'}`;
+  }
+
+  const nextBtn = document.getElementById('challenge-next-btn');
+  if (nextBtn) {
+    const isLast = challengeSession.index + 1 >= challengeSession.questions.length;
+    nextBtn.textContent = isLast ? '결과 카드 보기 🎉' : '다음 문제 →';
+    nextBtn.classList.remove('hidden');
+    nextBtn.focus();
+  }
+}
+
+function showChallengeResult() {
+  if (!challengeSession) return;
+  challengeSession.finished = true;
+  const total = challengeSession.questions.length;
+  const { score, maxCombo } = challengeSession;
+  const badge = getChallengeTitle(score, total);
+  const stats = recordChallengeResult(score, maxCombo);
+
+  lastChallengeResult = {
+    score,
+    total,
+    maxCombo,
+    badgeIcon: badge.icon,
+    title: badge.title,
+    comment: badge.comment,
+    date: formatDateYmd(),
+  };
+
+  document.getElementById('challenge-play-view')?.classList.add('hidden');
+  document.getElementById('challenge-result-view')?.classList.remove('hidden');
+  const iconEl = document.getElementById('challenge-result-icon');
+  const titleEl = document.getElementById('challenge-result-title');
+  const commentEl = document.getElementById('challenge-result-comment');
+  const scoreEl = document.getElementById('challenge-result-score');
+  const comboEl = document.getElementById('challenge-result-combo');
+  const bestEl = document.getElementById('challenge-best-note');
+
+  if (iconEl) iconEl.textContent = badge.icon;
+  if (titleEl) titleEl.textContent = badge.title;
+  if (commentEl) commentEl.textContent = badge.comment;
+  if (scoreEl) scoreEl.textContent = `${score} / ${total}`;
+  if (comboEl) comboEl.textContent = `🔥 ${maxCombo}콤보`;
+  if (bestEl) {
+    bestEl.textContent = memoryMode
+      ? '🔒 공용 기기 모드에서는 최고 기록이 저장되지 않아요.'
+      : `🏆 누적 도전 ${stats.plays}회 · 최고 점수 ${stats.bestScore}/${total} · 최고 ${stats.bestCombo}콤보`;
+  }
+
+  celebrateSparkles();
+  completeWeeklyMission('challenge_play');
+}
+
+async function handleDownloadChallengeCard() {
+  if (!lastChallengeResult) return;
+  const res = await downloadChallengeCardPng(lastChallengeResult);
+  if (res.ok) {
+    showToast('🖼️ 챌린지 결과 카드 PNG 이미지를 저장했어요!');
+  } else {
+    showToast('⚠️ 이미지 저장에 실패했어요.');
+  }
+}
+
+// ===== v9 기능 4: 📚 학사 일정별 수업 꾸러미(커리큘럼 코스) =====
+function renderCourseGrid() {
+  const grid = document.getElementById('course-grid');
+  if (!grid) return;
+  grid.innerHTML = SCHOOL_COURSES.map(c => `
+    <button type="button" class="course-card" data-course-id="${escapeHtml(c.id)}">
+      <span class="course-card-season">${c.icon} ${escapeHtml(c.season)}</span>
+      <strong class="course-card-title">${escapeHtml(c.title)}</strong>
+      <span class="course-card-summary">${escapeHtml(c.summary)}</span>
+    </button>
+  `).join('');
+}
+
+function openCourseModal(courseId) {
+  const { course, items } = resolveCourseScenarios(courseId, scenarios);
+  if (!course) return;
+  activeCourseId = course.id;
+
+  const seasonEl = document.getElementById('course-modal-season');
+  const durEl = document.getElementById('course-modal-duration');
+  const titleEl = document.getElementById('course-modal-title');
+  const summaryEl = document.getElementById('course-modal-summary');
+  const goalEl = document.getElementById('course-modal-goal');
+  const listEl = document.getElementById('course-modal-scenarios');
+  const flowEl = document.getElementById('course-modal-flow');
+
+  if (seasonEl) seasonEl.textContent = `${course.icon} ${course.season}`;
+  if (durEl) durEl.textContent = `⏱ ${course.duration}`;
+  if (titleEl) titleEl.textContent = course.title;
+  if (summaryEl) summaryEl.textContent = course.summary;
+  if (goalEl) goalEl.textContent = `🎯 수업 목표: ${course.lessonGoal}`;
+  if (listEl) {
+    listEl.innerHTML = items.map((s, idx) => `
+      <button type="button" class="course-item-btn" data-course-scenario="${escapeHtml(s.id)}">
+        ${idx + 1}. [${escapeHtml(s.category)}] ${escapeHtml(s.title)}
+      </button>
+    `).join('');
+  }
+  if (flowEl) {
+    flowEl.innerHTML = course.flow.map(step => `<li>${escapeHtml(step)}</li>`).join('');
+  }
+  openModal('course-modal');
+}
+
+function launchCourseBoard() {
+  const { course, items } = resolveCourseScenarios(activeCourseId, scenarios);
+  if (!course || items.length === 0) return;
+  closeModal('course-modal');
+  const teacherEl = document.getElementById('teacher-mode');
+  if (teacherEl && !teacherEl.checked) {
+    teacherEl.checked = true;
+    updateModeUI();
+    saveSettings();
+  }
+  startLesson(40);
+  openScenario(items[0].id);
+  toggleBoardMode(true);
+  showToast(`📚 ‘${course.season}’ 1번 상황으로 칠판 수업을 시작했어요!`);
+}
+
+function printCourseBundle() {
+  const { items } = resolveCourseScenarios(activeCourseId, scenarios);
+  if (items.length === 0) return;
+  closeModal('course-modal');
+  const html = buildBundleWorksheetsHtml(items);
+  triggerPortfolioPrintHtml(html);
+}
+
+async function copyCourseLessonPlan() {
+  const { course, items } = resolveCourseScenarios(activeCourseId, scenarios);
+  const text = buildCourseLessonPlanText(course, items);
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('📋 40분 수업 지도안을 클립보드에 복사했어요!');
+  } catch {
+    showToast('복사에 실패했어요. 브라우저 권한을 확인해 주세요.');
+  }
+}
+
+// ===== v9 기능 5: 🎰 전자칠판 오늘의 상황 뽑기 룰렛 =====
+function openRouletteModal() {
+  rouletteSelectedScenario = null;
+  const display = document.getElementById('roulette-display');
+  const badge = document.getElementById('roulette-badge');
+  const title = document.getElementById('roulette-title');
+  const sit = document.getElementById('roulette-sit');
+  display?.classList.remove('is-spinning', 'is-landed');
+  if (badge) badge.textContent = '준비 완료';
+  if (title) title.textContent = '아래 버튼을 눌러 룰렛을 돌려 보세요!';
+  if (sit) sit.textContent = '선택한 범위에서 무작위로 1개 상황을 뽑아 드려요.';
+  document.getElementById('roulette-open-practice-btn')?.classList.add('hidden');
+  document.getElementById('roulette-open-board-btn')?.classList.add('hidden');
+  const spinBtn = document.getElementById('roulette-spin-btn');
+  if (spinBtn) spinBtn.disabled = false;
+  openModal('roulette-modal');
+}
+
+function getRoulettePool() {
+  const val = document.getElementById('roulette-pool-select')?.value || 'all';
+  if (val === 'all') return scenarios;
+  if (val === 'recommended') return scenarios.filter(s => s.teaching?.recommended);
+  return scenarios.filter(s => s.category === val);
+}
+
+function runRouletteSpin() {
+  const pool = getRoulettePool();
+  if (pool.length === 0) {
+    showToast('선택한 범위에 상황이 없어요.');
+    return;
+  }
+  if (rouletteController) rouletteController.cancel();
+
+  const display = document.getElementById('roulette-display');
+  const badge = document.getElementById('roulette-badge');
+  const title = document.getElementById('roulette-title');
+  const sit = document.getElementById('roulette-sit');
+  const spinBtn = document.getElementById('roulette-spin-btn');
+  const practiceBtn = document.getElementById('roulette-open-practice-btn');
+  const boardBtn = document.getElementById('roulette-open-board-btn');
+
+  rouletteSelectedScenario = null;
+  if (spinBtn) spinBtn.disabled = true;
+  practiceBtn?.classList.add('hidden');
+  boardBtn?.classList.add('hidden');
+  display?.classList.remove('is-landed');
+  display?.classList.add('is-spinning');
+
+  rouletteController = spinScenarioRoulette(pool, {
+    onTick: (sc) => {
+      if (!sc) return;
+      if (badge) badge.textContent = `🎲 ${sc.category}`;
+      if (title) title.textContent = sc.title;
+      if (sit) sit.textContent = formatPreview(sc.situation, 70);
+    },
+    onDone: (chosen) => {
+      rouletteController = null;
+      if (spinBtn) spinBtn.disabled = false;
+      display?.classList.remove('is-spinning');
+      if (!chosen) return;
+      rouletteSelectedScenario = chosen;
+      display?.classList.add('is-landed');
+      if (badge) badge.textContent = `🎉 당첨! ${chosen.category}${chosen.teaching?.emotion ? ` · #${chosen.teaching.emotion}` : ''}`;
+      if (title) title.textContent = chosen.title;
+      if (sit) sit.textContent = chosen.situation;
+      practiceBtn?.classList.remove('hidden');
+      boardBtn?.classList.remove('hidden');
+      celebrateSparkles();
+    },
+  });
+}
+
+// ===== v9 기능 6: 🖼️ 교실·위클래스 A4 QR 포스터 인쇄 =====
+function getAppPosterUrl() {
+  if (location.protocol === 'https:') {
+    return `${location.origin}${location.pathname}`;
+  }
+  return document.documentElement.dataset.qrUrl || `${location.origin}${location.pathname}`;
+}
+
+function buildCurrentPosterHtml() {
+  const placeLabel = (document.getElementById('poster-place-input')?.value || '').trim() || '우리 반 · 위클래스 마음 쉼터';
+  const headline = (document.getElementById('poster-headline-input')?.value || '').trim() || '친구와 마음이 꼬였을 때, 잠깐 여기서 연습해 봐요 💖';
+  const subtitle = (document.getElementById('poster-subtitle-input')?.value || '').trim() || '스마트폰·태블릿 카메라로 QR을 비추면 로그인 없이 바로 나-전달법을 연습할 수 있어요.';
+  return buildClassroomPosterHtml({
+    appUrl: getAppPosterUrl(),
+    placeLabel,
+    headline,
+    subtitle,
+  });
+}
+
+function renderPosterPreview() {
+  const preview = document.getElementById('poster-preview-box');
+  if (!preview) return;
+  preview.innerHTML = buildCurrentPosterHtml();
+}
+
+function openPosterModal() {
+  renderPosterPreview();
+  openModal('poster-modal');
+}
+
+function printClassroomPoster() {
+  const html = buildCurrentPosterHtml();
+  closeModal('poster-modal');
+  triggerPortfolioPrintHtml(html);
+}
+
+// ===== v9 기능 7: 👥 짝꿍 2인 1태블릿 역할극 카드 모드 =====
+function openPairRoleplayModal() {
+  if (!currentScenario) return;
+  const data = buildPairRoleplayState(currentScenario, roleSwapped);
+  if (!data || data.turns.length === 0) return;
+  pairRoleplayState = {
+    data,
+    turnIdx: 0,
+    flipped: false,
+    swapped: roleSwapped,
+  };
+  renderPairRoleplayModal();
+  openModal('pair-roleplay-modal');
+}
+
+function renderPairRoleplayModal() {
+  if (!pairRoleplayState) return;
+  const { data, turnIdx, flipped } = pairRoleplayState;
+  const currentTurn = data.turns[turnIdx] || data.turns[0];
+
+  const tipEl = document.getElementById('pair-coaching-tip');
+  const flipBtn = document.getElementById('pair-flip-btn');
+  const topCard = document.getElementById('pair-card-top');
+  const bottomCard = document.getElementById('pair-card-bottom');
+  const roleAEl = document.getElementById('pair-role-a-name');
+  const roleBEl = document.getElementById('pair-role-b-name');
+  const lineAEl = document.getElementById('pair-role-a-line');
+  const lineBEl = document.getElementById('pair-role-b-line');
+  const statusEl = document.getElementById('pair-turn-status');
+  const prevBtn = document.getElementById('pair-prev-btn');
+  const nextBtn = document.getElementById('pair-next-btn');
+
+  if (tipEl) tipEl.textContent = data.coachingTip;
+  if (flipBtn) {
+    flipBtn.classList.toggle('active', flipped);
+    flipBtn.setAttribute('aria-pressed', flipped ? 'true' : 'false');
+    flipBtn.textContent = flipped ? '🔄 180° 회전 켜짐' : '🔄 180° 마주보기 회전';
+  }
+  if (topCard) {
+    topCard.classList.toggle('is-flipped', flipped);
+    topCard.classList.toggle('is-active-turn', currentTurn.speakerSlot === 'B');
+  }
+  if (bottomCard) {
+    bottomCard.classList.toggle('is-active-turn', currentTurn.speakerSlot === 'A');
+  }
+
+  if (roleAEl) roleAEl.textContent = `역할: ${data.roleA.role}`;
+  if (roleBEl) roleBEl.textContent = `역할: ${data.roleB.role}`;
+
+  // 현재 차례에 해당하는 각 학생의 가장 최근/현재 대사 표시
+  const findSlotLine = (slot) => {
+    for (let i = turnIdx; i >= 0; i--) {
+      if (data.turns[i].speakerSlot === slot) return data.turns[i].line;
+    }
+    const upcoming = data.turns.find(t => t.speakerSlot === slot);
+    return upcoming ? `(잠시 후 차례) ${upcoming.line}` : '';
+  };
+
+  if (lineAEl) lineAEl.textContent = `“${findSlotLine('A')}”`;
+  if (lineBEl) lineBEl.textContent = `“${findSlotLine('B')}”`;
+  if (statusEl) {
+    statusEl.textContent = `${turnIdx + 1} / ${data.turns.length} 차례 · 지금 말할 사람: 짝꿍 ${currentTurn.speakerSlot} (${currentTurn.roleName})`;
+  }
+  if (prevBtn) prevBtn.disabled = turnIdx <= 0;
+  if (nextBtn) {
+    nextBtn.textContent = turnIdx + 1 >= data.turns.length ? '🎉 역할극 완료' : '다음 차례 ▶';
+  }
+}
+
+function togglePairFlip() {
+  if (!pairRoleplayState) return;
+  pairRoleplayState.flipped = !pairRoleplayState.flipped;
+  renderPairRoleplayModal();
+}
+
+function swapPairRoles() {
+  if (!pairRoleplayState || !currentScenario) return;
+  pairRoleplayState.swapped = !pairRoleplayState.swapped;
+  pairRoleplayState.data = buildPairRoleplayState(currentScenario, pairRoleplayState.swapped);
+  pairRoleplayState.turnIdx = 0;
+  renderPairRoleplayModal();
+  showToast('⇄ 짝꿍 A와 짝꿍 B의 역할을 서로 맞바꿨어요!');
+}
+
+function stepPairTurn(delta) {
+  if (!pairRoleplayState) return;
+  const total = pairRoleplayState.data.turns.length;
+  const next = pairRoleplayState.turnIdx + delta;
+  if (next >= total) {
+    celebrateSparkles();
+    showToast('🎉 짝꿍과 2인 역할극을 끝까지 마쳤어요!');
+    completeWeeklyMission('pair_or_turn');
+    closeModal('pair-roleplay-modal');
+    return;
+  }
+  pairRoleplayState.turnIdx = Math.max(0, next);
+  renderPairRoleplayModal();
+}
+
+// ===== v9 기능 8: 📦 우리 학교 상황 꾸러미 내보내기 / 안전 병합 불러오기 =====
+function renderPackSummary() {
+  const box = document.getElementById('pack-summary-box');
+  if (!box) return;
+  box.textContent = customScenarios.length > 0
+    ? `✨ 현재 이 기기에 저장된 ‘우리 반 상황’은 ${customScenarios.length}개예요.`
+    : 'ℹ️ 아직 직접 만든 ‘우리 반 상황’이 없어요. 먼저 [➕ 우리 반 상황]으로 만들거나, 다른 선생님 꾸러미를 불러와 보세요!';
+}
+
+function openCustomPackModal() {
+  renderPackSummary();
+  const note = document.getElementById('pack-status-note');
+  if (note) {
+    note.textContent = '';
+    note.className = 'pack-status-note hidden';
+  }
+  openModal('custom-pack-modal');
+}
+
+function exportCustomPackFile() {
+  if (customScenarios.length === 0) {
+    showToast('내보낼 ‘우리 반 상황’이 아직 없어요. 먼저 1개 이상 만들어 주세요!');
+    return;
+  }
+  const packName = (document.getElementById('pack-name-input')?.value || '').trim() || '우리 학교 상황 꾸러미';
+  const payload = buildCustomPackPayload(customScenarios, packName);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `마음잇기_상황꾸러미_${formatDateYmd().replace(/\./g, '')}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast(`📤 ‘${payload.packName}’ (${payload.scenarios.length}개 상황) 파일을 저장했어요!`);
+}
+
+function handleImportCustomPack(rawText) {
+  const res = importCustomPackJson(rawText, customScenarios);
+  const note = document.getElementById('pack-status-note');
+  if (!res.ok) {
+    if (note) {
+      note.textContent = res.message;
+      note.className = 'pack-status-note is-error';
+    }
+    showToast(res.message, { duration: 4200 });
+    return res;
+  }
+
+  if (res.addedCount > 0) {
+    if (!memoryMode) {
+      saveCustomScenarios(res.merged);
+      rebuildScenarios(true);
+    } else {
+      customScenarios = res.merged;
+      rebuildScenarios(false);
+    }
+    renderDashboard(false);
+    refreshCurrentList();
+  }
+  renderPackSummary();
+  if (note) {
+    note.textContent = res.message;
+    note.className = 'pack-status-note';
+  }
+  showToast(res.message, { duration: 4000 });
+  return res;
+}
+
 // ===== 이벤트 바인딩 (도메인별 5개 모듈형 바인더로 분리) =====
 function bindHomeAndSettingsEvents() {
   document.getElementById('sw-reload-btn')?.addEventListener('click', () => location.reload());
@@ -2861,6 +3624,9 @@ function bindHomeAndSettingsEvents() {
   });
 
   document.getElementById('random-btn')?.addEventListener('click', goRandomScenario);
+  document.getElementById('welcome-challenge-btn')?.addEventListener('click', openChallengeModal);
+  document.getElementById('dash-challenge-btn')?.addEventListener('click', openChallengeModal);
+  document.getElementById('dash-roulette-btn')?.addEventListener('click', openRouletteModal);
 }
 
 function bindExploreEvents() {
@@ -2880,6 +3646,12 @@ function bindExploreEvents() {
     if (card && card.dataset.id) {
       openScenario(card.dataset.id);
     }
+  });
+
+  document.getElementById('grade-select')?.addEventListener('change', e => {
+    currentGradeFilter = e.target.value || 'all';
+    displayLimit = 12;
+    refreshCurrentList();
   });
 
   document.getElementById('sort-select')?.addEventListener('change', e => {
@@ -3091,7 +3863,7 @@ function bindPracticeEvents() {
     });
   });
 
-  // Step 2 퀴즈 힌트 · 재도전 · 비교 커버
+  // Step 2 퀴즈 힌트 · 재도전 · 비교 커버 · 1탭 사전
   document.getElementById('quiz-hint-btn')?.addEventListener('click', () => {
     const hintBox = document.getElementById('quiz-hint-box');
     const hintBtn = document.getElementById('quiz-hint-btn');
@@ -3110,6 +3882,10 @@ function bindPracticeEvents() {
   document.getElementById('compare-kind-cover')?.addEventListener('click', () => {
     kindHidden = false;
     updateCompareCover();
+  });
+
+  document.querySelectorAll('.glossary-term-btn').forEach(btn => {
+    btn.addEventListener('click', () => toggleGlossaryTerm(btn.dataset.term));
   });
 
   // Step 3 문장 조립기 & 대화 정리
@@ -3171,7 +3947,7 @@ function bindPracticeEvents() {
     showToast('📝 3단계 대화를 마무리 성찰 칸에 옮겨 적었어요.');
   });
 
-  // Step 4 TTS · 말풍선 개별 듣기 · 1인 번갈아 역할극
+  // Step 4 TTS · 말풍선 개별 듣기 · 1인 번갈아 역할극 · 짝꿍 2인 모드 · 2턴 분기 대화
   document.getElementById('tts-situation-btn')?.addEventListener('click', () => {
     if (!currentScenario) return;
     speakText(`${currentScenario.title}. ${currentScenario.situation}`, 'situation');
@@ -3201,6 +3977,15 @@ function bindPracticeEvents() {
   document.getElementById('roleplay-stop-btn')?.addEventListener('click', () => {
     stopSpeaking(false);
     showToast('🎭 번갈아 말하기 연습을 마쳤어요.');
+  });
+  document.getElementById('pair-roleplay-btn')?.addEventListener('click', openPairRoleplayModal);
+
+  document.getElementById('branch-sim-choices')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-branch-choice]');
+    if (btn) handleBranchChoice(btn.dataset.branchChoice);
+  });
+  document.getElementById('branch-sim-reset-btn')?.addEventListener('click', () => {
+    if (currentScenario) initBranchSimulation(currentScenario);
   });
 
   // Step 4 성찰 · 마음 카드 PNG · 연습 완료 · 마음 변화
@@ -3295,6 +4080,7 @@ function bindPracticeEvents() {
       markCompleted(currentScenario.id);
     }
     renderDashboard(true);
+    completeWeeklyMission('complete_any');
     renderPostMoodUI();
     celebrateSparkles();
 
@@ -3401,6 +4187,105 @@ function bindTeacherAndModalEvents() {
     clearAllHeartConnectingData();
   });
 
+  // v9: 3분 좋은 말 챌린지 모달
+  document.getElementById('challenge-choices')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-challenge-idx]');
+    if (btn) handleChallengePick(parseInt(btn.dataset.challengeIdx, 10));
+  });
+  document.getElementById('challenge-next-btn')?.addEventListener('click', () => {
+    if (!challengeSession) return;
+    if (challengeSession.index + 1 >= challengeSession.questions.length) {
+      showChallengeResult();
+    } else {
+      challengeSession.index += 1;
+      renderChallengeQuestion();
+    }
+  });
+  document.getElementById('challenge-retry-btn')?.addEventListener('click', openChallengeModal);
+  document.getElementById('challenge-download-png-btn')?.addEventListener('click', handleDownloadChallengeCard);
+  document.getElementById('close-challenge-btn')?.addEventListener('click', () => closeModal('challenge-modal'));
+  document.getElementById('close-challenge-result-btn')?.addEventListener('click', () => closeModal('challenge-modal'));
+
+  // v9: 학사 일정별 수업 꾸러미(커리큘럼 코스)
+  document.getElementById('course-grid')?.addEventListener('click', e => {
+    const card = e.target.closest('[data-course-id]');
+    if (card) openCourseModal(card.dataset.courseId);
+  });
+  document.getElementById('course-modal-scenarios')?.addEventListener('click', e => {
+    const btn = e.target.closest('[data-course-scenario]');
+    if (btn) {
+      closeModal('course-modal');
+      openScenario(btn.dataset.courseScenario);
+    }
+  });
+  document.getElementById('course-launch-board-btn')?.addEventListener('click', launchCourseBoard);
+  document.getElementById('course-print-bundle-btn')?.addEventListener('click', printCourseBundle);
+  document.getElementById('course-copy-plan-btn')?.addEventListener('click', copyCourseLessonPlan);
+  document.getElementById('close-course-modal-btn')?.addEventListener('click', () => closeModal('course-modal'));
+
+  // v9: 전자칠판 오늘의 상황 뽑기 룰렛
+  document.getElementById('teacher-roulette-btn')?.addEventListener('click', openRouletteModal);
+  document.getElementById('roulette-spin-btn')?.addEventListener('click', runRouletteSpin);
+  document.getElementById('roulette-open-practice-btn')?.addEventListener('click', () => {
+    if (!rouletteSelectedScenario) return;
+    const targetId = rouletteSelectedScenario.id;
+    closeModal('roulette-modal');
+    openScenario(targetId);
+  });
+  document.getElementById('roulette-open-board-btn')?.addEventListener('click', () => {
+    if (!rouletteSelectedScenario) return;
+    const targetId = rouletteSelectedScenario.id;
+    closeModal('roulette-modal');
+    const teacherEl = document.getElementById('teacher-mode');
+    if (teacherEl && !teacherEl.checked) {
+      teacherEl.checked = true;
+      updateModeUI();
+      saveSettings();
+    }
+    openScenario(targetId);
+    toggleBoardMode(true);
+  });
+  document.getElementById('close-roulette-modal-btn')?.addEventListener('click', () => closeModal('roulette-modal'));
+
+  // v9: 교실·위클래스 A4 QR 포스터
+  document.getElementById('open-poster-modal-btn')?.addEventListener('click', openPosterModal);
+  ['poster-place-input', 'poster-headline-input', 'poster-subtitle-input'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', renderPosterPreview);
+  });
+  document.getElementById('print-poster-btn')?.addEventListener('click', printClassroomPoster);
+  document.getElementById('close-poster-modal-btn')?.addEventListener('click', () => closeModal('poster-modal'));
+
+  // v9: 짝꿍 2인 1태블릿 역할극 모달
+  document.getElementById('pair-flip-btn')?.addEventListener('click', togglePairFlip);
+  document.getElementById('pair-swap-btn')?.addEventListener('click', swapPairRoles);
+  document.getElementById('pair-prev-btn')?.addEventListener('click', () => stepPairTurn(-1));
+  document.getElementById('pair-next-btn')?.addEventListener('click', () => stepPairTurn(1));
+  document.getElementById('close-pair-modal-btn')?.addEventListener('click', () => closeModal('pair-roleplay-modal'));
+
+  // v9: 우리 학교 상황 꾸러미 공유 모달
+  document.getElementById('open-pack-modal-btn')?.addEventListener('click', openCustomPackModal);
+  document.getElementById('export-pack-btn')?.addEventListener('click', exportCustomPackFile);
+  document.getElementById('import-pack-btn')?.addEventListener('click', () => {
+    const input = document.getElementById('import-pack-file');
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  });
+  document.getElementById('import-pack-file')?.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      showToast('⚠️ 꾸러미 파일 크기가 너무 커요(최대 2MB).');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => handleImportCustomPack(String(reader.result || ''));
+    reader.onerror = () => showToast('⚠️ 파일을 읽지 못했어요.');
+    reader.readAsText(file, 'utf-8');
+  });
+  document.getElementById('close-pack-modal-btn')?.addEventListener('click', () => closeModal('custom-pack-modal'));
+
   [
     'teacher-modal',
     'reset-modal',
@@ -3408,6 +4293,12 @@ function bindTeacherAndModalEvents() {
     'custom-scenario-modal',
     'scenario-qr-modal',
     'bundle-print-modal',
+    'challenge-modal',
+    'course-modal',
+    'roulette-modal',
+    'poster-modal',
+    'pair-roleplay-modal',
+    'custom-pack-modal',
   ].forEach(modalId => {
     document.getElementById(modalId)?.addEventListener('click', e => {
       if (e.target.id === modalId) {
@@ -3542,6 +4433,9 @@ window.HeartConnecting = {
   persistReflectionNow,
   buildMindCardPayload,
   renderMindCardCanvas,
+  renderChallengeCardCanvas,
+  buildCustomPackPayload: (name) => buildCustomPackPayload(customScenarios, name),
+  importCustomPackJson: (rawText) => handleImportCustomPack(rawText),
 };
 
 // 초기 실행
