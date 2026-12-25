@@ -64,6 +64,13 @@
               </div>
               <div class="settings-row">
                 <div>
+                  <strong>효과음 (타이머·알림)</strong>
+                  <p>조용한 교실에서는 꺼 둘 수 있어요</p>
+                </div>
+                <button type="button" id="sound-toggle-btn" class="settings-action-btn" aria-pressed="true" aria-label="효과음 켜기 또는 끄기">🔔 켜짐</button>
+              </div>
+              <div class="settings-row">
+                <div>
                   <strong>공용 기기 (기록 안 함)</strong>
                   <p>작성한 내용을 이 기기에 남기지 않아요</p>
                 </div>
@@ -207,12 +214,22 @@
 
       <!-- 재방문자용 요약 대시보드 (첫 방문 시 숨김 → 1회 연습 후 자동 노출) -->
       <div id="returning-overview" class="top-overview-grid hidden">
-        <div id="today-recommend" class="card today-hero-card">
-          <div class="card-head-row">
-            <span class="today-eyebrow">✨ 오늘의 추천 상황</span>
-            <span class="subtle-tag">매일 새로워요</span>
+        <div class="overview-left-col">
+          <div id="today-recommend" class="card today-hero-card">
+            <div class="card-head-row">
+              <span class="today-eyebrow">✨ 오늘의 추천 상황</span>
+              <span class="subtle-tag">매일 새로워요</span>
+            </div>
+            <div id="today-card"></div>
           </div>
-          <div id="today-card"></div>
+
+          <div id="weekly-mission-box" class="card weekly-mission-box">
+            <div class="weekly-mission-head">
+              <strong>🗓️ 이번 주 마음 미션</strong>
+              <span id="weekly-mission-count" class="subtle-tag">0 / 3</span>
+            </div>
+            <div id="weekly-mission-list" class="weekly-mission-list"></div>
+          </div>
         </div>
 
         <div id="dashboard" class="card dashboard-card">
@@ -229,15 +246,9 @@
             <div id="mind-garden-svg-wrap" class="mind-garden-svg-wrap"></div>
             <p id="mind-garden-caption" class="mind-garden-caption"></p>
           </div>
-          <div id="weekly-mission-box" class="weekly-mission-box">
-            <div class="weekly-mission-head">
-              <strong>🗓️ 이번 주 마음 미션</strong>
-              <span id="weekly-mission-count" class="subtle-tag">0 / 3</span>
-            </div>
-            <div id="weekly-mission-list" class="weekly-mission-list"></div>
-          </div>
           <div class="dashboard-actions">
             <button type="button" id="dash-challenge-btn" class="primary-cta-btn">🎯 3분 챌린지</button>
+            <button type="button" id="open-growth-report-btn" class="ghost-cta-btn">📊 성장 리포트</button>
             <button type="button" id="random-btn" class="ghost-cta-btn">🎲 랜덤 상황</button>
             <button type="button" id="dash-roulette-btn" class="ghost-cta-btn">🎰 상황 뽑기</button>
             <button type="button" id="teacher-tips-btn" class="ghost-cta-btn">👩‍🏫 선생님 안내</button>
@@ -253,6 +264,7 @@
             <button type="button" id="teacher-roulette-btn" class="mini-btn">🎰 상황 룰렛</button>
             <button type="button" id="open-bundle-print-btn" class="mini-btn">🖨️ 묶음 활동지</button>
             <button type="button" id="open-poster-modal-btn" class="mini-btn">🖼️ 교실 QR 포스터</button>
+            <button type="button" id="open-pledge-modal-btn" class="mini-btn">🕊️ 우리 반 약속판</button>
             <button type="button" id="teacher-custom-btn" class="mini-btn">➕ 우리 반 상황</button>
             <button type="button" id="open-pack-modal-btn" class="mini-btn">📦 꾸러미 공유</button>
           </div>
@@ -424,6 +436,10 @@
         <button type="button" class="board-step-btn" role="tab" aria-selected="false" data-board-step="3">③ 공감 &amp; 생각해 볼 질문</button>
         <button type="button" class="board-step-btn" role="tab" aria-selected="false" data-board-step="all">전체 보기</button>
         <div class="board-bar-utils">
+          <button type="button" id="board-tts-btn" class="board-step-btn board-util-btn" aria-label="상황 소리 내어 듣기">🔊 듣기</button>
+          <button type="button" id="board-roulette-btn" class="board-step-btn board-util-btn" aria-label="다음 상황 룰렛 뽑기">🎰 뽑기</button>
+          <button type="button" id="board-timer5-btn" class="board-step-btn board-util-btn" aria-label="5분 수업 타이머 시작">⏱ 5분</button>
+          <button type="button" id="board-timer10-btn" class="board-step-btn board-util-btn" aria-label="10분 수업 타이머 시작">⏱ 10분</button>
           <button type="button" id="board-qr-btn" class="board-step-btn board-util-btn">📱 상황 QR</button>
           <button type="button" id="board-fullscreen-btn" class="board-step-btn board-util-btn">⛶ 전체 화면</button>
           <button type="button" id="board-exit-btn" class="board-step-btn board-util-btn is-exit">✕ 칠판 닫기</button>
@@ -556,6 +572,18 @@
             <div class="assembler-chips" id="asm-request-chips"></div>
           </div>
           <div id="assembler-preview" class="assembler-preview hidden"></div>
+        </div>
+
+        <!-- 🌡️ 실시간 따뜻한 말 온도계 (나-전달법 코치) -->
+        <div id="speech-coach-box" class="speech-coach-box is-idle" role="status" aria-live="polite">
+          <div class="speech-coach-head">
+            <strong id="speech-coach-label" class="speech-coach-label">🌡️ 36.5°C · 대기 중</strong>
+            <button type="button" id="speech-coach-fix-btn" class="mini-btn primary hidden">✨ 부드러운 말로 다듬기</button>
+          </div>
+          <div class="speech-coach-track" aria-hidden="true">
+            <div id="speech-coach-fill" class="speech-coach-fill" style="width: 36%;"></div>
+          </div>
+          <p id="speech-coach-feedback" class="speech-coach-feedback">내 기분(감정)과 바라는 점을 넣으면 따뜻한 말 온도가 쑥 올라가요!</p>
         </div>
 
         <details class="manual-steps-details" open>
@@ -755,6 +783,13 @@
     <div class="modal-content modal-wide">
       <h3 id="custom-modal-title">➕ 우리 반 상황 직접 만들기</h3>
       <p class="modal-desc">우리 반에서 실제로 있었던 일을 등록하면 4단계 연습·칠판 보기·활동지 인쇄·QR 공유가 바로 됩니다. (이 기기에만 저장돼요)</p>
+      <div class="custom-template-bar" role="group" aria-label="5초 빠른 템플릿 선택">
+        <span class="custom-template-label">⚡ 5초 빠른 템플릿:</span>
+        <button type="button" class="template-chip-btn" data-custom-template="sports">🏃 체육·놀이 규칙</button>
+        <button type="button" class="template-chip-btn" data-custom-template="digital">📱 단톡방·사진 오해</button>
+        <button type="button" class="template-chip-btn" data-custom-template="group">👥 모둠 역할 분담</button>
+        <button type="button" class="template-chip-btn" data-custom-template="item">🎒 물건·자리 갈등</button>
+      </div>
       <form id="custom-scenario-form" class="custom-form">
         <div class="form-row-2">
           <label class="form-field">
@@ -857,6 +892,16 @@
       <div class="challenge-top-row">
         <h3 id="challenge-modal-title">🎯 3분 좋은 말 챌린지</h3>
         <div class="challenge-hud">
+          <select id="challenge-cat-select" class="challenge-cat-select" aria-label="챌린지 영역 선택">
+            <option value="all">🌈 전체 영역</option>
+            <option value="친구 관계">👫 친구 관계</option>
+            <option value="모둠 활동">👥 모둠 활동</option>
+            <option value="수업 중">📚 수업 중</option>
+            <option value="놀이터">🛝 놀이터</option>
+            <option value="급식시간">🍱 급식시간</option>
+            <option value="쉬는 시간">⏰ 쉬는 시간</option>
+            <option value="온라인·디지털">📱 온라인·디지털</option>
+          </select>
           <span id="challenge-progress-pill" class="subtle-tag">1 / 5</span>
           <span id="challenge-combo-pill" class="challenge-combo-pill">🔥 0콤보</span>
         </div>
@@ -893,6 +938,10 @@
           </div>
         </div>
         <p id="challenge-best-note" class="challenge-best-note"></p>
+        <div id="challenge-wrong-wrap" class="challenge-wrong-wrap hidden">
+          <strong class="challenge-wrong-title">💡 헷갈린 문제 바로 복습하기</strong>
+          <div id="challenge-wrong-list" class="challenge-wrong-list"></div>
+        </div>
         <div class="modal-btn-row challenge-result-actions">
           <button type="button" id="challenge-download-png-btn" class="modal-secondary-btn">🖼️ 결과 카드 PNG</button>
           <button type="button" id="challenge-retry-btn">🔄 한 번 더 도전</button>
@@ -1047,6 +1096,60 @@
         <button type="button" id="export-pack-btn">📤 꾸러미 내보내기</button>
         <button type="button" id="import-pack-btn" class="modal-secondary-btn">📥 꾸러미 불러오기</button>
         <button type="button" id="close-pack-modal-btn" class="modal-secondary-btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🏆 나의 성장 리포트 & A4 수료증 모달 -->
+  <div id="growth-report-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="growth-report-title">
+    <div class="modal-content modal-wide">
+      <h3 id="growth-report-title">🏆 나의 성장 리포트 &amp; 수료증</h3>
+      <p class="modal-desc">지금까지 이 기기에서 연습한 7개 영역 기록과 마음 변화, 배지를 한눈에 확인하고 A4 수료증으로 인쇄할 수 있어요.</p>
+      <div id="report-kpi-grid" class="report-kpi-grid"></div>
+      <div class="report-section">
+        <strong class="report-section-title">🌸 7개 영역별 연습 현황</strong>
+        <div id="report-category-bars" class="report-category-bars"></div>
+      </div>
+      <div class="report-section">
+        <strong class="report-section-title">🌈 연습 후 내 마음 변화</strong>
+        <div id="report-mood-summary" class="report-mood-summary"></div>
+      </div>
+      <div class="report-section">
+        <strong class="report-section-title">🏅 공감 배지 도감</strong>
+        <div id="report-badge-grid" class="report-badge-grid"></div>
+      </div>
+      <label class="form-field report-cert-field">
+        <span>수료증에 들어갈 이름 또는 학급·번호 <small>(선택 · 비워 두면 인쇄 후 손글씨 칸으로 나와요)</small></span>
+        <input type="text" id="cert-student-name" maxlength="30" placeholder="예: 5학년 2반 김마음">
+      </label>
+      <div class="modal-btn-row">
+        <button type="button" id="close-growth-report-btn" class="modal-secondary-btn">닫기</button>
+        <button type="button" id="print-certificate-btn">🖨️ A4 성장 수료증 인쇄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🕊️ 우리 반 '좋은 말 약속판' 만들기 모달 -->
+  <div id="pledge-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pledge-modal-title">
+    <div class="modal-content modal-wide">
+      <h3 id="pledge-modal-title">🕊️ 우리 반 ‘좋은 말 약속판’ 만들기</h3>
+      <p class="modal-desc">아이들과 함께 정한 좋은 말 약속(최대 5가지)을 적으면 교실 게시판용 A4 약속판 인쇄나 1080×1080 PNG 이미지로 바로 저장할 수 있어요.</p>
+      <div class="custom-form">
+        <label class="form-field">
+          <span>학급 이름 <small>(최대 30자)</small></span>
+          <input type="text" id="pledge-class-input" maxlength="30" value="우리 반" placeholder="예: 5학년 2반">
+        </label>
+        <label class="form-field">
+          <span>우리 반 좋은 말 약속 <small>(줄바꿈으로 1~5가지 입력)</small></span>
+          <textarea id="pledge-lines-input" rows="5" maxlength="400" placeholder="한 줄에 약속 하나씩 적어 주세요."></textarea>
+        </label>
+      </div>
+      <div id="pledge-preview-box" class="pledge-preview-box" aria-label="우리 반 약속판 미리보기"></div>
+      <div class="modal-btn-row pledge-modal-actions">
+        <button type="button" id="save-pledge-btn" class="modal-secondary-btn">💾 약속 저장</button>
+        <button type="button" id="download-pledge-png-btn" class="modal-secondary-btn">🖼️ PNG 이미지 저장</button>
+        <button type="button" id="print-pledge-btn">🖨️ A4 약속판 인쇄</button>
+        <button type="button" id="close-pledge-modal-btn" class="modal-secondary-btn">닫기</button>
       </div>
     </div>
   </div>

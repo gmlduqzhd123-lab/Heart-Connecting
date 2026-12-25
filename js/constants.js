@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   moodShift: `${STORAGE_PREFIX}mood_shift`,
   challengeStats: `${STORAGE_PREFIX}challenge_stats`,
   weeklyMissions: `${STORAGE_PREFIX}weekly_missions`,
+  classPledge: `${STORAGE_PREFIX}class_pledge`,
   migrated: `${STORAGE_PREFIX}migrated_v2`,
 };
 

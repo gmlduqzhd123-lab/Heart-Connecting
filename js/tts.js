@@ -100,6 +100,9 @@ export function speakText(text, target, rateIndex = 1, options = {}) {
     const utter = new SpeechSynthesisUtterance(String(text || ''));
     utter.lang = 'ko-KR';
     utter.rate = (TTS_RATES[rateIndex] || TTS_RATES[1]).rate;
+    if (typeof options.pitch === 'number' && Number.isFinite(options.pitch)) {
+      utter.pitch = Math.max(0.6, Math.min(1.5, options.pitch));
+    }
     const voice = cachedKoVoice || refreshKoreanVoice();
     if (voice) utter.voice = voice;
 
@@ -170,13 +173,14 @@ function runCurrentRoleplayTurn(rateIndex) {
     activeTtsTarget = null;
     emitState();
   } else {
-    // 상대 역할 차례: 상대 대사를 소리 내어 재생
+    // 상대 역할 차례: 상대 대사를 차분한 톤(pitch 0.92)으로 재생해 화자 구분감 부여
     emitState();
     if (isTtsSupported()) {
       speakText(turn.text, `roleplay_${turn.index}`, rateIndex, {
         force: true,
         keepRoleplay: true,
         bubbleIndex: turn.index,
+        pitch: 0.92,
       });
     }
   }

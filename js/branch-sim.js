@@ -1,4 +1,5 @@
-// 마음잇기 AI — 🔀 선택에 따라 친구 반응이 달라지는 '2턴 분기 대화 체험' 엔진 (140종 + 커스텀 전체 지원)
+// 마음잇기 AI — 🔀 선택에 따라 친구 반응이 달라지는 '2턴 분기 대화 체험' 엔진 (140종 + 커스텀 + Step 3 내 말 연동)
+import { analyzeSpeechWarmth } from './speech-coach.js';
 
 const HARSH_REACTIONS = {
   '서운함': '왜 그렇게 화부터 내? 나도 일부러 너 서운하게 하려던 거 아니란 말이야!',
@@ -26,7 +27,7 @@ const AVOID_SPEECH = {
   '배려·사과': '음… 나중에 말할게… (타이밍을 놓치고 피한다)',
 };
 
-export function buildBranchSimulation(scenario) {
+export function buildBranchSimulation(scenario, userDraftText = '') {
   if (!scenario) return null;
   const emotion = scenario.teaching?.emotion || '서운함';
   const peerRole = scenario.scripts?.[1]?.role || '친구';
@@ -47,6 +48,16 @@ export function buildBranchSimulation(scenario) {
       peerReply: HARSH_REACTIONS[emotion] || HARSH_REACTIONS['서운함'],
       coaching: '상대를 탓하는 말(너-전달법)로 시작하면 친구도 방어하게 되어 갈등이 커져요. 다시 부드럽게 말해 볼까요?',
       advances: false,
+      tone: 'harsh',
+    },
+    {
+      id: 'kind',
+      badge: '💖 마음 전하기 (예시)',
+      text: kindText,
+      peerReply: peerLine1,
+      coaching: '멋져요! 비난 없이 내 마음을 솔직하게 전했더니 친구가 방어하지 않고 귀 기울여 줬어요.',
+      advances: true,
+      tone: 'warm',
     },
     {
       id: 'avoid',
@@ -55,19 +66,45 @@ export function buildBranchSimulation(scenario) {
       peerReply: '어? 표정이 안 좋은데 괜찮은 거 맞아? 무슨 일인지 말해 주면 좋을 텐데…',
       coaching: '속으로만 참으면 친구가 내 마음을 몰라서 오해가 남아요. 내 기분을 한 문장만 솔직하게 전해 볼까요?',
       advances: false,
-    },
-    {
-      id: 'kind',
-      badge: '💖 마음 전하기',
-      text: kindText,
-      peerReply: peerLine1,
-      coaching: '멋져요! 비난 없이 내 마음을 솔직하게 전했더니 친구가 방어하지 않고 귀 기울여 줬어요.',
-      advances: true,
+      tone: '',
     },
   ];
 
-  // Turn 1 선택지 순서 살짝 섞기 (고정 위치 암기 방지)
-  const turn1Ordered = [turn1Options[0], turn1Options[2], turn1Options[1]];
+  const cleanDraft = String(userDraftText || '').trim().slice(0, 220);
+  if (cleanDraft.length >= 4) {
+    const coach = analyzeSpeechWarmth(cleanDraft, emotion);
+    if (coach.level === 'cold') {
+      turn1Options.unshift({
+        id: 'user_custom',
+        badge: '✨ 내가 만든 말로 말해 보기 (3단계 연동)',
+        text: cleanDraft,
+        peerReply: HARSH_REACTIONS[emotion] || HARSH_REACTIONS['서운함'],
+        coaching: `내가 만든 말에 ‘${coach.harshHits[0]}’ 같은 비난 표현이 있어 친구가 속상해했어요. 3단계에서 말 온도를 높여 보거나 부드러운 말을 골라 볼까요?`,
+        advances: false,
+        tone: 'harsh',
+      });
+    } else if (coach.hasFeeling || coach.hasRequest) {
+      turn1Options.unshift({
+        id: 'user_custom',
+        badge: `✨ 내가 만든 말로 말해 보기 (${Math.round(coach.temp)}°C)`,
+        text: cleanDraft,
+        peerReply: peerLine1,
+        coaching: '대단해요! 내가 3단계에서 직접 만든 따뜻한 나-전달법으로 말했더니 친구가 방어하지 않고 마음을 열어 줬어요!',
+        advances: true,
+        tone: 'warm',
+      });
+    } else {
+      turn1Options.unshift({
+        id: 'user_custom',
+        badge: '✨ 내가 만든 말로 말해 보기 (3단계 연동)',
+        text: cleanDraft,
+        peerReply: '응? 어떤 기분인지 조금만 더 자세히 말해 줄래? 내가 잘 이해하고 싶어.',
+        coaching: '내 기분(예: 서운했어)이나 바라는 점(예: ~해 줬으면 좋겠어)을 한 마디만 더 넣으면 친구가 바로 알아들을 수 있어요!',
+        advances: false,
+        tone: '',
+      });
+    }
+  }
 
   const turn2Options = [
     {
@@ -88,7 +125,8 @@ export function buildBranchSimulation(scenario) {
 
   return {
     peerRole,
-    turn1Options: turn1Ordered,
+    hasUserDraft: cleanDraft.length >= 4,
+    turn1Options,
     turn2Options,
   };
 }

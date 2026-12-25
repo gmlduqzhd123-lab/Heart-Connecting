@@ -88,6 +88,15 @@ export function buildBackupPayload({ validIds, opened, favorites, reflectionMeta
     }
     : null;
 
+  const rawClassPledge = getStorage(STORAGE_KEYS.classPledge, null);
+  const classPledge = rawClassPledge && typeof rawClassPledge === 'object' && Array.isArray(rawClassPledge.pledges)
+    ? {
+      className: String(rawClassPledge.className || '우리 반').slice(0, 40),
+      pledges: rawClassPledge.pledges.map(l => String(l || '').trim().slice(0, 90)).filter(Boolean).slice(0, 5),
+      updatedAt: String(rawClassPledge.updatedAt || '').slice(0, 20),
+    }
+    : null;
+
   return {
     app: 'heart-connecting',
     schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -102,6 +111,7 @@ export function buildBackupPayload({ validIds, opened, favorites, reflectionMeta
       moodShift,
       challengeStats,
       weeklyMissions,
+      classPledge,
       reflections,
       steps,
       customScenarios,
@@ -216,6 +226,17 @@ export function validateAndApplyBackup(rawText, baseValidIds) {
     }
     : null;
 
+  const classPledge = d.classPledge
+    && typeof d.classPledge === 'object'
+    && !Array.isArray(d.classPledge)
+    && Array.isArray(d.classPledge.pledges)
+    ? {
+      className: String(d.classPledge.className || '우리 반').trim().slice(0, 40) || '우리 반',
+      pledges: d.classPledge.pledges.map(l => String(l || '').trim().slice(0, 90)).filter(Boolean).slice(0, 5),
+      updatedAt: String(d.classPledge.updatedAt || '').slice(0, 20),
+    }
+    : null;
+
   // 원자적 적용: 실패 시 기존 기록 100% 롤백
   const prevSnapshot = snapshotProgressStorage();
   try {
@@ -236,6 +257,9 @@ export function validateAndApplyBackup(rawText, baseValidIds) {
     }
     if (weeklyMissions && weeklyMissions.done.length > 0) {
       localStorage.setItem(STORAGE_KEYS.weeklyMissions, JSON.stringify(weeklyMissions));
+    }
+    if (classPledge && classPledge.pledges.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.classPledge, JSON.stringify(classPledge));
     }
     if (customScenarios.length > 0) {
       localStorage.setItem(STORAGE_KEYS.customScenarios, JSON.stringify(customScenarios));

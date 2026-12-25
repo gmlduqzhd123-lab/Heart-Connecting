@@ -21,6 +21,8 @@ jobs:
           npm init -y >/dev/null
           npm install --no-save --no-audit --no-fund playwright@1.65.0
           npx playwright install --with-deps chromium
+      - name: 순수 단위 테스트 점검
+        run: node site/${{ github.event.repository.name }}/tests/unit.mjs
       - name: 시나리오 데이터 점검
         run: node site/${{ github.event.repository.name }}/tests/validate-scenarios.mjs
       - name: 실제 주소와 같은 경로로 띄우기

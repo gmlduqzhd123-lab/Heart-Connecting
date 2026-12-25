@@ -2084,7 +2084,7 @@ body.has-timer .toast {
 .modal-content h3 { margin: 0 0 0.7rem; color: #1f2430; }
 .modal-content ul { padding-left: 1.2rem; margin: 0 0 1rem; }
 .modal-content li { margin-bottom: 0.42rem; }
-.modal-content button:not(.challenge-choice-btn):not(.course-item-btn):not(.pair-ctrl-btn):not(.mini-btn):not(.tqs-card) {
+.modal-content button:not(.challenge-choice-btn):not(.course-item-btn):not(.pair-ctrl-btn):not(.mini-btn):not(.tqs-card):not(.template-chip-btn) {
   margin-top: 0.55rem;
   padding: 0.58rem 1.35rem;
   border: none;
@@ -2093,7 +2093,7 @@ body.has-timer .toast {
   border-radius: 999px;
   cursor: pointer;
 }
-.modal-content button:not(.modal-secondary-btn):not(.modal-danger-btn):not(.challenge-choice-btn):not(.course-item-btn):not(.pair-ctrl-btn):not(.mini-btn):not(.tqs-card) {
+.modal-content button:not(.modal-secondary-btn):not(.modal-danger-btn):not(.challenge-choice-btn):not(.course-item-btn):not(.pair-ctrl-btn):not(.mini-btn):not(.tqs-card):not(.template-chip-btn) {
   background: var(--primary-dark);
   color: white;
 }
@@ -4366,11 +4366,373 @@ body.guided-mode .full-view-only {
   color: #991b1b;
 }
 
+/* ===== v10 신규 컴포넌트 스타일 (2컬럼 균형 · 말 온도계 · 내 말 분기 · 영역별 챌린지/오답 복습 · 성장 리포트 · 약속판 · 빠른 템플릿) ===== */
+.overview-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.overview-left-col .today-hero-card {
+  flex: 1;
+}
+.overview-left-col .weekly-mission-box {
+  margin: 0;
+  padding: 0.95rem 1.05rem;
+  border-radius: var(--radius-lg);
+  background: linear-gradient(145deg, #fffdf5 0%, #fffaf0 100%);
+  border: 1.5px solid #fde68a;
+  box-shadow: var(--shadow-sm);
+}
+
+/* 🌡️ Step 3 실시간 따뜻한 말 온도계 */
+.speech-coach-box {
+  margin: 0.75rem 0 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.speech-coach-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.speech-coach-label {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #334155;
+}
+.speech-coach-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-bottom: 0.48rem;
+}
+.speech-coach-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #94a3b8;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+.speech-coach-feedback {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #475569;
+  font-weight: 600;
+}
+.speech-coach-box.is-cold {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+.speech-coach-box.is-cold .speech-coach-label { color: #b91c1c; }
+.speech-coach-box.is-cold .speech-coach-fill { background: linear-gradient(90deg, #ef4444, #f97316); }
+.speech-coach-box.is-mild {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+.speech-coach-box.is-mild .speech-coach-label { color: #92400e; }
+.speech-coach-box.is-mild .speech-coach-fill { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.speech-coach-box.is-warm {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+.speech-coach-box.is-warm .speech-coach-label { color: #065f46; }
+.speech-coach-box.is-warm .speech-coach-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+.speech-coach-box.is-perfect {
+  background: #fdf2f8;
+  border-color: #f472b6;
+}
+.speech-coach-box.is-perfect .speech-coach-label { color: #9d174d; }
+.speech-coach-box.is-perfect .speech-coach-fill { background: linear-gradient(90deg, #ec4899, #f43f5e); }
+
+/* 🔗 Step 4 내가 만든 말로 분기 실험 강조 */
+.branch-choice-btn.is-user-draft {
+  background: linear-gradient(135deg, #fff5f8 0%, #fff0f6 100%);
+  border: 2px solid var(--primary);
+}
+
+/* 🎯 3분 챌린지 영역 선택 & 오답 복습 */
+.challenge-cat-select {
+  padding: 0.28rem 0.62rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.challenge-wrong-wrap {
+  margin: 0.9rem 0 0.2rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 14px;
+  background: #fff7ed;
+  border: 1.5px solid #fed7aa;
+  text-align: left;
+}
+.challenge-wrong-title {
+  display: block;
+  font-size: 0.88rem;
+  color: #9a3412;
+  margin-bottom: 0.5rem;
+}
+.challenge-wrong-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+.challenge-review-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.review-go-tag {
+  flex-shrink: 0;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: #fff0f5;
+  color: var(--primary-dark);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+/* ⚡ 우리 반 상황 5초 빠른 템플릿 */
+.custom-template-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.65rem 0.8rem;
+  margin-bottom: 0.85rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+}
+.custom-template-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #334155;
+  margin-right: 0.2rem;
+}
+.template-chip-btn {
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #1f2430;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.template-chip-btn:hover {
+  border-color: var(--primary);
+  background: #fff5f8;
+  color: var(--primary-dark);
+}
+
+/* 🏆 나의 성장 리포트 모달 */
+.report-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.95rem;
+}
+.report-kpi-card {
+  padding: 0.72rem 0.5rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+.report-kpi-card span {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+.report-kpi-card strong {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--primary-dark);
+}
+.report-section {
+  margin-bottom: 0.9rem;
+}
+.report-section-title {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 0.45rem;
+}
+.report-category-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+.report-cat-row {
+  display: grid;
+  grid-template-columns: 96px 1fr 44px;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+}
+.report-cat-name {
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.report-cat-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #edf0f5;
+  overflow: hidden;
+}
+.report-cat-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff7eb3, #d94378);
+  transition: width 0.25s ease;
+}
+.report-cat-val {
+  text-align: right;
+  font-weight: 800;
+  color: var(--muted);
+}
+.report-mood-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.report-empty-note {
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.report-badge-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+.report-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+}
+.report-badge-chip.is-unlocked {
+  background: #fff0f5;
+  border-color: #f3b5ca;
+  color: #9d174d;
+}
+.report-badge-chip.is-locked {
+  background: #f8fafc;
+  border-style: dashed;
+  color: #64748b;
+  opacity: 0.78;
+}
+.report-cert-field {
+  margin-top: 0.6rem;
+}
+
+/* 🕊️ 우리 반 좋은 말 약속판 모달 미리보기 */
+.pledge-preview-box {
+  margin-top: 0.85rem;
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  max-height: 290px;
+  overflow-y: auto;
+}
+.pledge-print-frame {
+  background: #ffffff;
+  border: 2px solid #86efac;
+  border-radius: 16px;
+  padding: 1rem 1.15rem;
+  text-align: center;
+  color: #1f2430;
+}
+.pledge-print-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.85rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  text-align: left;
+}
+.pledge-print-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #d1fae5;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1f2430;
+}
+.pledge-print-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #1f7a68;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pledge-print-text {
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.pledge-sign-box {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  border: 1.5px dashed #cbd5e1;
+  background: #ffffff;
+  text-align: left;
+  font-size: 0.8rem;
+  color: #475569;
+}
+.pledge-sign-grid {
+  min-height: 44px;
+}
+.pledge-modal-actions {
+  flex-wrap: wrap;
+}
+
 @media (max-width: 640px) {
   .weekly-mission-list,
   .course-scenario-list,
   .poster-steps-grid {
     grid-template-columns: 1fr;
+  }
+  .report-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .report-cat-row {
+    grid-template-columns: 82px 1fr 40px;
   }
 }
 
@@ -4614,7 +4976,7 @@ body.theme-dark .wiz-next-btn,
 body.theme-dark .primary-cta-btn,
 body.theme-dark .finish-cta-btn,
 body.theme-dark .mini-btn.primary,
-body.theme-dark .modal-content button:not(.modal-secondary-btn):not(.modal-danger-btn):not(.tqs-card):not(.mini-btn):not(.challenge-choice-btn):not(.course-item-btn):not(.pair-ctrl-btn) {
+body.theme-dark .modal-content button:not(.modal-secondary-btn):not(.modal-danger-btn):not(.tqs-card):not(.mini-btn):not(.challenge-choice-btn):not(.course-item-btn):not(.pair-ctrl-btn):not(.template-chip-btn) {
   background: #b9285b;
   color: #ffffff;
   border-color: #d94378;
@@ -4781,6 +5143,101 @@ body.theme-dark .board-step-btn.active {
   background: #1f7a68;
   color: #ffffff;
 }
+/* v10 다크 모드 오버라이드 */
+body.theme-dark .speech-coach-box {
+  background: #172033;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+body.theme-dark .speech-coach-box.is-cold {
+  background: #2b151a;
+  border-color: #f87171;
+}
+body.theme-dark .speech-coach-box.is-cold .speech-coach-label { color: #fecaca; }
+body.theme-dark .speech-coach-box.is-mild {
+  background: #262015;
+  border-color: #f59e0b;
+}
+body.theme-dark .speech-coach-box.is-mild .speech-coach-label { color: #fde68a; }
+body.theme-dark .speech-coach-box.is-warm {
+  background: #142621;
+  border-color: #34d399;
+}
+body.theme-dark .speech-coach-box.is-warm .speech-coach-label { color: #a7f3d0; }
+body.theme-dark .speech-coach-box.is-perfect {
+  background: #2c1727;
+  border-color: #f472b6;
+}
+body.theme-dark .speech-coach-box.is-perfect .speech-coach-label { color: #fbcfe8; }
+body.theme-dark .speech-coach-track,
+body.theme-dark .report-cat-track {
+  background: #0f172a;
+}
+body.theme-dark .speech-coach-feedback,
+body.theme-dark .report-empty-note,
+body.theme-dark .report-kpi-card span,
+body.theme-dark .custom-template-label {
+  color: #cbd5e1;
+}
+body.theme-dark .branch-choice-btn.is-user-draft {
+  background: #2d1929;
+  border-color: #f472b6;
+  color: #fdf2f8;
+}
+body.theme-dark .challenge-cat-select {
+  background: #111827;
+  color: #f3f4f6;
+  border-color: #4b5563;
+}
+body.theme-dark .challenge-wrong-wrap,
+body.theme-dark .custom-template-bar,
+body.theme-dark .report-kpi-card,
+body.theme-dark .pledge-preview-box {
+  background: #111827;
+  border-color: #374151;
+}
+body.theme-dark .challenge-wrong-title,
+body.theme-dark .report-section-title,
+body.theme-dark .report-cat-name,
+body.theme-dark .report-cat-val,
+body.theme-dark .report-kpi-card strong {
+  color: #f9fafb;
+}
+body.theme-dark .review-go-tag {
+  background: #3b1d2e;
+  color: #fbcfe8;
+}
+body.theme-dark .template-chip-btn {
+  background: #1f2937;
+  color: #f3f4f6;
+  border-color: #4b5563;
+}
+body.theme-dark .template-chip-btn:hover {
+  border-color: #ff80ab;
+  background: #2b1f2a;
+}
+body.theme-dark .report-badge-chip.is-unlocked {
+  background: #3b1d2e;
+  border-color: #ec4899;
+  color: #fce7f3;
+}
+body.theme-dark .report-badge-chip.is-locked {
+  background: #111827;
+  border-color: #374151;
+  color: #94a3b8;
+}
+body.theme-dark .pledge-print-frame {
+  background: #ffffff;
+  color: #1f2430;
+}
+body.theme-dark .pledge-print-item {
+  background: #f8fafc;
+  color: #1f2430;
+}
+body.theme-dark .pledge-sign-box {
+  background: #ffffff;
+  color: #334155;
+}
 
 /* ===== 테마 2: 고대비 접근성 모드 (High-Contrast Mode, WCAG AAA 지향) ===== */
 body.theme-contrast {
@@ -4858,6 +5315,12 @@ body.theme-contrast .pair-role-card,
 body.theme-contrast .pair-turn-bar,
 body.theme-contrast .pack-summary-box,
 body.theme-contrast .pack-status-note,
+body.theme-contrast .speech-coach-box,
+body.theme-contrast .challenge-wrong-wrap,
+body.theme-contrast .custom-template-bar,
+body.theme-contrast .report-kpi-card,
+body.theme-contrast .report-badge-chip,
+body.theme-contrast .pledge-preview-box,
 body.theme-contrast footer {
   background: #000000 !important;
   color: #ffffff !important;
@@ -4901,7 +5364,8 @@ body.theme-contrast .role-status-badge,
 body.theme-contrast .summary-label,
 body.theme-contrast .asm-done-tag,
 body.theme-contrast .welcome-badge,
-body.theme-contrast .challenge-combo-pill {
+body.theme-contrast .challenge-combo-pill,
+body.theme-contrast .review-go-tag {
   background: #000000 !important;
   color: #facc15 !important;
   border: 1.5px solid #facc15 !important;
@@ -4911,12 +5375,16 @@ body.theme-contrast mark.search-hl {
   color: #000000 !important;
 }
 body.theme-contrast .overall-progress-track,
-body.theme-contrast .mini-progress-track {
+body.theme-contrast .mini-progress-track,
+body.theme-contrast .speech-coach-track,
+body.theme-contrast .report-cat-track {
   background: #1a1a1a !important;
   border: 1px solid #facc15;
 }
 body.theme-contrast .overall-progress-fill,
-body.theme-contrast .mini-progress-fill {
+body.theme-contrast .mini-progress-fill,
+body.theme-contrast .speech-coach-fill,
+body.theme-contrast .report-cat-fill {
   background: #facc15 !important;
 }
 body.theme-contrast button,
@@ -4943,7 +5411,7 @@ body.theme-contrast .welcome-primary-btn,
 body.theme-contrast .wiz-next-btn,
 body.theme-contrast .finish-cta-btn,
 body.theme-contrast .mini-btn.primary,
-body.theme-contrast .modal-content button:not(.modal-secondary-btn):not(.modal-danger-btn):not(.tqs-card):not(.mini-btn):not(.challenge-choice-btn):not(.course-item-btn):not(.pair-ctrl-btn) {
+body.theme-contrast .modal-content button:not(.modal-secondary-btn):not(.modal-danger-btn):not(.tqs-card):not(.mini-btn):not(.challenge-choice-btn):not(.course-item-btn):not(.pair-ctrl-btn):not(.template-chip-btn) {
   background: #facc15 !important;
   color: #000000 !important;
   border: 2px solid #ffffff !important;
@@ -4963,10 +5431,13 @@ body.theme-contrast .poster-qr-svg-wrap {
   border: 3px solid #facc15 !important;
 }
 body.theme-contrast .poster-print-frame,
-body.theme-contrast .poster-print-frame * {
+body.theme-contrast .poster-print-frame *,
+body.theme-contrast .pledge-print-frame,
+body.theme-contrast .pledge-print-frame * {
   color: #111827 !important;
 }
-body.theme-contrast .poster-print-frame {
+body.theme-contrast .poster-print-frame,
+body.theme-contrast .pledge-print-frame {
   background: #ffffff !important;
 }
 
@@ -5225,6 +5696,7 @@ body.theme-dark .sw-update-banner {
   .role-status-badge,
   .glossary-bar,
   .glossary-tip-box,
+  .speech-coach-box,
   .branch-sim-card,
   .mind-garden-box,
   .weekly-mission-box,
@@ -5371,13 +5843,17 @@ body.theme-dark .sw-update-banner {
   .bundle-reflection-box .print-reflection-text.is-blank { min-height: 62pt; margin-top: 4pt; }
 
   /* 🖼️ 교실·위클래스 부착용 A4 QR 포스터 1페이지 인쇄 */
-  .poster-print-page {
+  .poster-print-page,
+  .cert-print-page,
+  .pledge-print-page {
     width: 100%;
     padding: 6pt;
     page-break-inside: avoid;
     break-inside: avoid;
   }
-  .poster-print-frame {
+  .poster-print-frame,
+  .cert-print-frame,
+  .pledge-print-frame {
     border: 3pt solid #222 !important;
     border-radius: 14pt;
     padding: 20pt 18pt;
@@ -5435,12 +5911,45 @@ body.theme-dark .sw-update-banner {
   .poster-step-num { color: #111111 !important; font-size: 8.5pt; }
   .poster-step-item strong { font-size: 10.5pt; color: #111111 !important; }
   .poster-step-item p { color: #333333 !important; }
-  .poster-footer {
+  .poster-footer,
+  .cert-footer {
     border-top: 1pt solid #666;
     padding-top: 10pt;
     font-size: 10pt;
     color: #222222 !important;
+    display: flex;
+    justify-content: space-between;
+    gap: 12pt;
+    margin-top: 14pt;
   }
+
+  /* 🏆 A4 마음잇기 성장 수료증 인쇄 */
+  .cert-eyebrow { font-size: 10.5pt; font-weight: 700; text-align: center; color: #333; margin-bottom: 4pt; }
+  .cert-title { font-size: 24pt !important; font-weight: 900; text-align: center; margin: 0 0 12pt !important; color: #111 !important; }
+  .cert-recipient { text-align: center; font-size: 12.5pt; margin: 0 0 10pt; }
+  .cert-body { text-align: center; font-size: 11pt; line-height: 1.65; margin: 0 auto 14pt; max-width: 90%; color: #222; }
+  .cert-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin-bottom: 14pt; }
+  .cert-stat-box { border: 1pt solid #888; border-radius: 6pt; padding: 8pt; text-align: center; }
+  .cert-stat-box span { display: block; font-size: 9pt; color: #444; margin-bottom: 2pt; }
+  .cert-stat-box strong { font-size: 13pt; color: #111; }
+  .cert-section { margin-bottom: 12pt; }
+  .cert-section > strong { display: block; font-size: 11pt; margin-bottom: 6pt; }
+  .cert-cat-list { display: flex; flex-direction: column; gap: 5pt; }
+  .cert-cat-row { display: grid; grid-template-columns: 78pt 1fr 34pt; align-items: center; gap: 8pt; font-size: 9.5pt; }
+  .cert-cat-name { font-weight: 700; }
+  .cert-cat-bar-track { height: 8pt; border: 1pt solid #888; border-radius: 999px; overflow: hidden; background: #f3f4f6 !important; }
+  .cert-cat-bar-fill { height: 100%; background: #333 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cert-cat-num { text-align: right; font-weight: 700; }
+  .cert-badge-row { display: flex; flex-wrap: wrap; gap: 5pt; }
+  .cert-badge-pill { border: 1pt solid #777; border-radius: 999px; padding: 3pt 8pt; font-size: 9.5pt; font-weight: 700; }
+
+  /* 🕊️ A4 우리 반 좋은 말 약속판 인쇄 */
+  .pledge-print-list { list-style: none; padding: 0; margin: 14pt 0; display: flex; flex-direction: column; gap: 9pt; text-align: left; }
+  .pledge-print-item { display: flex; align-items: center; gap: 10pt; border: 1.5pt solid #444; border-radius: 8pt; padding: 9pt 12pt; font-size: 12.5pt; font-weight: 700; }
+  .pledge-print-num { width: 22pt; height: 22pt; border-radius: 50%; border: 1.5pt solid #222; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0; }
+  .pledge-sign-box { border: 1.5pt dashed #666; border-radius: 10pt; padding: 10pt 12pt; text-align: left; margin-top: 12pt; }
+  .pledge-sign-box strong { display: block; font-size: 10.5pt; margin-bottom: 6pt; }
+  .pledge-sign-grid { min-height: 110pt; }
 }
 
 

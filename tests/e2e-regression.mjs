@@ -757,6 +757,158 @@ async function runSuite() {
   );
   await page.click('#close-pack-modal-btn');
 
+  // ===== v10 신규 기능 종합 검증 (성장 리포트/수료증 · 학급 약속판 · 영역별 챌린지/오답 복습 · 말 온도계 · Step 3→4 내 말 분기 · 칠판 원스톱 · 무음 토글 · 5초 템플릿) =====
+  // 1) 🏆 나의 성장 리포트 & A4 수료증 인쇄
+  await page.click('#open-growth-report-btn');
+  await page.waitForSelector('#growth-report-modal:not(.hidden)');
+  await page.fill('#cert-student-name', '5학년 2반 김마음');
+  const growthReportCheck = await page.evaluate(() => {
+    const kpiCount = document.querySelectorAll('#report-kpi-grid .report-kpi-card').length;
+    const catBars = document.querySelectorAll('#report-category-bars .report-cat-row').length;
+    const origPrint = window.print;
+    let called = false;
+    window.print = () => { called = true; };
+    try {
+      document.getElementById('print-certificate-btn')?.click();
+      const certText = document.querySelector('#print-portfolio .cert-print-page')?.textContent || '';
+      return { kpiCount, catBars, called, hasName: certText.includes('5학년 2반 김마음') };
+    } finally {
+      window.print = origPrint;
+      document.body.classList.remove('printing-portfolio');
+    }
+  });
+  check(
+    growthReportCheck.kpiCount === 4 && growthReportCheck.catBars === 7 && growthReportCheck.called && growthReportCheck.hasName,
+    '성장 리포트(KPI 4종 · 7개 영역 막대) 및 A4 마음잇기 수료증 인쇄',
+  );
+
+  // 2) 🕊️ 우리 반 '좋은 말 약속판' 저장 · 백업 연동 · A4 인쇄 · 1080x1080 PNG
+  await page.click('#open-pledge-modal-btn');
+  await page.waitForSelector('#pledge-modal:not(.hidden)');
+  await page.fill('#pledge-class-input', '5학년 2반');
+  await page.fill('#pledge-lines-input', '끝까지 귀 기울여 들어요.\n화가 나도 나-전달법으로 말해요.\n단톡방에서도 서로 배려해요.');
+  await page.click('#save-pledge-btn');
+  const pledgeCheck = await page.evaluate(() => {
+    const backup = buildBackupPayload();
+    const canvas = window.HeartConnecting.renderClassPledgeCanvas({
+      className: '5학년 2반',
+      pledges: ['끝까지 귀 기울여 들어요.', '화가 나도 나-전달법으로 말해요.'],
+    });
+    const pngUrl = canvas ? canvas.toDataURL('image/png') : '';
+    const origPrint = window.print;
+    let called = false;
+    window.print = () => { called = true; };
+    try {
+      document.getElementById('print-pledge-btn')?.click();
+      const printText = document.querySelector('#print-portfolio .pledge-print-page')?.textContent || '';
+      return {
+        inBackup: backup.data.classPledge?.className === '5학년 2반',
+        validPng: Boolean(canvas && canvas.width === 1080 && canvas.height === 1080 && pngUrl.startsWith('data:image/png;base64,') && pngUrl.length > 5000),
+        called,
+        hasPledgeText: printText.includes('5학년 2반') && printText.includes('끝까지 귀 기울여 들어요'),
+      };
+    } finally {
+      window.print = origPrint;
+      document.body.classList.remove('printing-portfolio');
+    }
+  });
+  check(
+    pledgeCheck.inBackup && pledgeCheck.validPng && pledgeCheck.called && pledgeCheck.hasPledgeText,
+    '우리 반 좋은 말 약속판 저장·백업 연동·A4 인쇄·1080x1080 PNG 생성',
+  );
+
+  // 3) 🔔 효과음 무음 토글 영속성 & ⚡ 우리 반 상황 5초 빠른 템플릿
+  await page.click('#settings-btn');
+  await page.click('#sound-toggle-btn');
+  const soundOffState = await page.evaluate(() => ({
+    label: document.getElementById('sound-toggle-btn')?.textContent || '',
+    pressed: document.getElementById('sound-toggle-btn')?.getAttribute('aria-pressed'),
+    saved: JSON.parse(localStorage.getItem('hc_settings') || '{}').soundEnabled,
+  }));
+  await page.click('#sound-toggle-btn');
+  await page.click('#settings-btn');
+  check(soundOffState.label.includes('꺼짐') && soundOffState.pressed === 'false' && soundOffState.saved === false, '설정 효과음 무음 토글 및 저장 영속성');
+
+  await page.click('#open-custom-modal-btn');
+  await page.waitForSelector('#custom-scenario-modal:not(.hidden)');
+  await page.click('[data-custom-template="digital"]');
+  const tplFilled = await page.evaluate(() => ({
+    cat: document.getElementById('custom-category')?.value || '',
+    title: document.getElementById('custom-title')?.value || '',
+  }));
+  await page.click('#cancel-custom-btn');
+  check(tplFilled.cat === '온라인·디지털' && tplFilled.title.includes('단톡방'), '우리 반 상황 5초 빠른 템플릿 1탭 자동 입력');
+
+  // 4) 🎯 3분 챌린지 영역별 도전 & 오답 즉시 복습 이동
+  await page.click('#dash-challenge-btn');
+  await page.waitForSelector('#challenge-modal:not(.hidden)');
+  await page.selectOption('#challenge-cat-select', '온라인·디지털');
+  await page.waitForTimeout(80);
+  const chCatText = await page.textContent('#challenge-cat-badge');
+  for (let i = 0; i < 5; i++) {
+    const pickIdx = await page.evaluate((wantWrong) => {
+      const title = document.getElementById('challenge-sc-title')?.textContent || '';
+      const sc = window.HeartConnecting.getScenarios().find(s => s.title === title);
+      const btns = [...document.querySelectorAll('#challenge-choices .challenge-choice-btn')];
+      if (!sc || btns.length < 2) return 0;
+      const harshIdx = btns.findIndex(b => (b.textContent || '').includes(sc.compare.harsh));
+      const kindIdx = harshIdx === 0 ? 1 : 0;
+      return wantWrong && harshIdx >= 0 ? harshIdx : kindIdx;
+    }, i === 0);
+    await page.locator('#challenge-choices .challenge-choice-btn').nth(pickIdx).click();
+    await page.click('#challenge-next-btn');
+  }
+  await page.waitForSelector('#challenge-result-view:not(.hidden)');
+  const wrongReviewCheck = await page.evaluate(() => ({
+    catOk: document.getElementById('challenge-cat-select')?.value === '온라인·디지털',
+    wrongVisible: !document.getElementById('challenge-wrong-wrap')?.classList.contains('hidden'),
+    wrongBtnCount: document.querySelectorAll('#challenge-wrong-list .challenge-review-btn').length,
+  }));
+  check(chCatText === '온라인·디지털' && wrongReviewCheck.catOk && wrongReviewCheck.wrongVisible && wrongReviewCheck.wrongBtnCount === 1, '3분 챌린지 영역별 도전(온라인·디지털) 및 오답 복습 1클릭 이동 준비');
+  await page.click('#challenge-wrong-list .challenge-review-btn');
+  await page.waitForSelector('#practice:not(.hidden)');
+
+  // 5) 🌡️ Step 3 실시간 따뜻한 말 온도계(너-전달법 → 1탭 다듬기 → 100℃) & 🔗 Step 3→4 내 말 분기 연동
+  await page.click('.wiz-step-btn[data-wiz-target="3"]');
+  await page.evaluate(() => {
+    const det = document.querySelector('.manual-steps-details');
+    if (det) det.open = true;
+  });
+  await page.fill('#step-input', '너 때문이야! 네가 맨날 내 말 끊잖아!');
+  await page.waitForTimeout(80);
+  const coachCold = await page.evaluate(() => ({
+    isCold: document.getElementById('speech-coach-box')?.classList.contains('is-cold'),
+    fixVisible: !document.getElementById('speech-coach-fix-btn')?.classList.contains('hidden'),
+  }));
+  await page.click('#speech-coach-fix-btn');
+  await page.waitForTimeout(80);
+  const coachPerfect = await page.evaluate(() => ({
+    isPerfect: document.getElementById('speech-coach-box')?.classList.contains('is-perfect'),
+    label: document.getElementById('speech-coach-label')?.textContent || '',
+  }));
+  check(coachCold.isCold && coachCold.fixVisible && coachPerfect.isPerfect && coachPerfect.label.includes('100°C'), 'Step 3 실시간 따뜻한 말 온도계(22℃ 감지 → 1탭 다듬기 → 100℃)');
+
+  await page.click('.wiz-step-btn[data-wiz-target="4"]');
+  await page.waitForTimeout(80);
+  const hasUserDraftChoice = await page.isVisible('#branch-sim-choices [data-branch-choice="user_custom"]');
+  if (hasUserDraftChoice) {
+    await page.click('#branch-sim-choices [data-branch-choice="user_custom"]');
+  }
+  const branchUserTurn2 = await page.textContent('#branch-sim-stage-badge');
+  check(hasUserDraftChoice && branchUserTurn2.includes('2턴'), 'Step 3 내 말 → Step 4 2턴 분기 대화 1번 선택지 직접 실험 및 2턴 진행');
+
+  // 6) 🖥️ 16:9 전자칠판 바 원스톱 수업 컨트롤(듣기 · 룰렛 뽑기 · 5분 타이머)
+  await page.click('#board-mode-btn');
+  await page.waitForSelector('#board-step-bar:not(.hidden)');
+  await page.click('#board-timer5-btn');
+  const boardTimerVisible = await page.isVisible('#floating-timer');
+  await page.click('#board-roulette-btn');
+  await page.waitForSelector('#roulette-modal:not(.hidden)');
+  await page.click('#close-roulette-modal-btn');
+  await page.click('#board-exit-btn');
+  await page.click('#timer-close-btn');
+  check(boardTimerVisible, '16:9 전자칠판 바 원스톱 컨트롤(타이머·룰렛) 정상 동작');
+
   check(pageErrors.length === 0, `메인 시나리오 JS 오류 없음 (${pageErrors.join(' | ')})`);
   await ctx.close();
 
@@ -870,4 +1022,4 @@ if (failures.length > 0) {
   console.error('E2E 회귀 테스트 실패:\n- ' + failures.join('\n- '));
   process.exit(1);
 }
-console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/편집/공유저장/QR · 1인 역할극 · 마음 변화 · 마음 카드 PNG · 이어서하기/상태필터/하이라이트 · 묶음 인쇄 · 테마/TTS · WAI-ARIA · v9 10종 기능[챌린지·마음정원·주간미션·2턴분기·수업꾸러미·룰렛·QR포스터·짝꿍2인·학년필터/사전·꾸러미공유] · 320~1440px · 태블릿 회전)');
+console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/편집/공유저장/QR · 1인 역할극 · 마음 변화 · 마음 카드 PNG · 이어서하기/상태필터/하이라이트 · 묶음 인쇄 · 테마/TTS · WAI-ARIA · v9 10종 기능 · v10 11종 기능[말 온도계·내 말 분기·영역별 챌린지/오답복습·성장리포트/수료증·학급약속판·칠판원스톱·무음토글·5초템플릿] · 320~1440px · 태블릿 회전)');

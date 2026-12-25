@@ -2,8 +2,11 @@
 import { STORAGE_KEYS } from './constants.js';
 import { getStorage, setStorage, isMemoryMode } from './storage.js';
 
-export function createChallengeSession(scenarios, count = 5) {
-  const valid = (scenarios || []).filter(s => s?.compare?.harsh && s?.compare?.kind);
+export function createChallengeSession(scenarios, count = 5, category = 'all') {
+  const validAll = (scenarios || []).filter(s => s?.compare?.harsh && s?.compare?.kind);
+  const valid = category && category !== 'all'
+    ? validAll.filter(s => s.category === category)
+    : validAll;
   if (valid.length === 0) return null;
 
   // 서로 다른 영역이 골고루 섞이도록 셔플 후 선택
