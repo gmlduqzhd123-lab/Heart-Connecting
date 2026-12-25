@@ -1,0 +1,97 @@
+/* 마음잇기 AI — 1. 디자인 토큰 · 리셋 · 기본 타이포그래피 */
+:root {
+  --primary: #ff7aa2;
+  --primary-dark: #c42f66;
+  --primary-soft: #fff0f5;
+  --secondary: #4db6ac;
+  --secondary-dark: #1f7a68;
+  --accent: #ffd166;
+  --bg: #fff8fa;
+  --card-bg: #ffffff;
+  --text: #272c36;
+  --muted: #616977;
+  --border: #f3d7e1;
+  --success: #258d50;
+  --danger: #d93848;
+  --shadow: 0 6px 20px rgba(217, 67, 120, 0.09);
+  --shadow-sm: 0 2px 8px rgba(31, 41, 55, 0.06);
+  --radius-lg: 20px;
+  --radius-md: 14px;
+  --font-scale: 1;
+  --cat-bg: #fff0f5;
+  --cat-fg: #c42f66;
+  --cat-accent: #ff7aa2;
+  /* v11 시맨틱 디자인 토큰 */
+  --surface-1: #ffffff;
+  --surface-2: #f8fafc;
+  --surface-tint: #fff7fa;
+  --text-primary: #272c36;
+  --text-secondary: #586274;
+  --border-default: #e6dce3;
+  --btn-ghost-bg: #ffffff;
+  --btn-ghost-fg: #323949;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  overflow-x: clip;
+}
+
+body {
+  font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
+  background: linear-gradient(160deg, #fff6f9 0%, #f4f9ff 55%, #f7fffb 100%);
+  color: var(--text);
+  margin: 0;
+  line-height: 1.62;
+  min-height: 100vh;
+  font-size: calc(1rem * var(--font-scale));
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 0.75rem;
+  z-index: 2000;
+  background: var(--primary-dark);
+  color: #ffffff;
+  padding: 0.55rem 1rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+}
+
+.skip-link:focus {
+  top: 0.6rem;
+}
+
+body.large-font { --font-scale: 1.15; }
+body.xlarge-font { --font-scale: 1.3; }
+body.teacher-mode {
+  --primary: #39a98b;
+  --primary-dark: #1f7a68;
+  --primary-soft: #e9f8f4;
+  --border: #bce2d7;
+  --shadow: 0 6px 20px rgba(31, 122, 104, 0.11);
+}
+
+/* 7개 카테고리 시그니처 컬러 시스템 */
+[data-cat="친구 관계"] { --cat-bg: #ffeef4; --cat-fg: #b9285b; --cat-accent: #ff6b9d; }
+[data-cat="모둠 활동"] { --cat-bg: #e6f8f2; --cat-fg: #18755e; --cat-accent: #37b394; }
+[data-cat="수업 중"] { --cat-bg: #eaf4ff; --cat-fg: #2059a8; --cat-accent: #4b8df0; }
+[data-cat="놀이터"] { --cat-bg: #fff5de; --cat-fg: #995900; --cat-accent: #f0a51e; }
+[data-cat="급식시간"] { --cat-bg: #fff0e6; --cat-fg: #b54819; --cat-accent: #f27942; }
+[data-cat="쉬는 시간"] { --cat-bg: #f3eeff; --cat-fg: #5e3cb5; --cat-accent: #8a6be3; }
+[data-cat="온라인·디지털"] { --cat-bg: #edf0ff; --cat-fg: #3545b5; --cat-accent: #586be0; }
+
+:focus-visible {
+  outline: 3px solid var(--primary-dark);
+  outline-offset: 2px;
+}
+
+.hidden { display: none !important; }
+

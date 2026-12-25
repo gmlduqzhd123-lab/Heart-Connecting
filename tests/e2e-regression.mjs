@@ -669,7 +669,7 @@ async function runSuite() {
       document.body.classList.remove('printing-portfolio');
     }
   });
-  check(courseCardsCount === 5 && courseBundleResult.itemsCount === 4 && courseBundleResult.flowCount === 4 && courseBundleResult.called && courseBundleResult.sheets === 4, `학사 일정별 수업 꾸러미 5종·4장 묶음 활동지 인쇄`);
+  check(courseCardsCount === 6 && courseBundleResult.itemsCount === 4 && courseBundleResult.flowCount === 4 && courseBundleResult.called && courseBundleResult.sheets === 4, `학사 일정별 수업 꾸러미 6종(3x2)·4장 묶음 활동지 인쇄`);
 
   // 8) 🎰 전자칠판 오늘의 상황 뽑기 룰렛
   await page.click('#teacher-roulette-btn');
@@ -897,7 +897,7 @@ async function runSuite() {
   const branchUserTurn2 = await page.textContent('#branch-sim-stage-badge');
   check(hasUserDraftChoice && branchUserTurn2.includes('2턴'), 'Step 3 내 말 → Step 4 2턴 분기 대화 1번 선택지 직접 실험 및 2턴 진행');
 
-  // 6) 🖥️ 16:9 전자칠판 바 원스톱 수업 컨트롤(듣기 · 룰렛 뽑기 · 5분 타이머)
+  // 6) 🖥️ 16:9 전자칠판 바 원스톱 수업 컨트롤(듣기 · 룰렛 뽑기 · 5분 타이머) & v11 📊 손들기 투표 바
   await page.click('#board-mode-btn');
   await page.waitForSelector('#board-step-bar:not(.hidden)');
   await page.click('#board-timer5-btn');
@@ -905,9 +905,109 @@ async function runSuite() {
   await page.click('#board-roulette-btn');
   await page.waitForSelector('#roulette-modal:not(.hidden)');
   await page.click('#close-roulette-modal-btn');
+
+  // v11: 전자칠판 손들기 투표 바 (+1/+5 집계 · 기분 공감 전환 · 초기화 · P 단축키 닫기)
+  await page.click('#board-poll-toggle-btn');
+  await page.waitForSelector('#board-poll-panel:not(.hidden)');
+  await page.click('[data-poll-vote="kind"][data-poll-delta="5"]');
+  await page.click('[data-poll-vote="harsh"][data-poll-delta="1"]');
+  const pollCompareText = await page.textContent('#board-poll-panel');
+  await page.click('[data-poll-mode="emotion"]');
+  const pollEmotionCount = await page.locator('#board-poll-rows .board-poll-row').count();
+  await page.click('#board-poll-reset-btn');
+  const pollAfterReset = await page.textContent('#board-poll-total');
+  await page.keyboard.press('p');
+  const pollClosedByKey = await page.evaluate(() => document.getElementById('board-poll-panel')?.classList.contains('hidden'));
+  check(
+    (pollCompareText || '').includes('총 6명') && pollEmotionCount === 4 && (pollAfterReset || '').includes('총 0명') && pollClosedByKey,
+    'v11 전자칠판 손들기 투표 바(+5/+1 집계·모드 전환·초기화·P 단축키)',
+  );
+
   await page.click('#board-exit-btn');
   await page.click('#timer-close-btn');
   check(boardTimerVisible, '16:9 전자칠판 바 원스톱 컨트롤(타이머·룰렛) 정상 동작');
+
+  // ===== v11 신규 기능 종합 검증 (10초 호흡 · 3초 말하기 · 가정 가이드 · 정원 코칭 · 주간 미션 · / 검색 단축키) =====
+  // 1) 🌬️ Step 1 화나 체크인 → 10초 호흡 버튼 강조 → 시작
+  await page.click('.wiz-step-btn[data-wiz-target="1"]');
+  await page.click('.checkin-chip[data-feeling="화나"]');
+  const breathingSuggested = await page.evaluate(() => document.getElementById('open-breathing-btn')?.classList.contains('is-suggested'));
+  await page.click('#open-breathing-btn');
+  await page.waitForSelector('#breathing-box:not(.hidden)');
+  await page.click('#breathing-start-btn');
+  await page.waitForTimeout(80);
+  const breathingRunning = await page.evaluate(() => ({
+    label: document.getElementById('breathing-phase-label')?.textContent || '',
+    running: document.getElementById('breathing-orb')?.classList.contains('is-inhale') || document.getElementById('breathing-box')?.classList.contains('is-running'),
+  }));
+  check(breathingSuggested && breathingRunning.label.includes('들이쉬'), `v11 Step 1 10초 숨 고르기 추천 강조 및 호흡 시작 (${breathingRunning.label})`);
+
+  // 2) 🔊 Step 3 내 말 들어보기 & 🎤 3초 소리 내어 말하기 연습
+  await page.click('.wiz-step-btn[data-wiz-target="3"]');
+  const coachBtnsEnabled = await page.evaluate(() => ({
+    ttsDisabled: document.getElementById('speech-coach-tts-btn')?.disabled,
+    speakDisabled: document.getElementById('speech-coach-speak-btn')?.disabled,
+  }));
+  await page.click('#speech-coach-speak-btn');
+  await page.waitForTimeout(80);
+  const rehearsalText = await page.textContent('#speech-coach-rehearsal-status');
+  check(!coachBtnsEnabled.ttsDisabled && !coachBtnsEnabled.speakDisabled && (rehearsalText || '').includes('말해'), `v11 Step 3 내 말 듣기·3초 소리 내어 말하기 활성화 (${rehearsalText})`);
+
+  // 홈 복귀 → '/' 키보드 검색 단축키 → 교사용 가정 연계 가이드 A4 → 정원 1클릭 코칭 → 클릭형 주간 미션
+  await page.click('#back-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+  await page.evaluate(() => document.activeElement?.blur());
+  await page.keyboard.press('/');
+  const searchFocusedBySlash = await page.evaluate(() => document.activeElement?.id === 'search-input');
+  await page.evaluate(() => document.activeElement?.blur());
+  check(searchFocusedBySlash, 'v11 홈 화면 / 단축키로 검색창 즉시 포커스');
+
+  // 3) 👨‍👩‍👧 교사용 가정 연계 A4 대화 가이드 모달 & 1페이지 인쇄
+  await page.click('#open-family-guide-btn');
+  await page.waitForSelector('#family-guide-modal:not(.hidden)');
+  await page.fill('#family-school-input', '행복초 5학년 2반');
+  const familyPrintCheck = await page.evaluate(() => {
+    const origPrint = window.print;
+    let called = false;
+    window.print = () => { called = true; };
+    try {
+      document.getElementById('print-family-guide-btn')?.click();
+      return {
+        called,
+        hasPage: Boolean(document.querySelector('#print-portfolio .family-print-page')),
+        hasQr: Boolean(document.querySelector('#print-portfolio .family-print-page svg.scenario-qr-svg')),
+        hasSchool: (document.querySelector('#print-portfolio .family-print-page')?.textContent || '').includes('행복초 5학년 2반'),
+      };
+    } finally {
+      window.print = origPrint;
+      document.body.classList.remove('printing-portfolio');
+    }
+  });
+  check(familyPrintCheck.called && familyPrintCheck.hasPage && familyPrintCheck.hasQr && familyPrintCheck.hasSchool, 'v11 교사용 가정 연계 A4 대화 가이드 모달 및 QR 포함 인쇄');
+
+  // 4) 🌱 마음 정원 1클릭 코칭 CTA & 🗓️ 클릭형 주간 미션 칩
+  const gardenCtaCat = await page.evaluate(() => {
+    const btn = document.getElementById('garden-next-cat-btn');
+    return btn && !btn.classList.contains('hidden') ? btn.dataset.cat : '';
+  });
+  check(Boolean(gardenCtaCat), `v11 마음 정원 다음 미개화 영역 코칭 CTA 표시 (${gardenCtaCat})`);
+  if (gardenCtaCat) {
+    await page.click('#garden-next-cat-btn');
+    await page.waitForSelector('#practice:not(.hidden)');
+    const openedCat = await page.textContent('#scenario-meta .cat-badge');
+    check(openedCat === gardenCtaCat, `v11 마음 정원 코칭 CTA 클릭 → [${gardenCtaCat}] 영역 바로 진입`);
+    await page.click('#back-btn');
+    await page.waitForSelector('#intro:not(.hidden)');
+  }
+
+  await page.locator('#weekly-mission-list .weekly-mission-chip').first().click();
+  await page.waitForTimeout(100);
+  const missionActionOk = await page.evaluate(() => {
+    const inPractice = !document.getElementById('practice')?.classList.contains('hidden');
+    const inChallenge = !document.getElementById('challenge-modal')?.classList.contains('hidden');
+    return inPractice || inChallenge;
+  });
+  check(missionActionOk, 'v11 이번 주 마음 미션 칩 1클릭 즉시 실행');
 
   check(pageErrors.length === 0, `메인 시나리오 JS 오류 없음 (${pageErrors.join(' | ')})`);
   await ctx.close();
@@ -956,7 +1056,7 @@ async function runSuite() {
   check(skipFocused, '키보드 첫 Tab 본문 바로가기(skip-link) 포커스');
   await netCtx.close();
 
-  // 3. 반응형 (320/390/768/1440px) + 태블릿 화면 회전(세로↔가로) 입력/단계 유지 검증
+  // 3. 반응형 (320/390/768/1440px) + 모바일 ⋯ 도구 팝오버 + 태블릿 화면 회전(세로↔가로) 입력/단계 유지 검증
   for (const width of [320, 390, 768, 1440]) {
     const rCtx = await browser.newContext({ viewport: { width, height: 800 } });
     const rPage = await rCtx.newPage();
@@ -980,6 +1080,16 @@ async function runSuite() {
     await rPage.waitForSelector('#practice:not(.hidden)');
     const pracOv = await rPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(pracOv <= 1, `${width}px 연습 화면 가로 넘침 없음 (${pracOv}px)`);
+    if (width <= 680) {
+      await rPage.click('#practice-more-btn');
+      const moreOpenOk = await rPage.evaluate(() => {
+        const menu = document.getElementById('practice-more-menu');
+        const r = menu?.getBoundingClientRect();
+        return Boolean(menu?.classList.contains('is-open') && r && r.left >= 0 && r.right <= window.innerWidth + 1);
+      });
+      check(moreOpenOk, `${width}px 모바일 연습 툴바 ⋯ 도구 팝오버 정상 표시`);
+      await rPage.click('#practice-more-btn');
+    }
     check(errs.length === 0, `${width}px 콘솔 오류 없음`);
     await rCtx.close();
   }
@@ -1022,4 +1132,4 @@ if (failures.length > 0) {
   console.error('E2E 회귀 테스트 실패:\n- ' + failures.join('\n- '));
   process.exit(1);
 }
-console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/편집/공유저장/QR · 1인 역할극 · 마음 변화 · 마음 카드 PNG · 이어서하기/상태필터/하이라이트 · 묶음 인쇄 · 테마/TTS · WAI-ARIA · v9 10종 기능 · v10 11종 기능[말 온도계·내 말 분기·영역별 챌린지/오답복습·성장리포트/수료증·학급약속판·칠판원스톱·무음토글·5초템플릿] · 320~1440px · 태블릿 회전)');
+console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/편집/공유저장/QR · 1인 역할극 · 마음 변화 · 마음 카드 PNG · 이어서하기/상태필터/하이라이트 · 묶음 인쇄 · 테마/TTS · WAI-ARIA · v9 10종 · v10 11종 · v11 12종[10초 호흡·3초 말하기·칠판 투표 바·가정 A4 가이드·정원 코칭·클릭형 미션·/ 단축키·모바일 ⋯ 도구] · 320~1440px · 태블릿 회전)');

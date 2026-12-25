@@ -105,7 +105,10 @@ export function renderMindGarden(scenarios, openedIds, completedIds) {
       ? `🌸 7개 영역 중 ${bloomCount}개 영역에 꽃이 피었어요! (완료 ${completedSet.size}개)`
       : `🌱 상황을 완료할 때마다 내 마음 정원에 색색의 꽃이 피어나요!`;
 
-  return { svg, caption, bloomCount, allBloomed };
+  const nextUnbloomed = catStates.find(c => c.stage < 2);
+  const nextUnbloomedCat = nextUnbloomed ? nextUnbloomed.cat : null;
+
+  return { svg, caption, bloomCount, allBloomed, nextUnbloomedCat };
 }
 
 // ===== 이번 주 마음 미션 3칸 스탬프 보드 =====

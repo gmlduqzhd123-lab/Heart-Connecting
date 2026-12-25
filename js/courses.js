@@ -80,6 +80,22 @@ export const SCHOOL_COURSES = [
       '정리 (8분): ‘오늘의 마음 카드’ 이미지 저장 또는 손편지 한 줄 작성하기',
     ],
   },
+  {
+    id: 'emotion_cooldown',
+    icon: '🌿',
+    season: '수시 · 감정 조절 · 상담',
+    title: '화가 날 때 멈추고 차분히 말하기 집중 코스',
+    summary: '싫어하는 별명, 억울한 오해, 급식실 밀침, 물건 숨기기 등 화가 치밀 때 10초 숨 고르기와 나-전달법을 익혀요.',
+    duration: '40분 1차시 (생활지도·위클래스 수시 활용)',
+    lessonGoal: '화가 나는 순간 10초 호흡으로 감정을 가라앉히고 상처 없이 내 경계를 표현하기',
+    scenarioIds: ['conflict_0006', 'conflict_0013', 'conflict_0418', 'conflict_0519'],
+    flow: [
+      '도입 (5분): “화가 확 올라왔던 순간” 떠올리며 함께 10초 숨 고르기 체험',
+      '전개 1 (15분): 4가지 화남·억울함 상황을 전자칠판 손들기 투표와 말 비교로 탐색',
+      '전개 2 (12분): Step 3 실시간 따뜻한 말 온도계로 내 문장을 100°C까지 다듬기',
+      '정리 (8분): 화가 날 때 내가 쓸 ‘멈춤 신호 한 마디’를 성찰 칸에 기록하기',
+    ],
+  },
 ];
 
 export function resolveCourseScenarios(courseId, scenarios) {

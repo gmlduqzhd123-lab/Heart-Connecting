@@ -31,3 +31,5 @@ jobs:
         run: SMOKE_URL=http://localhost:8080/${{ github.event.repository.name }}/ node site/${{ github.event.repository.name }}/tests/smoke.mjs
       - name: 핵심 기능 및 회귀 E2E 점검
         run: SMOKE_URL=http://localhost:8080/${{ github.event.repository.name }}/ node site/${{ github.event.repository.name }}/tests/e2e-regression.mjs
+      - name: 접근성·대비·반응형·SW 자산 상시 점검
+        run: SMOKE_URL=http://localhost:8080/${{ github.event.repository.name }}/ node site/${{ github.event.repository.name }}/tests/a11y-audit.mjs

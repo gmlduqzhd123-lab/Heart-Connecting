@@ -18,6 +18,9 @@ import {
   buildClassPledgePosterHtml,
   downloadClassPledgePng,
 } from './class-pledge.js';
+import { startBreathingCycle } from './breathing.js';
+import { createBoardPollState, voteBoardPoll, resetBoardPoll, getBoardPollSummary } from './board-poll.js';
+import { buildFamilyGuideHtml } from './family-guide.js';
 
 export function createFeaturesController(ctx) {
   let activeGlossaryTerm = '';
@@ -31,6 +34,10 @@ export function createFeaturesController(ctx) {
   let pairRoleplayState = null;
   let lastSpeechCoach = null;
   let lastGrowthReport = null;
+  let breathingController = null;
+  let speakRehearsalTimer = null;
+  let boardPollState = createBoardPollState('compare');
+  let boardPollOpen = false;
 
   // ===== 1. 1탭 어려운 말 사전 (Step 2) =====
   function closeGlossaryTip() {
@@ -76,6 +83,8 @@ export function createFeaturesController(ctx) {
     const fillEl = document.getElementById('speech-coach-fill');
     const fbEl = document.getElementById('speech-coach-feedback');
     const fixBtn = document.getElementById('speech-coach-fix-btn');
+    const ttsBtn = document.getElementById('speech-coach-tts-btn');
+    const speakBtn = document.getElementById('speech-coach-speak-btn');
     if (!box) return;
 
     const sc = ctx.getCurrentScenario();
@@ -87,9 +96,59 @@ export function createFeaturesController(ctx) {
     if (labelEl) labelEl.textContent = res.label;
     if (fillEl) fillEl.style.width = `${Math.max(8, Math.min(100, Math.round(res.temp)))}%`;
     if (fbEl) fbEl.textContent = res.feedback;
-    if (fixBtn) {
-      fixBtn.classList.toggle('hidden', !res.suggestedFix);
+    if (fixBtn) fixBtn.classList.toggle('hidden', !res.suggestedFix);
+    if (ttsBtn) {
+      ttsBtn.disabled = !combined;
+      ttsBtn.classList.toggle('hidden', !ctx.isTtsSupported());
     }
+    if (speakBtn) speakBtn.disabled = !combined;
+  }
+
+  function cancelSpeakRehearsal() {
+    if (speakRehearsalTimer) {
+      clearInterval(speakRehearsalTimer);
+      speakRehearsalTimer = null;
+    }
+    const statusEl = document.getElementById('speech-coach-rehearsal-status');
+    if (statusEl) {
+      statusEl.textContent = '';
+      statusEl.classList.add('hidden');
+    }
+  }
+
+  function speakUserDraft() {
+    const combined = getCombinedUserSpeech();
+    if (!combined) {
+      ctx.showToast('먼저 내 마음을 한 문장만 만들어 보세요!');
+      return;
+    }
+    ctx.speakText(combined, 'user_speech', { pitch: 1.04 });
+  }
+
+  function runSpeakRehearsal() {
+    const combined = getCombinedUserSpeech();
+    if (!combined) {
+      ctx.showToast('먼저 내 마음을 한 문장만 만들어 보세요!');
+      return;
+    }
+    cancelSpeakRehearsal();
+    const statusEl = document.getElementById('speech-coach-rehearsal-status');
+    if (!statusEl) return;
+    let left = 3;
+    statusEl.className = 'speech-coach-rehearsal-status';
+    statusEl.textContent = `🎤 지금 큰 소리로 한 번 말해 보세요! (${left}초) — “${formatPreview(combined, 46)}”`;
+    speakRehearsalTimer = setInterval(() => {
+      left -= 1;
+      if (left > 0) {
+        statusEl.textContent = `🎤 또박또박 내 마음을 말해 보고 있어요… (${left}초)`;
+      } else {
+        clearInterval(speakRehearsalTimer);
+        speakRehearsalTimer = null;
+        statusEl.className = 'speech-coach-rehearsal-status is-done';
+        statusEl.textContent = '🎉 멋져요! 입 밖으로 한 번 말해 보니 훨씬 자연스럽고 자신감이 생기죠?';
+        ctx.celebrateSparkles();
+      }
+    }, 1000);
   }
 
   function applySuggestedWarmSpeech() {
@@ -829,6 +888,178 @@ export function createFeaturesController(ctx) {
     ctx.showToast(res.ok ? '🖼️ 우리 반 약속판 PNG 이미지를 저장했어요!' : '⚠️ 이미지 저장에 실패했어요.');
   }
 
+  // ===== 12. 🌬️ 마음 진정 10초 호흡 가이드 (Step 1 감정 조절 브리지) =====
+  function cancelBreathing() {
+    if (breathingController) {
+      breathingController.cancel();
+      breathingController = null;
+    }
+    const orb = document.getElementById('breathing-orb');
+    if (orb) orb.style.transform = 'scale(1)';
+    const startBtn = document.getElementById('breathing-start-btn');
+    if (startBtn) startBtn.disabled = false;
+  }
+
+  function highlightBreathingOffer(shouldHighlight) {
+    const btn = document.getElementById('open-breathing-btn');
+    if (!btn) return;
+    btn.classList.toggle('is-suggested', Boolean(shouldHighlight));
+    btn.textContent = shouldHighlight
+      ? '🌬️ 화·억울함 잠깐 식히기 (10초 호흡 추천!)'
+      : '🌬️ 10초 숨 고르기';
+  }
+
+  function toggleBreathingBox(forceOpen = null) {
+    const box = document.getElementById('breathing-box');
+    const btn = document.getElementById('open-breathing-btn');
+    if (!box) return;
+    const open = forceOpen === null ? box.classList.contains('hidden') : Boolean(forceOpen);
+    box.classList.toggle('hidden', !open);
+    btn?.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (!open) {
+      cancelBreathing();
+    } else {
+      const labelEl = document.getElementById('breathing-phase-label');
+      const countEl = document.getElementById('breathing-count');
+      if (labelEl) labelEl.textContent = '시작 버튼을 누르고 원의 움직임에 맞춰 10초만 숨을 골라 볼까요?';
+      if (countEl) countEl.textContent = '10초';
+    }
+  }
+
+  function startBreathing() {
+    cancelBreathing();
+    const box = document.getElementById('breathing-box');
+    if (box) box.classList.remove('hidden');
+    const orb = document.getElementById('breathing-orb');
+    const labelEl = document.getElementById('breathing-phase-label');
+    const countEl = document.getElementById('breathing-count');
+    const startBtn = document.getElementById('breathing-start-btn');
+    if (startBtn) startBtn.disabled = true;
+
+    breathingController = startBreathingCycle({
+      onTick: (snap) => {
+        if (labelEl) labelEl.textContent = snap.label;
+        if (countEl) countEl.textContent = snap.done ? '완료!' : `${snap.remainingInPhase}초`;
+        if (orb) {
+          orb.dataset.phase = snap.phaseId;
+          orb.style.transform = `scale(${snap.scale})`;
+        }
+      },
+      onDone: () => {
+        breathingController = null;
+        if (startBtn) {
+          startBtn.disabled = false;
+          startBtn.textContent = '🔄 한 번 더 호흡하기';
+        }
+        ctx.celebrateSparkles();
+        ctx.showToast('🌿 10초 호흡 완료! 이제 차분해진 마음으로 이야기해 봐요.');
+      },
+    });
+  }
+
+  // ===== 13. 📊 16:9 전자칠판 '우리 반 생각 모으기(손들기 투표 바)' =====
+  function renderBoardPoll() {
+    const panel = document.getElementById('board-poll-panel');
+    const titleEl = document.getElementById('board-poll-title');
+    const totalEl = document.getElementById('board-poll-total');
+    const listEl = document.getElementById('board-poll-rows');
+    const toggleBtn = document.getElementById('board-poll-toggle-btn');
+    if (toggleBtn) {
+      toggleBtn.classList.toggle('active', boardPollOpen);
+      toggleBtn.setAttribute('aria-pressed', boardPollOpen ? 'true' : 'false');
+    }
+    if (!panel) return;
+    panel.classList.toggle('hidden', !boardPollOpen);
+    if (!boardPollOpen) return;
+
+    const { mode, total, rows } = getBoardPollSummary(boardPollState);
+    if (titleEl) titleEl.textContent = mode.title;
+    if (totalEl) totalEl.textContent = `총 ${total}명 참여`;
+    document.querySelectorAll('[data-poll-mode]').forEach(btn => {
+      const active = btn.dataset.pollMode === mode.id;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (listEl) {
+      listEl.innerHTML = rows.map(row => `
+        <div class="board-poll-row is-${escapeHtml(row.tone)}">
+          <div class="board-poll-row-head">
+            <span class="board-poll-label">${escapeHtml(row.label)}</span>
+            <span class="board-poll-stat">${row.count}명 (${row.pct}%)</span>
+          </div>
+          <div class="board-poll-bar-wrap">
+            <div class="board-poll-track"><div class="board-poll-fill" style="width:${row.pct}%"></div></div>
+            <div class="board-poll-btns">
+              <button type="button" class="mini-btn" data-poll-vote="${escapeHtml(row.id)}" data-poll-delta="1">+1</button>
+              <button type="button" class="mini-btn" data-poll-vote="${escapeHtml(row.id)}" data-poll-delta="5">+5</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function toggleBoardPollPanel(forceState = null) {
+    boardPollOpen = forceState === null ? !boardPollOpen : Boolean(forceState);
+    renderBoardPoll();
+  }
+
+  function closeBoardPollPanel() {
+    boardPollOpen = false;
+    renderBoardPoll();
+  }
+
+  // ===== 14. 👨‍👩‍👧 교사용 '가정 연계 나-전달법 대화 가이드' A4 1장 인쇄 =====
+  function buildCurrentFamilyGuideHtml() {
+    const schoolLabel = (document.getElementById('family-school-input')?.value || '').trim() || '우리 반 가정통신문';
+    const teacherNote = (document.getElementById('family-note-input')?.value || '').trim();
+    return buildFamilyGuideHtml({ appUrl: getAppPosterUrl(), schoolLabel, teacherNote });
+  }
+
+  function renderFamilyGuidePreview() {
+    const box = document.getElementById('family-guide-preview-box');
+    if (box) box.innerHTML = buildCurrentFamilyGuideHtml();
+  }
+
+  function openFamilyGuideModal() {
+    renderFamilyGuidePreview();
+    ctx.openModal('family-guide-modal');
+  }
+
+  function printFamilyGuide() {
+    const html = buildCurrentFamilyGuideHtml();
+    ctx.closeModal('family-guide-modal');
+    ctx.triggerPortfolioPrintHtml(html);
+  }
+
+  // ===== 15. 🗓️ 이번 주 마음 미션 1탭 바로 실행 =====
+  function handleWeeklyMissionClick(missionId) {
+    if (!missionId) return;
+    if (missionId === 'challenge_play') {
+      openChallengeModal();
+      return;
+    }
+    const targetId = ctx.pickMissionScenarioId();
+    if (!targetId) return;
+    ctx.openScenario(targetId);
+    if (['branch_solve', 'pair_or_turn', 'role_swap', 'reflection_or_card'].includes(missionId)) {
+      ctx.setWizardStep(4);
+      const focusMap = {
+        branch_solve: ['branch-sim-card', '🔀 2턴 분기 대화에서 첫 마디를 골라 보세요!'],
+        pair_or_turn: ['sec-dialogue', '🎭 번갈아 말하기나 👥 짝꿍 2인 역할극을 눌러 보세요!'],
+        role_swap: ['inline-swap-btn', '🔄 친구 입장으로 바꿔 보기 버튼을 눌러 보세요!'],
+        reflection_or_card: ['sec-reflection', '✍️ 한 줄 성찰을 저장하거나 마음 카드를 만들어 보세요!'],
+      };
+      const [elId, msg] = focusMap[missionId];
+      setTimeout(() => {
+        document.getElementById(elId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 80);
+      ctx.showToast(msg);
+    } else {
+      ctx.showToast('✅ 이 상황을 4단계 끝까지 연습해 보세요!');
+    }
+  }
+
   // ===== 통합 이벤트 바인딩 =====
   function bindEvents() {
     document.getElementById('welcome-challenge-btn')?.addEventListener('click', openChallengeModal);
@@ -836,13 +1067,26 @@ export function createFeaturesController(ctx) {
     document.getElementById('dash-roulette-btn')?.addEventListener('click', openRouletteModal);
     document.getElementById('open-growth-report-btn')?.addEventListener('click', openGrowthReportModal);
 
+    // 이번 주 마음 미션 1탭 바로 실행
+    document.getElementById('weekly-mission-list')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-mission-id]');
+      if (btn) handleWeeklyMissionClick(btn.dataset.missionId);
+    });
+
+    // Step 1: 10초 숨 고르기
+    document.getElementById('open-breathing-btn')?.addEventListener('click', () => toggleBreathingBox());
+    document.getElementById('breathing-start-btn')?.addEventListener('click', startBreathing);
+    document.getElementById('breathing-close-btn')?.addEventListener('click', () => toggleBreathingBox(false));
+
     // Step 2: 1탭 사전
     document.querySelectorAll('.glossary-term-btn').forEach(btn => {
       btn.addEventListener('click', () => toggleGlossaryTerm(btn.dataset.term));
     });
 
-    // Step 3: 말 온도계 1탭 다듬기
+    // Step 3: 말 온도계 1탭 다듬기 · 내 말 들어보기 · 3초 말하기 연습
     document.getElementById('speech-coach-fix-btn')?.addEventListener('click', applySuggestedWarmSpeech);
+    document.getElementById('speech-coach-tts-btn')?.addEventListener('click', speakUserDraft);
+    document.getElementById('speech-coach-speak-btn')?.addEventListener('click', runSpeakRehearsal);
 
     // Step 4: 짝꿍 2인 모드 & 2턴 분기 대화
     document.getElementById('pair-roleplay-btn')?.addEventListener('click', openPairRoleplayModal);
@@ -853,6 +1097,26 @@ export function createFeaturesController(ctx) {
     document.getElementById('branch-sim-reset-btn')?.addEventListener('click', () => {
       const sc = ctx.getCurrentScenario();
       if (sc) initBranchSimulation(sc);
+    });
+
+    // 전자칠판 손들기 투표 바
+    document.getElementById('board-poll-toggle-btn')?.addEventListener('click', () => toggleBoardPollPanel());
+    document.getElementById('board-poll-close-btn')?.addEventListener('click', closeBoardPollPanel);
+    document.getElementById('board-poll-reset-btn')?.addEventListener('click', () => {
+      boardPollState = resetBoardPoll(boardPollState);
+      renderBoardPoll();
+    });
+    document.querySelectorAll('[data-poll-mode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        boardPollState = createBoardPollState(btn.dataset.pollMode);
+        renderBoardPoll();
+      });
+    });
+    document.getElementById('board-poll-rows')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-poll-vote]');
+      if (!btn) return;
+      boardPollState = voteBoardPoll(boardPollState, btn.dataset.pollVote, parseInt(btn.dataset.pollDelta || '1', 10));
+      renderBoardPoll();
     });
 
     // 챌린지 모달 (영역별 선택 + 오답 복습)
@@ -926,6 +1190,14 @@ export function createFeaturesController(ctx) {
     document.getElementById('print-poster-btn')?.addEventListener('click', printClassroomPoster);
     document.getElementById('close-poster-modal-btn')?.addEventListener('click', () => ctx.closeModal('poster-modal'));
 
+    // 가정 연계 A4 대화 가이드 모달
+    document.getElementById('open-family-guide-btn')?.addEventListener('click', openFamilyGuideModal);
+    ['family-school-input', 'family-note-input'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', renderFamilyGuidePreview);
+    });
+    document.getElementById('print-family-guide-btn')?.addEventListener('click', printFamilyGuide);
+    document.getElementById('close-family-guide-btn')?.addEventListener('click', () => ctx.closeModal('family-guide-modal'));
+
     // 짝꿍 2인 역할극 모달
     document.getElementById('pair-flip-btn')?.addEventListener('click', togglePairFlip);
     document.getElementById('pair-swap-btn')?.addEventListener('click', swapPairRoles);
@@ -973,6 +1245,11 @@ export function createFeaturesController(ctx) {
 
   function resetAllTransient() {
     cancelRoulette();
+    cancelBreathing();
+    cancelSpeakRehearsal();
+    closeBoardPollPanel();
+    toggleBreathingBox(false);
+    highlightBreathingOffer(false);
     rouletteSelectedScenario = null;
     challengeSession = null;
     challengeCategory = 'all';
@@ -989,10 +1266,16 @@ export function createFeaturesController(ctx) {
     bindEvents,
     closeGlossaryTip,
     updateSpeechCoachUI,
+    cancelSpeakRehearsal,
     initBranchSimulation,
     syncBranchWithUserDraft,
     renderCourseGrid,
     cancelRoulette,
+    cancelBreathing,
+    toggleBreathingBox,
+    highlightBreathingOffer,
+    toggleBoardPollPanel,
+    closeBoardPollPanel,
     handleImportCustomPack,
     buildCustomPackPayload: (name) => buildCustomPackPayload(ctx.getCustomScenarios(), name),
     resetAllTransient,

@@ -37,15 +37,29 @@ import {
   buildClassPledgePosterHtml,
 } from '../js/class-pledge.js';
 import { buildBackupPayload, validateAndApplyBackup } from '../js/backup.js';
+import {
+  BREATHING_PHASES,
+  getTotalBreathingSeconds,
+  getBreathingSnapshot,
+  startBreathingCycle,
+} from '../js/breathing.js';
+import {
+  BOARD_POLL_MODES,
+  createBoardPollState,
+  voteBoardPoll,
+  resetBoardPoll,
+  getBoardPollSummary,
+} from '../js/board-poll.js';
+import { buildFamilyGuideHtml } from '../js/family-guide.js';
 
 let passed = 0;
-function test(name, fn) {
-  fn();
+async function test(name, fn) {
+  await fn();
   passed += 1;
 }
 
 // 1. speech-coach.js
-test('speech-coach: 빈 문장은 36.5°C idle 상태', () => {
+await test('speech-coach: 빈 문장은 36.5°C idle 상태', () => {
   const res = analyzeSpeechWarmth('');
   assert.equal(res.empty, true);
   assert.equal(res.temp, 36.5);
@@ -53,7 +67,7 @@ test('speech-coach: 빈 문장은 36.5°C idle 상태', () => {
   assert.equal(res.suggestedFix, '');
 });
 
-test('speech-coach: 너-전달법(비난) 감지 → 22°C cold 및 1탭 다듬기 제안이 100°C perfect로 변환', () => {
+await test('speech-coach: 너-전달법(비난) 감지 → 22°C cold 및 1탭 다듬기 제안이 100°C perfect로 변환', () => {
   const harsh = analyzeSpeechWarmth('너 때문이야! 네가 맨날 내 말 끊잖아!', '서운함');
   assert.equal(harsh.level, 'cold');
   assert.equal(harsh.temp, 22.0);
@@ -66,7 +80,7 @@ test('speech-coach: 너-전달법(비난) 감지 → 22°C cold 및 1탭 다듬�
   assert.equal(fixed.harshHits.length, 0);
 });
 
-test('speech-coach: 감정만(74°C) / 요청만(72°C) / 기본(50°C) / 감정+요청(100°C)', () => {
+await test('speech-coach: 감정만(74°C) / 요청만(72°C) / 기본(50°C) / 감정+요청(100°C)', () => {
   assert.equal(analyzeSpeechWarmth('나는 정말 서운했어.').temp, 74.0);
   assert.equal(analyzeSpeechWarmth('다음에는 미리 물어봐 줬으면 좋겠어.').temp, 72.0);
   assert.equal(analyzeSpeechWarmth('방금 일이 있었어.').temp, 50.0);
@@ -76,7 +90,7 @@ test('speech-coach: 감정만(74°C) / 요청만(72°C) / 기본(50°C) / 감정
 });
 
 // 2. branch-sim.js
-test('branch-sim: 내 말 초안 없을 때 기본 3개 옵션, 있을 때 1번 옵션으로 동적 반응 삽입', () => {
+await test('branch-sim: 내 말 초안 없을 때 기본 3개 옵션, 있을 때 1번 옵션으로 동적 반응 삽입', () => {
   const sc = scenarios[0];
   const base = buildBranchSimulation(sc);
   assert.equal(base.hasUserDraft, false);
@@ -98,7 +112,7 @@ test('branch-sim: 내 말 초안 없을 때 기본 3개 옵션, 있을 때 1번 
 });
 
 // 3. challenge.js
-test('challenge: 전체 및 특정 영역 필터(온라인·디지털) 5문제 생성 및 기록 저장', () => {
+await test('challenge: 전체 및 특정 영역 필터(온라인·디지털) 5문제 생성 및 기록 저장', () => {
   localStorage.clear();
   const allSess = createChallengeSession(scenarios, 5, 'all');
   assert.equal(allSess.questions.length, 5);
@@ -122,11 +136,12 @@ test('challenge: 전체 및 특정 영역 필터(온라인·디지털) 5문제 �
 });
 
 // 4. garden.js
-test('garden: 7개 영역 마음 정원 SVG 생성 및 주간 미션 멱등 완료 처리', () => {
+await test('garden: 7개 영역 마음 정원 SVG · 다음 미개화 영역 코칭 · 주간 미션 멱등 완료 처리', () => {
   localStorage.clear();
   const emptyGarden = renderMindGarden(scenarios, [], []);
   assert.equal(emptyGarden.bloomCount, 0);
   assert.equal(emptyGarden.allBloomed, false);
+  assert.ok(emptyGarden.nextUnbloomedCat);
   assert.ok(emptyGarden.svg.includes('<svg'));
 
   const onePerCat = [];
@@ -140,6 +155,7 @@ test('garden: 7개 영역 마음 정원 SVG 생성 및 주간 미션 멱등 완�
   const fullGarden = renderMindGarden(scenarios, onePerCat, onePerCat);
   assert.equal(fullGarden.bloomCount, 7);
   assert.equal(fullGarden.allBloomed, true);
+  assert.equal(fullGarden.nextUnbloomedCat, null);
   assert.ok(fullGarden.caption.includes('무지개'));
 
   const m0 = loadWeeklyMissionState();
@@ -155,8 +171,8 @@ test('garden: 7개 영역 마음 정원 SVG 생성 및 주간 미션 멱등 완�
 });
 
 // 5. courses.js
-test('courses: 학사 일정별 5개 꾸러미 모두 4개 유효 시나리오 연결 및 지도안 생성', () => {
-  assert.equal(SCHOOL_COURSES.length, 5);
+await test('courses: 학사 일정별 6개 꾸러미(3x2) 모두 4개 유효 시나리오 연결 및 지도안 생성', () => {
+  assert.equal(SCHOOL_COURSES.length, 6);
   for (const c of SCHOOL_COURSES) {
     const { course, items } = resolveCourseScenarios(c.id, scenarios);
     assert.equal(course.id, c.id);
@@ -168,7 +184,7 @@ test('courses: 학사 일정별 5개 꾸러미 모두 4개 유효 시나리오 �
 });
 
 // 6. custom-pack.js
-test('custom-pack: JSON 꾸러미 내보내기 · 안전 병합 · 중복 스킵 · 오류 거부', () => {
+await test('custom-pack: JSON 꾸러미 내보내기 · 안전 병합 · 중복 스킵 · 오류 거부', () => {
   const sample = [{
     id: 'custom_101',
     isCustom: true,
@@ -199,7 +215,7 @@ test('custom-pack: JSON 꾸러미 내보내기 · 안전 병합 · 중복 스킵
 });
 
 // 7. pair-roleplay.js
-test('pair-roleplay: 2인 역할극 턴 구성 및 역할 맞바꾸기', () => {
+await test('pair-roleplay: 2인 역할극 턴 구성 및 역할 맞바꾸기', () => {
   const sc = scenarios[0];
   const normal = buildPairRoleplayState(sc, false);
   const swapped = buildPairRoleplayState(sc, true);
@@ -209,7 +225,7 @@ test('pair-roleplay: 2인 역할극 턴 구성 및 역할 맞바꾸기', () => {
 });
 
 // 8. qr.js
-test('qr: 짧은 URL 및 긴 #custom 공유 URL 오프라인 SVG 생성', () => {
+await test('qr: 짧은 URL 및 긴 #custom 공유 URL 오프라인 SVG 생성', () => {
   const svgShort = renderQrSvg('https://gmlduqzhd123-lab.github.io/Heart-Connecting/#scenario=conflict_0001');
   assert.ok(svgShort.startsWith('<svg') && svgShort.includes('<path'));
   const svgLong = renderQrSvg('https://gmlduqzhd123-lab.github.io/Heart-Connecting/#custom=' + 'A'.repeat(280));
@@ -217,7 +233,7 @@ test('qr: 짧은 URL 및 긴 #custom 공유 URL 오프라인 SVG 생성', () => 
 });
 
 // 9. growth-report.js
-test('growth-report: 7개 영역 집계 및 A4 수료증 HTML 생성(XSS 이스케이프 포함)', () => {
+await test('growth-report: 7개 영역 집계 및 A4 수료증 HTML 생성(XSS 이스케이프 포함)', () => {
   const report = buildGrowthReportData({
     scenarios,
     opened: [scenarios[0].id, scenarios[20].id],
@@ -240,7 +256,7 @@ test('growth-report: 7개 영역 집계 및 A4 수료증 HTML 생성(XSS 이스�
 });
 
 // 10. class-pledge.js & backup.js
-test('class-pledge & backup: 약속판 저장/정규화/XSS 방어 및 JSON 백업/복원 연동', () => {
+await test('class-pledge & backup: 약속판 저장/정규화/XSS 방어 및 JSON 백업/복원 연동', () => {
   localStorage.clear();
   const def = sanitizeClassPledge(null);
   assert.equal(def.className, '우리 반');
@@ -264,6 +280,63 @@ test('class-pledge & backup: 약속판 저장/정규화/XSS 방어 및 JSON 백�
   const restore = validateAndApplyBackup(JSON.stringify(backup), new Set(scenarios.map(s => s.id)));
   assert.equal(restore.ok, true);
   assert.equal(loadClassPledge().className, '5학년 3반');
+});
+
+// 11. breathing.js
+await test('breathing: 4-2-4 10초 호흡 스냅샷 전환 및 비동기 타이머 완주', async () => {
+  assert.equal(BREATHING_PHASES.length, 3);
+  assert.equal(getTotalBreathingSeconds(), 10);
+  assert.equal(getBreathingSnapshot(0).phaseId, 'inhale');
+  assert.equal(getBreathingSnapshot(4).phaseId, 'hold');
+  assert.equal(getBreathingSnapshot(6).phaseId, 'exhale');
+  assert.equal(getBreathingSnapshot(10).done, true);
+
+  const ticks = [];
+  await new Promise((resolve) => {
+    startBreathingCycle({
+      stepMs: 10,
+      onTick: (snap) => ticks.push(snap.phaseId),
+      onDone: () => resolve(),
+    });
+  });
+  assert.ok(ticks.includes('inhale') && ticks.includes('hold') && ticks.includes('exhale'));
+  assert.equal(ticks[ticks.length - 1], 'done');
+});
+
+// 12. board-poll.js
+await test('board-poll: 비교/기분 모드 투표 집계, 경계값 클램핑, 초기화', () => {
+  assert.ok(BOARD_POLL_MODES.compare && BOARD_POLL_MODES.emotion);
+  let state = createBoardPollState('compare');
+  state = voteBoardPoll(state, 'kind', 5);
+  state = voteBoardPoll(state, 'harsh', 1);
+  const sum = getBoardPollSummary(state);
+  assert.equal(sum.total, 6);
+  const kindRow = sum.rows.find(r => r.id === 'kind');
+  assert.equal(kindRow.count, 5);
+  assert.equal(kindRow.pct, 83);
+
+  state = voteBoardPoll(state, 'kind', 9999);
+  assert.equal(state.counts.kind, 999);
+
+  const reset = resetBoardPoll(state);
+  assert.equal(getBoardPollSummary(reset).total, 0);
+
+  const emo = createBoardPollState('emotion');
+  assert.equal(getBoardPollSummary(emo).rows.length, 4);
+});
+
+// 13. family-guide.js
+await test('family-guide: A4 1페이지 가정 연계 대화 가이드 HTML · QR SVG · XSS 방어', () => {
+  const html = buildFamilyGuideHtml({
+    appUrl: 'https://gmlduqzhd123-lab.github.io/Heart-Connecting/',
+    schoolLabel: '<img src=x onerror=alert(1)>5학년 1반',
+    teacherNote: '집에서도 함께 대화해 보세요 <script>bad()</script>',
+  });
+  assert.ok(html.includes('family-print-page'));
+  assert.ok(html.includes('scenario-qr-svg'));
+  assert.ok(html.includes('마음잇기 AI 가정 연계 QR 코드'));
+  assert.ok(!html.includes('<img src=x'));
+  assert.ok(!html.includes('<script>bad()</script>'));
 });
 
 console.log(`순수 단위 테스트 통과: ${passed}/${passed}개 항목 정상`);
