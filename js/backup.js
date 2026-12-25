@@ -72,6 +72,31 @@ export function buildBackupPayload({ validIds, opened, favorites, reflectionMeta
     }
   } catch {}
 
+  const rawChallengeStats = getStorage(STORAGE_KEYS.challengeStats, null);
+  const challengeStats = rawChallengeStats && typeof rawChallengeStats === 'object'
+    ? {
+      plays: Math.max(0, Math.floor(Number(rawChallengeStats.plays) || 0)),
+      bestScore: Math.max(0, Math.min(20, Math.floor(Number(rawChallengeStats.bestScore) || 0))),
+      bestCombo: Math.max(0, Math.min(20, Math.floor(Number(rawChallengeStats.bestCombo) || 0))),
+    }
+    : null;
+  const rawWeekly = getStorage(STORAGE_KEYS.weeklyMissions, null);
+  const weeklyMissions = rawWeekly && typeof rawWeekly === 'object' && typeof rawWeekly.weekKey === 'string' && Array.isArray(rawWeekly.done)
+    ? {
+      weekKey: rawWeekly.weekKey.slice(0, 16),
+      done: Array.from(new Set(rawWeekly.done.filter(id => typeof id === 'string').map(id => id.slice(0, 32)))),
+    }
+    : null;
+
+  const rawClassPledge = getStorage(STORAGE_KEYS.classPledge, null);
+  const classPledge = rawClassPledge && typeof rawClassPledge === 'object' && Array.isArray(rawClassPledge.pledges)
+    ? {
+      className: String(rawClassPledge.className || '우리 반').slice(0, 40),
+      pledges: rawClassPledge.pledges.map(l => String(l || '').trim().slice(0, 90)).filter(Boolean).slice(0, 5),
+      updatedAt: String(rawClassPledge.updatedAt || '').slice(0, 20),
+    }
+    : null;
+
   return {
     app: 'heart-connecting',
     schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -84,6 +109,9 @@ export function buildBackupPayload({ validIds, opened, favorites, reflectionMeta
       unlockedBadges,
       reflectionMeta,
       moodShift,
+      challengeStats,
+      weeklyMissions,
+      classPledge,
       reflections,
       steps,
       customScenarios,
@@ -178,6 +206,37 @@ export function validateAndApplyBackup(rawText, baseValidIds) {
     }
   }
 
+  const challengeStats = d.challengeStats && typeof d.challengeStats === 'object' && !Array.isArray(d.challengeStats)
+    ? {
+      plays: Math.max(0, Math.min(99999, Math.floor(Number(d.challengeStats.plays) || 0))),
+      bestScore: Math.max(0, Math.min(20, Math.floor(Number(d.challengeStats.bestScore) || 0))),
+      bestCombo: Math.max(0, Math.min(20, Math.floor(Number(d.challengeStats.bestCombo) || 0))),
+    }
+    : null;
+
+  const weeklyMissions = d.weeklyMissions
+    && typeof d.weeklyMissions === 'object'
+    && !Array.isArray(d.weeklyMissions)
+    && typeof d.weeklyMissions.weekKey === 'string'
+    && /^\d{4}-W\d{2}$/.test(d.weeklyMissions.weekKey)
+    && Array.isArray(d.weeklyMissions.done)
+    ? {
+      weekKey: d.weeklyMissions.weekKey,
+      done: Array.from(new Set(d.weeklyMissions.done.filter(id => typeof id === 'string').map(id => id.slice(0, 32)))),
+    }
+    : null;
+
+  const classPledge = d.classPledge
+    && typeof d.classPledge === 'object'
+    && !Array.isArray(d.classPledge)
+    && Array.isArray(d.classPledge.pledges)
+    ? {
+      className: String(d.classPledge.className || '우리 반').trim().slice(0, 40) || '우리 반',
+      pledges: d.classPledge.pledges.map(l => String(l || '').trim().slice(0, 90)).filter(Boolean).slice(0, 5),
+      updatedAt: String(d.classPledge.updatedAt || '').slice(0, 20),
+    }
+    : null;
+
   // 원자적 적용: 실패 시 기존 기록 100% 롤백
   const prevSnapshot = snapshotProgressStorage();
   try {
@@ -192,6 +251,15 @@ export function validateAndApplyBackup(rawText, baseValidIds) {
     localStorage.setItem(STORAGE_KEYS.reflectionMeta, JSON.stringify(reflectionMeta));
     if (Object.keys(moodShift).length > 0) {
       localStorage.setItem(STORAGE_KEYS.moodShift, JSON.stringify(moodShift));
+    }
+    if (challengeStats && challengeStats.plays > 0) {
+      localStorage.setItem(STORAGE_KEYS.challengeStats, JSON.stringify(challengeStats));
+    }
+    if (weeklyMissions && weeklyMissions.done.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.weeklyMissions, JSON.stringify(weeklyMissions));
+    }
+    if (classPledge && classPledge.pledges.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.classPledge, JSON.stringify(classPledge));
     }
     if (customScenarios.length > 0) {
       localStorage.setItem(STORAGE_KEYS.customScenarios, JSON.stringify(customScenarios));

@@ -11,7 +11,29 @@ export const STORAGE_KEYS = {
   customScenarios: `${STORAGE_PREFIX}custom_scenarios`,
   lastScenario: `${STORAGE_PREFIX}last_scenario`,
   moodShift: `${STORAGE_PREFIX}mood_shift`,
+  challengeStats: `${STORAGE_PREFIX}challenge_stats`,
+  weeklyMissions: `${STORAGE_PREFIX}weekly_missions`,
+  classPledge: `${STORAGE_PREFIX}class_pledge`,
   migrated: `${STORAGE_PREFIX}migrated_v2`,
+};
+
+export const GLOSSARY_TERMS = {
+  '너-전달법': {
+    title: '⚡ 너-전달법 (비난하는 말)',
+    desc: '“네가 맨날 ~하잖아!”, “너 때문이야!”처럼 상대를 탓하며 말하는 방식이에요. 듣는 친구가 속상하거나 화가 나서 다툼이 커지기 쉬워요.',
+  },
+  '나-전달법': {
+    title: '💖 나-전달법 (마음을 전하는 말)',
+    desc: '“나는 ~할 때 서운했어. 다음에는 ~해 줬으면 좋겠어.”처럼 내 감정과 바라는 점을 부드럽게 전하는 말하기 방법이에요.',
+  },
+  '공감': {
+    title: '🤝 공감하기',
+    desc: '친구의 입장에 서서 “그랬구나, 많이 속상했겠다” 하고 상대의 마음을 먼저 알아주는 거예요.',
+  },
+  '입장 바꾸기': {
+    title: '🔄 입장 바꾸기 (역할극)',
+    desc: '내 생각만 고집하지 않고 친구 역할을 직접 말해 보며 “친구도 이런 사정이 있었구나” 하고 이해하는 연습이에요.',
+  },
 };
 
 export const POST_MOOD_OPTIONS = [

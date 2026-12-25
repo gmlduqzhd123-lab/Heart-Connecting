@@ -1,0 +1,318 @@
+/* 마음잇기 AI — 5. A4 인쇄 레이아웃 (활동지 · 성찰 모음 · 묶음 활동지 · QR 포스터 · 수료증 · 약속판 · 가정 가이드) */
+/* ===== 학급 활동지 & 성찰 포트폴리오 & 묶음 활동지 인쇄 레이아웃 ===== */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    font-size: 11pt !important;
+    line-height: 1.5 !important;
+  }
+
+  .skip-link,
+  header,
+  footer,
+  .shared-banner,
+  .offline-banner,
+  .sw-update-banner,
+  .resume-banner,
+  .roleplay-turn-banner,
+  .bubble-tts-btn,
+  .sticky-practice-bar,
+  .wizard-stepper,
+  .wizard-nav-footer,
+  .checkin-card,
+  .quiz-mode-area,
+  .sentence-assembler,
+  .manual-steps-details,
+  .quick-reflection-wrap,
+  .textarea-meta,
+  .complete-card,
+  .practice-jump-nav,
+  .board-step-bar,
+  .tts-btn,
+  #toggle-kind-btn,
+  .compare-cover,
+  .steps,
+  .step-content,
+  .dialogue-summary,
+  .autosave-status,
+  #reflection,
+  .btn-group,
+  #save-message,
+  #encourage,
+  #teacher-tip-card,
+  .practice-next-nav,
+  .scroll-top-btn,
+  #floating-timer,
+  .modal,
+  .toast,
+  .sparkle-layer,
+  .role-status-badge,
+  .glossary-bar,
+  .glossary-tip-box,
+  .speech-coach-box,
+  .speech-coach-actions,
+  .speech-coach-rehearsal-status,
+  .breathing-box,
+  .breathing-trigger-btn,
+  .board-poll-panel,
+  .practice-more-wrap,
+  .garden-next-cat-btn,
+  .branch-sim-card,
+  .mind-garden-box,
+  .weekly-mission-box,
+  .teacher-courses-wrap {
+    display: none !important;
+  }
+
+  .board-section.board-hidden,
+  .wiz-panel.wizard-hidden,
+  #compare-static-area.hidden,
+  #compare-kind-text.hidden {
+    display: block !important;
+  }
+
+  main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.printing-portfolio #intro,
+  body.printing-portfolio #practice {
+    display: none !important;
+  }
+  body.printing-portfolio .print-portfolio {
+    display: block !important;
+  }
+
+  .print-header {
+    display: block !important;
+    border-bottom: 2px solid #222;
+    padding-bottom: 8pt;
+    margin-bottom: 14pt;
+  }
+
+  .print-header-title {
+    font-size: 15pt;
+    font-weight: 800;
+    margin-bottom: 6pt;
+  }
+
+  .print-header-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5pt;
+  }
+
+  h2 { color: #111 !important; font-size: 14pt !important; }
+  h2::before { content: ""; }
+
+  .card,
+  .situation,
+  .compare-box,
+  .script-bubble,
+  .portfolio-print-card {
+    box-shadow: none !important;
+    background: #ffffff !important;
+    border: 1px solid #bbb !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-steps-box { display: block !important; margin-bottom: 10pt; }
+  .print-steps-title { font-weight: 800; font-size: 11pt; margin-bottom: 6pt; }
+  .print-step-row { margin-bottom: 7pt; }
+  .print-step-label { font-weight: 700; font-size: 10pt; margin-bottom: 3pt; }
+  .print-step-answer {
+    min-height: 28pt;
+    border: 1px solid #888;
+    border-radius: 5pt;
+    padding: 6pt 8pt;
+    white-space: pre-wrap;
+    color: #111;
+  }
+  .print-step-answer.is-blank { min-height: 36pt; }
+
+  .print-reflection-text {
+    display: block !important;
+    min-height: 90pt;
+    border: 1px solid #888;
+    border-radius: 6pt;
+    padding: 10pt;
+    white-space: pre-wrap;
+    color: #111;
+  }
+  .print-reflection-text.is-blank { min-height: 100pt; }
+
+  .portfolio-print-card { border-radius: 6pt; padding: 10pt; margin-bottom: 10pt; }
+  .portfolio-print-title { font-weight: 800; font-size: 11.5pt; margin-bottom: 4pt; }
+  .portfolio-print-date { font-weight: 400; font-size: 9.5pt; color: #555; }
+  .portfolio-print-sit { margin: 0 0 6pt; font-size: 9.5pt; color: #444; }
+  .portfolio-print-body {
+    white-space: pre-wrap;
+    font-size: 10.5pt;
+    border-top: 1px dashed #bbb;
+    padding-top: 6pt;
+  }
+
+  /* 교사용 묶음 활동지 다중 페이지 인쇄 */
+  .bundle-sheet-page {
+    padding: 4pt 0;
+  }
+  .bundle-sheet-page.has-page-break {
+    page-break-after: always;
+    break-after: page;
+  }
+  .bundle-sheet-meta {
+    display: flex;
+    gap: 8pt;
+    font-size: 9.5pt;
+    color: #444;
+    margin-bottom: 4pt;
+  }
+  .bundle-sheet-title {
+    margin: 0 0 6pt !important;
+    font-size: 14pt !important;
+  }
+  .bundle-sheet-sit {
+    border: 1px solid #999;
+    border-radius: 6pt;
+    padding: 8pt 10pt;
+    margin: 0 0 10pt;
+    font-size: 10.5pt;
+  }
+  .bundle-compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8pt;
+    margin-bottom: 10pt;
+  }
+  .bundle-compare-box {
+    border: 1px solid #aaa;
+    border-radius: 5pt;
+    padding: 6pt 8pt;
+    font-size: 9.5pt;
+  }
+  .bundle-compare-box p { margin: 3pt 0 0; }
+  .bundle-questions-box {
+    margin: 8pt 0;
+    font-size: 10pt;
+  }
+  .bundle-questions-box ul { margin: 4pt 0 0; padding-left: 16pt; }
+  .bundle-reflection-box { margin-top: 8pt; }
+  .bundle-reflection-box .print-reflection-text.is-blank { min-height: 62pt; margin-top: 4pt; }
+
+  /* 🖼️ 교실·위클래스 부착용 A4 QR 포스터 1페이지 인쇄 */
+  .poster-print-page,
+  .cert-print-page,
+  .pledge-print-page,
+  .family-print-page {
+    width: 100%;
+    padding: 6pt;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .poster-print-frame,
+  .cert-print-frame,
+  .pledge-print-frame,
+  .family-print-frame {
+    border: 3pt solid #222 !important;
+    border-radius: 14pt;
+    padding: 20pt 18pt;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+  .poster-badge {
+    border: 1.5pt solid #222;
+    background: #f5f5f5 !important;
+    color: #111111 !important;
+    font-size: 12pt;
+    padding: 4pt 14pt;
+    margin-bottom: 10pt;
+  }
+  .poster-headline {
+    font-size: 22pt !important;
+    margin-bottom: 8pt;
+    color: #111111 !important;
+  }
+  .poster-subtitle {
+    font-size: 12pt;
+    color: #333333 !important;
+    margin-bottom: 16pt;
+  }
+  .poster-qr-card {
+    border: 2pt solid #222 !important;
+    background: #ffffff !important;
+    padding: 14pt 20pt;
+    margin-bottom: 16pt;
+  }
+  .poster-qr-svg-wrap {
+    width: 210pt;
+    height: 210pt;
+    padding: 4pt;
+  }
+  .poster-qr-caption {
+    font-size: 12pt;
+    color: #111111 !important;
+  }
+  .poster-qr-caption span {
+    font-size: 9.5pt;
+    color: #444444 !important;
+  }
+  .poster-steps-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 8pt;
+    margin-bottom: 14pt;
+  }
+  .poster-step-item {
+    border: 1pt solid #888 !important;
+    background: #ffffff !important;
+    padding: 8pt;
+    font-size: 9.5pt;
+  }
+  .poster-step-num { color: #111111 !important; font-size: 8.5pt; }
+  .poster-step-item strong { font-size: 10.5pt; color: #111111 !important; }
+  .poster-step-item p { color: #333333 !important; }
+  .poster-footer,
+  .cert-footer {
+    border-top: 1pt solid #666;
+    padding-top: 10pt;
+    font-size: 10pt;
+    color: #222222 !important;
+    display: flex;
+    justify-content: space-between;
+    gap: 12pt;
+    margin-top: 14pt;
+  }
+
+  /* 🏆 A4 마음잇기 성장 수료증 인쇄 */
+  .cert-eyebrow { font-size: 10.5pt; font-weight: 700; text-align: center; color: #333; margin-bottom: 4pt; }
+  .cert-title { font-size: 24pt !important; font-weight: 900; text-align: center; margin: 0 0 12pt !important; color: #111 !important; }
+  .cert-recipient { text-align: center; font-size: 12.5pt; margin: 0 0 10pt; }
+  .cert-body { text-align: center; font-size: 11pt; line-height: 1.65; margin: 0 auto 14pt; max-width: 90%; color: #222; }
+  .cert-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8pt; margin-bottom: 14pt; }
+  .cert-stat-box { border: 1pt solid #888; border-radius: 6pt; padding: 8pt; text-align: center; }
+  .cert-stat-box span { display: block; font-size: 9pt; color: #444; margin-bottom: 2pt; }
+  .cert-stat-box strong { font-size: 13pt; color: #111; }
+  .cert-section { margin-bottom: 12pt; }
+  .cert-section > strong { display: block; font-size: 11pt; margin-bottom: 6pt; }
+  .cert-cat-list { display: flex; flex-direction: column; gap: 5pt; }
+  .cert-cat-row { display: grid; grid-template-columns: 78pt 1fr 34pt; align-items: center; gap: 8pt; font-size: 9.5pt; }
+  .cert-cat-name { font-weight: 700; }
+  .cert-cat-bar-track { height: 8pt; border: 1pt solid #888; border-radius: 999px; overflow: hidden; background: #f3f4f6 !important; }
+  .cert-cat-bar-fill { height: 100%; background: #333 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .cert-cat-num { text-align: right; font-weight: 700; }
+  .cert-badge-row { display: flex; flex-wrap: wrap; gap: 5pt; }
+  .cert-badge-pill { border: 1pt solid #777; border-radius: 999px; padding: 3pt 8pt; font-size: 9.5pt; font-weight: 700; }
+
+  /* 🕊️ A4 우리 반 좋은 말 약속판 인쇄 */
+  .pledge-print-list { list-style: none; padding: 0; margin: 14pt 0; display: flex; flex-direction: column; gap: 9pt; text-align: left; }
+  .pledge-print-item { display: flex; align-items: center; gap: 10pt; border: 1.5pt solid #444; border-radius: 8pt; padding: 9pt 12pt; font-size: 12.5pt; font-weight: 700; }
+  .pledge-print-num { width: 22pt; height: 22pt; border-radius: 50%; border: 1.5pt solid #222; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; flex-shrink: 0; }
+  .pledge-sign-box { border: 1.5pt dashed #666; border-radius: 10pt; padding: 10pt 12pt; text-align: left; margin-top: 12pt; }
+  .pledge-sign-box strong { display: block; font-size: 10.5pt; margin-bottom: 6pt; }
+  .pledge-sign-grid { min-height: 110pt; }
+}
+
+

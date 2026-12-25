@@ -1,0 +1,293 @@
+// 마음잇기 AI — 접근성(WCAG AA 대비) · 반응형 툴바 클리핑 · SW 자산 200 · 레이아웃 균형 상시 CI 게이트
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const BASE_URL = process.env.SMOKE_URL || 'http://localhost:8080/Heart-Connecting/';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, '..');
+
+const failures = [];
+function check(ok, msg) {
+  if (!ok) failures.push(msg);
+}
+
+// 1. Service Worker CORE 전 자산 HTTP 200 점검
+const swText = fs.readFileSync(path.join(rootDir, 'sw.js'), 'utf8');
+const coreMatch = swText.match(/const\s+CORE\s*=\s*\[([^\]]+)\]/);
+const coreAssets = coreMatch
+  ? [...coreMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1])
+  : [];
+check(coreAssets.length >= 44, `sw.js CORE 자산 수 확인 (${coreAssets.length}개)`);
+
+const failedAssets = [];
+for (const asset of coreAssets) {
+  const targetUrl = new URL(asset, BASE_URL).href;
+  const res = await fetch(targetUrl, { method: 'HEAD' });
+  if (res.status !== 200) failedAssets.push(`${asset}(${res.status})`);
+}
+check(failedAssets.length === 0, `sw.js CORE 전 자산(${coreAssets.length}개) HTTP 200 응답 실패: ${failedAssets.join(', ')}`);
+
+// 1-B. 모듈형 CSS 5개 파일 중괄호 균형(미닫힘 블록 방지) 점검
+for (const cssFile of ['css/tokens.css', 'css/layout.css', 'css/components.css', 'css/themes.css', 'css/print.css']) {
+  const txt = fs.readFileSync(path.join(rootDir, cssFile), 'utf8');
+  let depth = 0;
+  let minDepth = 0;
+  for (const ch of txt) {
+    if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth < minDepth) minDepth = depth;
+    }
+  }
+  check(depth === 0 && minDepth === 0, `CSS 중괄호 균형 오류 (${cssFile}: depth=${depth}, min=${minDepth})`);
+}
+
+const browser = await chromium.launch();
+
+try {
+  // 2. 3종 테마(기본 · 어두운 교실 · 고대비) WCAG AA 텍스트 대비(>= 4.5:1) 점검
+  const themeCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await themeCtx.newPage();
+  await page.goto(BASE_URL, { waitUntil: 'load' });
+  await page.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
+
+  // 재방문 대시보드 + 교사용 모드 활성화로 모든 주요 UI 요소 노출
+  await page.evaluate(() => {
+    localStorage.setItem('hc_opened', JSON.stringify(['conflict_0001']));
+    localStorage.setItem('hc_completed', JSON.stringify(['conflict_0001']));
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
+  if (!(await page.isChecked('#teacher-mode'))) await page.click('.switch-pill');
+  await page.waitForSelector('#course-grid .course-card', { state: 'visible' });
+
+  // 2-A. 교사용 패널 3그룹 + 6개 커리큘럼 코스 + 데스크톱 2컬럼 균형 점검
+  const layoutBalance = await page.evaluate(() => {
+    const courses = document.querySelectorAll('#course-grid .course-card').length;
+    const toolGroups = document.querySelectorAll('.teacher-tool-groups .teacher-tool-group').length;
+    const left = document.querySelector('.overview-left-col')?.getBoundingClientRect();
+    const right = document.querySelector('#dashboard')?.getBoundingClientRect();
+    const diff = left && right ? Math.abs(Math.round(left.height - right.height)) : 999;
+    return { courses, toolGroups, diff, leftH: Math.round(left?.height || 0), rightH: Math.round(right?.height || 0) };
+  });
+  check(layoutBalance.courses === 6, `교사용 학사 일정별 코스 6개(3x2) 확인 (${layoutBalance.courses}개)`);
+  check(layoutBalance.toolGroups === 3, `교사용 패널 3개 도구 그룹 확인 (${layoutBalance.toolGroups}개)`);
+  check(layoutBalance.diff <= 48, `데스크톱 2컬럼 오버뷰 높이 균형 (좌 ${layoutBalance.leftH}px vs 우 ${layoutBalance.rightH}px, 차이 ${layoutBalance.diff}px)`);
+
+  // 2-B. 3종 테마 대비 측정 함수 (페이지 내부 실행)
+  const auditContrastInPage = async (themeLabel, selectors) => {
+    return page.evaluate(({ label, sels }) => {
+      const parseRgba = (str) => {
+        if (!str || str === 'transparent') return [0, 0, 0, 0];
+        const m = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*[,/]\s*([\d.]+))?\s*\)/);
+        if (!m) return [0, 0, 0, 0];
+        return [Number(m[1]), Number(m[2]), Number(m[3]), m[4] === undefined ? 1 : Number(m[4])];
+      };
+      const blendOver = (fg, bg) => {
+        const a = fg[3];
+        return [
+          fg[0] * a + bg[0] * (1 - a),
+          fg[1] * a + bg[1] * (1 - a),
+          fg[2] * a + bg[2] * (1 - a),
+          1,
+        ];
+      };
+      const getEffectiveBg = (el) => {
+        const layers = [];
+        let cur = el;
+        while (cur && cur.nodeType === 1) {
+          const cs = getComputedStyle(cur);
+          const bg = parseRgba(cs.backgroundColor);
+          if (bg[3] > 0.01) layers.push(bg);
+          if (bg[3] >= 0.999) break;
+          cur = cur.parentElement;
+        }
+        let base = [255, 255, 255, 1];
+        if (document.body.classList.contains('theme-dark')) base = [15, 23, 42, 1];
+        else if (document.body.classList.contains('theme-contrast')) base = [255, 255, 255, 1];
+        for (let i = layers.length - 1; i >= 0; i--) {
+          base = blendOver(layers[i], base);
+        }
+        return base;
+      };
+      const relLum = ([r, g, b]) => {
+        const ch = [r, g, b].map(v => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+      };
+      const ratio = (c1, c2) => {
+        const l1 = relLum(c1);
+        const l2 = relLum(c2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+
+      const issues = [];
+      let checked = 0;
+      for (const sel of sels) {
+        const el = document.querySelector(sel);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        const cs = getComputedStyle(el);
+        if (rect.width === 0 || rect.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
+        // 그라데이션 배경 버튼은 backgroundImage가 있어 단색 backgroundColor 추출이 부정확하므로 제외하되 솔리드/보더 위주 검사
+        if (cs.backgroundImage && cs.backgroundImage.includes('gradient')) continue;
+        const fg = parseRgba(cs.color);
+        const bg = getEffectiveBg(el);
+        const fgComp = fg[3] < 0.99 ? blendOver(fg, bg) : fg;
+        const cr = ratio(fgComp, bg);
+        const fontSize = parseFloat(cs.fontSize) || 14;
+        const fontWeight = parseInt(cs.fontWeight, 10) || 400;
+        const isLarge = fontSize >= 24 || (fontSize >= 18.66 && fontWeight >= 700);
+        const threshold = isLarge ? 3.0 : 4.5;
+        checked++;
+        if (cr < threshold) {
+          issues.push(`${label} ${sel}: ${cr.toFixed(2)}:1 < ${threshold}:1`);
+        }
+      }
+      return { checked, issues };
+    }, { label: themeLabel, sels: selectors });
+  };
+
+  const introSelectors = [
+    '#welcome-reopen-btn',
+    '#settings-btn',
+    '#stats',
+    '#mind-garden-caption',
+    '#garden-next-cat-btn',
+    '.weekly-mission-chip',
+    '#open-growth-report-btn',
+    '.today-title',
+    '.today-preview',
+    '.today-meta-strip span',
+    '.teacher-tool-group-title',
+    '#open-family-guide-btn',
+    '.course-card-title',
+    '#search-input',
+    '.filter-btn.active',
+    '.scenario-item .item-title',
+    '.scenario-item .item-preview',
+    '.ys-credit',
+  ];
+
+  const themes = [
+    { cls: null, label: '기본 테마' },
+    { cls: 'theme-dark', label: '어두운 교실' },
+    { cls: 'theme-contrast', label: '고대비' },
+  ];
+
+  for (const t of themes) {
+    await page.evaluate((cls) => {
+      document.body.classList.remove('theme-dark', 'theme-contrast');
+      if (cls) document.body.classList.add(cls);
+    }, t.cls);
+    await page.waitForTimeout(350);
+    const res = await auditContrastInPage(t.label, introSelectors);
+    check(res.checked >= 12 && res.issues.length === 0, `${t.label} WCAG AA 대비 점검 (${res.checked}개 검사): ${res.issues.join(' | ')}`);
+  }
+
+  // 기본 테마로 복귀 후 연습 화면 + 모달 대비 점검
+  await page.evaluate(() => document.body.classList.remove('theme-dark', 'theme-contrast'));
+  await page.click('#scenario-list .scenario-item');
+  await page.waitForSelector('#practice:not(.hidden)');
+
+  const practiceSelectors = [
+    '#back-btn',
+    '#fav-btn',
+    '#view-mode-toggle-btn',
+    '#scenario-title',
+    '#scenario-situation',
+    '.checkin-chip',
+    '#open-breathing-btn',
+    '.wiz-step-btn.active',
+  ];
+  for (const t of themes) {
+    await page.evaluate((cls) => {
+      document.body.classList.remove('theme-dark', 'theme-contrast');
+      if (cls) document.body.classList.add(cls);
+    }, t.cls);
+    await page.waitForTimeout(350);
+    const res = await auditContrastInPage(`${t.label}(연습)`, practiceSelectors);
+    check(res.checked >= 5 && res.issues.length === 0, `${t.label} 연습 화면 WCAG AA 대비 점검 (${res.checked}개 검사): ${res.issues.join(' | ')}`);
+  }
+  await themeCtx.close();
+
+  // 3. 320 / 390 / 768 / 1280px 뷰포트 가로 넘침 0px + 연습 툴바 우측 잘림 0건 + 모바일 ⋯ 도구 팝오버 검증
+  for (const width of [320, 390, 768, 1280]) {
+    const vpCtx = await browser.newContext({ viewport: { width, height: 844 } });
+    const vpPage = await vpCtx.newPage();
+    await vpPage.goto(BASE_URL, { waitUntil: 'load' });
+    await vpPage.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
+
+    const introOverflow = await vpPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(introOverflow <= 1, `${width}px 홈 화면 가로 넘침 0px (${introOverflow}px)`);
+
+    // 모바일 첫 방문 웰컴: PR #6 1줄 헤더 유지 + 6종 기분 선택기 상단 근접성 확인 (390px)
+    if (width === 390) {
+      const mobileTop = await vpPage.evaluate(() => ({
+        moodTop: Math.round(document.getElementById('mood-picker')?.getBoundingClientRect().top || 9999),
+        headerCtrlH: Math.round(document.querySelector('.header-controls')?.getBoundingClientRect().height || 999),
+      }));
+      check(mobileTop.headerCtrlH <= 54, `390px 모바일 상단 헤더 1줄 유지 (height: ${mobileTop.headerCtrlH}px)`);
+      check(mobileTop.moodTop < 780, `390px 모바일 첫 방문 시 기분 추천기 첫 화면 근접 노출 (top: ${mobileTop.moodTop}px)`);
+    }
+
+    await vpPage.click('#scenario-list .scenario-item');
+    await vpPage.waitForSelector('#practice:not(.hidden)');
+    await vpPage.waitForTimeout(100);
+
+    const practiceAudit = await vpPage.evaluate(() => {
+      const overflow = document.documentElement.scrollWidth - window.innerWidth;
+      const vw = window.innerWidth;
+      const clipped = [];
+      document.querySelectorAll('.practice-toolbar button').forEach(btn => {
+        const cs = getComputedStyle(btn);
+        const r = btn.getBoundingClientRect();
+        if (cs.display === 'none' || cs.visibility === 'hidden' || r.width === 0 || r.height === 0) return;
+        if (r.left < -1 || r.right > vw + 1) {
+          clipped.push(`${btn.id || btn.textContent.trim()}(${Math.round(r.left)}..${Math.round(r.right)}/${vw})`);
+        }
+      });
+      const moreBtn = document.getElementById('practice-more-btn');
+      const moreVisible = Boolean(moreBtn && getComputedStyle(moreBtn).display !== 'none' && moreBtn.getBoundingClientRect().width > 0);
+      return { overflow, clipped, moreVisible };
+    });
+
+    check(practiceAudit.overflow <= 1, `${width}px 연습 화면 가로 넘침 0px (${practiceAudit.overflow}px)`);
+    check(practiceAudit.clipped.length === 0, `${width}px 연습 툴바 버튼 화면 이탈 0건: ${practiceAudit.clipped.join(', ')}`);
+
+    if (width <= 680) {
+      check(practiceAudit.moreVisible, `${width}px 모바일 연습 툴바 ⋯ 도구 버튼 표시`);
+      await vpPage.click('#practice-more-btn');
+      const menuRect = await vpPage.evaluate(() => {
+        const menu = document.getElementById('practice-more-menu');
+        const r = menu?.getBoundingClientRect();
+        return {
+          open: menu?.classList.contains('is-open'),
+          left: r ? Math.round(r.left) : -1,
+          right: r ? Math.round(r.right) : 9999,
+          vw: window.innerWidth,
+        };
+      });
+      check(
+        menuRect.open && menuRect.left >= 0 && menuRect.right <= menuRect.vw + 1,
+        `${width}px ⋯ 도구 팝오버 화면 내부 정상 표시 (${menuRect.left}..${menuRect.right} / ${menuRect.vw})`,
+      );
+    } else {
+      check(!practiceAudit.moreVisible, `${width}px 데스크톱·태블릿 연습 툴바 ⋯ 도구 버튼 숨김(인라인 유지)`);
+    }
+
+    await vpCtx.close();
+  }
+} finally {
+  await browser.close();
+}
+
+if (failures.length > 0) {
+  console.error('접근성·품질 상시 점검 실패:\n- ' + failures.join('\n- '));
+  process.exit(1);
+}
+console.log(`접근성·품질 상시 점검 통과: SW ${coreAssets.length}개 200 OK · 3종 테마 WCAG AA 대비 · 320~1280px 0px 넘침/0건 클리핑 · 6코스 3x2 및 2컬럼 균형`);

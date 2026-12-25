@@ -189,10 +189,127 @@ export function renderMindCardCanvas(payload = {}) {
 
 export async function downloadMindCardPng(payload) {
   const canvas = renderMindCardCanvas(payload);
-  if (!canvas) return { ok: false };
-  const datePart = String(payload?.date || formatDateYmd()).replace(/\./g, '');
-  const filename = `마음잇기_마음카드_${datePart}.png`;
+  return exportCanvasAsPng(canvas, `마음잇기_마음카드_${String(payload?.date || formatDateYmd()).replace(/\./g, '')}.png`);
+}
 
+export function renderChallengeCardCanvas(payload = {}) {
+  const {
+    score = 0,
+    total = 5,
+    maxCombo = 0,
+    badgeIcon = '🌟',
+    title = '다정한 마음 지킴이',
+    comment = '따뜻한 나-전달법 감각이 쑥쑥 자라고 있어요!',
+    date = formatDateYmd(),
+  } = payload;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080;
+  canvas.height = 1080;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const fontStack = '"Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  const bg = ctx.createLinearGradient(0, 0, 1080, 1080);
+  bg.addColorStop(0, '#fff7ed');
+  bg.addColorStop(0.55, '#fff1f5');
+  bg.addColorStop(1, '#eef2ff');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1080, 1080);
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(217, 67, 120, 0.16)';
+  ctx.shadowBlur = 36;
+  ctx.shadowOffsetY = 14;
+  drawRoundedRect(ctx, 72, 72, 936, 936, 44);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.restore();
+
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffd5e3';
+  drawRoundedRect(ctx, 72, 72, 936, 936, 44);
+  ctx.stroke();
+
+  ctx.save();
+  drawRoundedRect(ctx, 72, 72, 936, 174, 44);
+  ctx.clip();
+  const hdr = ctx.createLinearGradient(72, 72, 1008, 246);
+  hdr.addColorStop(0, '#ff7aa2');
+  hdr.addColorStop(1, '#f59e0b');
+  ctx.fillStyle = hdr;
+  ctx.fillRect(72, 72, 936, 174);
+  ctx.restore();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `800 40px ${fontStack}`;
+  ctx.fillText('🎯 마음잇기 AI · 3분 좋은 말 챌린지', 120, 152);
+  ctx.font = `600 24px ${fontStack}`;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.fillText(`도전 날짜: ${date}`, 120, 202);
+
+  // 중앙 배지 + 타이틀
+  ctx.textAlign = 'center';
+  ctx.font = `800 120px ${fontStack}`;
+  ctx.fillText(badgeIcon, 540, 410);
+
+  ctx.fillStyle = '#d94378';
+  ctx.font = `800 28px ${fontStack}`;
+  ctx.fillText('오늘의 공감 타이틀', 540, 480);
+
+  ctx.fillStyle = '#1f2430';
+  ctx.font = `800 50px ${fontStack}`;
+  ctx.fillText(title, 540, 550);
+
+  // 점수 & 콤보 박스
+  drawRoundedRect(ctx, 150, 610, 360, 148, 28);
+  ctx.fillStyle = '#fff5f8';
+  ctx.fill();
+  ctx.strokeStyle = '#fbcfe8';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  drawRoundedRect(ctx, 570, 610, 360, 148, 28);
+  ctx.fillStyle = '#fffbeb';
+  ctx.fill();
+  ctx.strokeStyle = '#fde68a';
+  ctx.stroke();
+
+  ctx.fillStyle = '#9d174d';
+  ctx.font = `700 24px ${fontStack}`;
+  ctx.fillText('정답 점수', 330, 662);
+  ctx.font = `800 52px ${fontStack}`;
+  ctx.fillText(`${score} / ${total}`, 330, 728);
+
+  ctx.fillStyle = '#92400e';
+  ctx.font = `700 24px ${fontStack}`;
+  ctx.fillText('최고 연속 콤보', 750, 662);
+  ctx.font = `800 52px ${fontStack}`;
+  ctx.fillText(`🔥 ${maxCombo}콤보`, 750, 728);
+
+  ctx.fillStyle = '#374151';
+  ctx.font = `600 25px ${fontStack}`;
+  const cLines = wrapTextLines(ctx, comment, 840, 2);
+  let cy = 838;
+  for (const line of cLines) {
+    ctx.fillText(line, 540, cy);
+    cy += 40;
+  }
+
+  ctx.fillStyle = '#6b7280';
+  ctx.font = `600 21px ${fontStack}`;
+  ctx.fillText('상처 주지 않고 내 마음을 말하는 연습 · 마음잇기 AI', 540, 964);
+  ctx.textAlign = 'left';
+  return canvas;
+}
+
+export async function downloadChallengeCardPng(payload) {
+  const canvas = renderChallengeCardCanvas(payload);
+  return exportCanvasAsPng(canvas, `마음잇기_챌린지결과_${String(payload?.date || formatDateYmd()).replace(/\./g, '')}.png`);
+}
+
+function exportCanvasAsPng(canvas, filename) {
+  if (!canvas) return Promise.resolve({ ok: false });
   return new Promise(resolve => {
     try {
       if (typeof canvas.toBlob === 'function') {

@@ -1,0 +1,782 @@
+/* 마음잇기 AI — 4. 접근성 테마 (어두운 교실 Dark Mode · 고대비 High-Contrast Mode) */
+/* ===== 테마 1: 어두운 교실 (Dark Classroom Mode) ===== */
+body.theme-dark {
+  --surface-1: #1f2937;
+  --surface-2: #111827;
+  --surface-tint: #2d1929;
+  --text-primary: #f3f4f6;
+  --text-secondary: #cbd5e1;
+  --border-default: #374151;
+  --btn-ghost-bg: #1f2937;
+  --btn-ghost-fg: #f3f4f6;
+  --bg: #0f172a;
+  --card-bg: #1f2937;
+  --text: #f3f4f6;
+  --muted: #cbd5e1;
+  --border: #374151;
+  --primary-soft: #3b1d2e;
+  --primary-dark: #ff80ab;
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.38);
+  --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  background-color: #0f172a;
+  background-image: linear-gradient(160deg, #0f172a 0%, #172033 55%, #111827 100%);
+  color: var(--text);
+}
+
+body.theme-dark header {
+  background-color: #6d1f44;
+  background-image: linear-gradient(135deg, #6d1f44 0%, #9b2c5c 100%);
+}
+body.theme-dark.teacher-mode header {
+  background-color: #134e43;
+  background-image: linear-gradient(135deg, #134e43 0%, #1c6b5c 100%);
+}
+body.theme-dark .card,
+body.theme-dark .welcome-card,
+body.theme-dark .today-hero-card,
+body.theme-dark .scenario-grid .scenario-item,
+body.theme-dark .modal-content,
+body.theme-dark .settings-popover,
+body.theme-dark .sticky-practice-bar,
+body.theme-dark .practice-jump-nav,
+body.theme-dark .quiz-choice-btn,
+body.theme-dark .mood-btn,
+body.theme-dark .mood-pick-card,
+body.theme-dark .welcome-secondary-btn,
+body.theme-dark .ghost-cta-btn,
+body.theme-dark .emotion-toggle-btn,
+body.theme-dark .practice-toolbar button,
+body.theme-dark .wiz-step-btn,
+body.theme-dark .wiz-prev-btn,
+body.theme-dark .jump-btn,
+body.theme-dark .step,
+body.theme-dark .step-nav-btn,
+body.theme-dark .tts-btn,
+body.theme-dark .mini-btn,
+body.theme-dark .lesson-btn,
+body.theme-dark .tqs-card,
+body.theme-dark .filter-btn,
+body.theme-dark .emotion-filter-btn,
+body.theme-dark .keyword-chip,
+body.theme-dark .asm-chip,
+body.theme-dark .checkin-chip,
+body.theme-dark .quick-ref-chip,
+body.theme-dark .load-more-btn,
+body.theme-dark .next-nav-btn,
+body.theme-dark .empty-state-box,
+body.theme-dark .loading-skeleton,
+body.theme-dark .collection-tabs,
+body.theme-dark .collection-tab-btn,
+body.theme-dark .portfolio-bar,
+body.theme-dark .bundle-checklist,
+body.theme-dark .bundle-check-item,
+body.theme-dark .welcome-steps-preview,
+body.theme-dark .mini-step-pill,
+body.theme-dark .complete-card,
+body.theme-dark footer {
+  background: var(--card-bg);
+  color: var(--text);
+  border-color: var(--border);
+}
+
+body.theme-dark .stats-text,
+body.theme-dark .item-preview,
+body.theme-dark .today-preview,
+body.theme-dark .panel-desc,
+body.theme-dark .panel-hint,
+body.theme-dark .modal-desc,
+body.theme-dark .progress-info,
+body.theme-dark .textarea-hint,
+body.theme-dark .char-counter,
+body.theme-dark .quick-label,
+body.theme-dark .quick-ref-label,
+body.theme-dark .wizard-step-hint,
+body.theme-dark .compare-heading-sub,
+body.theme-dark .compare-sub,
+body.theme-dark .settings-row p,
+body.theme-dark .settings-scope-note,
+body.theme-dark .qr-sub-note,
+body.theme-dark .lesson-desc,
+body.theme-dark .tqs-card span,
+body.theme-dark .reflection-snippet p,
+body.theme-dark footer {
+  color: #cbd5e1;
+}
+
+body.theme-dark .card h3,
+body.theme-dark .modal-content h3,
+body.theme-dark .settings-row strong,
+body.theme-dark .item-title,
+body.theme-dark .today-title,
+body.theme-dark .mood-pick-title,
+body.theme-dark .welcome-copy h2,
+body.theme-dark .welcome-copy p,
+body.theme-dark .situation,
+body.theme-dark .bubble-body p,
+body.theme-dark .styled-list li,
+body.theme-dark .assembler-title,
+body.theme-dark .assembler-label,
+body.theme-dark .dialogue-summary-head strong,
+body.theme-dark .dialogue-summary-body,
+body.theme-dark .summary-line,
+body.theme-dark .summary-line p,
+body.theme-dark .manual-steps-summary,
+body.theme-dark .form-field span,
+body.theme-dark .tqs-card strong,
+body.theme-dark .complete-card h4,
+body.theme-dark .complete-card p,
+body.theme-dark .bundle-check-title {
+  color: #f9fafb;
+}
+
+body.theme-dark .summary-label {
+  background: #3b2f12;
+  color: #fde68a;
+}
+
+body.theme-dark .wiz-step-btn.done {
+  background: #132e25;
+  border-color: #2f7d63;
+  color: #a7f3d0;
+}
+
+body.theme-dark .situation,
+body.theme-dark .sentence-assembler,
+body.theme-dark .emotion-filter-wrap,
+body.theme-dark .mood-picker,
+body.theme-dark .dialogue-summary,
+body.theme-dark .step-content,
+body.theme-dark .achievement,
+body.theme-dark .reflection-snippet,
+body.theme-dark .quiz-hint-box {
+  background: #172033;
+  color: #f3f4f6;
+  border-color: #374151;
+}
+
+body.theme-dark .badge-pill {
+  background: #273549;
+  color: #f9fafb;
+  border-color: #475569;
+}
+body.theme-dark .achievement-hint {
+  color: #cbd5e1;
+}
+body.theme-dark .overall-progress-track,
+body.theme-dark .mini-progress-track {
+  background: #334155;
+}
+
+body.theme-dark .assembler-preview,
+body.theme-dark .checkin-feedback,
+body.theme-dark .quiz-feedback.is-correct {
+  background: #132e25;
+  color: #ecfdf5;
+  border-color: #2f7d63;
+}
+body.theme-dark .assembler-preview p,
+body.theme-dark .asm-done-tag {
+  color: #d1fae5;
+}
+body.theme-dark .quiz-feedback.is-hint {
+  background: #352718;
+  color: #fef3c7;
+  border-color: #9a6d28;
+}
+
+body.theme-dark .script-bubble.is-mine {
+  background: #331c2b;
+  border-color: #6b2d4d;
+}
+body.theme-dark .script-bubble.is-peer {
+  background: #162a42;
+  border-color: #2b4e78;
+}
+body.theme-dark .script-bubble.is-speaking {
+  box-shadow: 0 0 0 3px #f472b6;
+}
+body.theme-dark .compare-box.is-harsh {
+  background: #351d23;
+  border-color: #7d3240;
+}
+body.theme-dark .compare-box.is-kind {
+  background: #153128;
+  border-color: #286a52;
+}
+body.theme-dark .compare-box p,
+body.theme-dark .compare-label {
+  color: #f3f4f6;
+}
+body.theme-dark .compare-cover {
+  background: #1e293b;
+  color: #f3f4f6;
+  border-color: #475569;
+}
+
+body.theme-dark input,
+body.theme-dark select,
+body.theme-dark textarea,
+body.theme-dark #search-input,
+body.theme-dark .search-box input,
+body.theme-dark .sort-select {
+  background: #111827;
+  color: #f9fafb;
+  border-color: #4b5563;
+}
+body.theme-dark input::placeholder,
+body.theme-dark textarea::placeholder {
+  color: #94a3b8;
+}
+body.theme-dark .settings-row {
+  border-bottom-color: #374151;
+}
+
+body.theme-dark .filter-btn.active,
+body.theme-dark .emotion-filter-btn.active,
+body.theme-dark .status-filter-btn.active,
+body.theme-dark .post-mood-btn.active,
+body.theme-dark .glossary-term-btn.active,
+body.theme-dark .pair-ctrl-btn.active,
+body.theme-dark .wiz-step-btn.active,
+body.theme-dark .step.active,
+body.theme-dark .asm-chip.active,
+body.theme-dark .checkin-chip.active,
+body.theme-dark .quick-ref-chip.active,
+body.theme-dark .collection-tab-btn.active,
+body.theme-dark .today-cta,
+body.theme-dark .welcome-primary-btn,
+body.theme-dark .wiz-next-btn,
+body.theme-dark .primary-cta-btn,
+body.theme-dark .finish-cta-btn,
+body.theme-dark .mini-btn.primary,
+body.theme-dark .modal-content .modal-primary-btn {
+  background: #b9285b;
+  color: #ffffff;
+  border-color: #d94378;
+}
+body.theme-dark .create-custom-btn,
+body.theme-dark .save-shared-btn {
+  background: #3b1d2e;
+  color: #ffc2d6;
+  border-color: #c2416f;
+}
+body.theme-dark .back-pill-btn {
+  background: #3b1d2e;
+  color: #ffc2d6;
+  border-color: #7e2b4b;
+}
+body.theme-dark .danger-pill-btn {
+  background: #3b1820;
+  color: #fecdd3;
+  border-color: #9f2d3f;
+}
+body.theme-dark .resume-banner,
+body.theme-dark .roleplay-turn-banner,
+body.theme-dark .post-mood-wrap,
+body.theme-dark .status-filter-btn,
+body.theme-dark .post-mood-btn,
+body.theme-dark .bubble-tts-btn,
+body.theme-dark .mind-garden-box,
+body.theme-dark .weekly-mission-box,
+body.theme-dark .course-card,
+body.theme-dark .course-item-btn,
+body.theme-dark .glossary-term-btn,
+body.theme-dark .branch-choice-btn,
+body.theme-dark .challenge-prompt-box,
+body.theme-dark .challenge-choice-btn,
+body.theme-dark .challenge-stat-card,
+body.theme-dark .roulette-display,
+body.theme-dark .poster-preview-box,
+body.theme-dark .pair-turn-bar,
+body.theme-dark .pack-summary-box {
+  background: #1f2937;
+  color: #f3f4f6;
+  border-color: #374151;
+}
+body.theme-dark .weekly-mission-chip {
+  background: #111827;
+  color: #fde68a;
+  border-color: #92400e;
+}
+body.theme-dark .weekly-mission-chip.is-done,
+body.theme-dark .branch-sim-coach.is-positive,
+body.theme-dark .challenge-feedback.is-correct,
+body.theme-dark .challenge-choice-btn.is-correct,
+body.theme-dark .pack-status-note {
+  background: #132e25;
+  color: #d1fae5;
+  border-color: #2f7d63;
+}
+body.theme-dark .glossary-tip-box,
+body.theme-dark .branch-sim-coach.is-retry,
+body.theme-dark .challenge-feedback.is-wrong {
+  background: #352718;
+  color: #fef3c7;
+  border-color: #9a6d28;
+}
+body.theme-dark .challenge-choice-btn.is-wrong,
+body.theme-dark .pack-status-note.is-error {
+  background: #3b1820;
+  color: #fecdd3;
+  border-color: #b91c1c;
+}
+body.theme-dark .branch-msg.is-me,
+body.theme-dark .pair-role-card.is-slot-a {
+  background: #331c2b;
+  color: #f9fafb;
+  border-color: #6b2d4d;
+}
+body.theme-dark .branch-msg.is-peer,
+body.theme-dark .pair-role-card.is-slot-b {
+  background: #162a42;
+  color: #f9fafb;
+  border-color: #2b4e78;
+}
+body.theme-dark .branch-msg.is-peer.is-harsh {
+  background: #3b1820;
+  color: #fecdd3;
+  border-color: #9f2d3f;
+}
+body.theme-dark .branch-msg.is-peer.is-warm {
+  background: #132e25;
+  color: #d1fae5;
+  border-color: #2f7d63;
+}
+body.theme-dark .course-goal-box {
+  background: #153128;
+  color: #d1fae5;
+  border-color: #2c7a62;
+}
+body.theme-dark .mind-garden-caption,
+body.theme-dark .course-card-season {
+  color: #a7f3d0;
+}
+body.theme-dark .course-card-title,
+body.theme-dark .course-section-title,
+body.theme-dark .course-flow-list,
+body.theme-dark .challenge-sc-title,
+body.theme-dark .challenge-result-title,
+body.theme-dark .roulette-title,
+body.theme-dark .pair-card-line,
+body.theme-dark .teacher-courses-head strong {
+  color: #f9fafb;
+}
+body.theme-dark .course-card-summary,
+body.theme-dark .challenge-sc-sit,
+body.theme-dark .challenge-result-comment,
+body.theme-dark .challenge-best-note,
+body.theme-dark .roulette-sit,
+body.theme-dark .pair-slot-tag,
+body.theme-dark .teacher-courses-head span {
+  color: #cbd5e1;
+}
+body.theme-dark .branch-choice-badge,
+body.theme-dark .challenge-question-label,
+body.theme-dark .challenge-result-eyebrow,
+body.theme-dark .challenge-stat-card strong,
+body.theme-dark .pair-turn-status {
+  color: #ffd1e0;
+}
+body.theme-dark .challenge-combo-pill {
+  background: #451a03;
+  color: #fde68a;
+}
+body.theme-dark .welcome-secondary-btn.is-challenge {
+  background: #352718;
+  color: #fde68a;
+  border-color: #92400e;
+}
+body.theme-dark .resume-eyebrow,
+body.theme-dark .post-mood-summary {
+  color: #ffd1e0;
+}
+body.theme-dark mark.search-hl {
+  background: #854d0e;
+  color: #fef9c3;
+}
+body.theme-dark .modal-content .modal-secondary-btn {
+  background: #374151;
+  color: #f3f4f6;
+}
+body.theme-dark .ys-chip {
+  background: #1f2937;
+  color: #f9fafb;
+  border: 1px solid #4b5563;
+}
+body.theme-dark .board-step-bar {
+  background: #153128;
+  border-color: #2c7a62;
+}
+body.theme-dark .board-step-btn {
+  background: #1f2937;
+  color: #e5e7eb;
+  border-color: #3b7d68;
+}
+body.theme-dark .board-step-btn.active {
+  background: #1f7a68;
+  color: #ffffff;
+}
+/* v10 다크 모드 오버라이드 */
+body.theme-dark .speech-coach-box {
+  background: #172033;
+  border-color: #334155;
+  color: #e2e8f0;
+}
+body.theme-dark .speech-coach-box.is-cold {
+  background: #2b151a;
+  border-color: #f87171;
+}
+body.theme-dark .speech-coach-box.is-cold .speech-coach-label { color: #fecaca; }
+body.theme-dark .speech-coach-box.is-mild {
+  background: #262015;
+  border-color: #f59e0b;
+}
+body.theme-dark .speech-coach-box.is-mild .speech-coach-label { color: #fde68a; }
+body.theme-dark .speech-coach-box.is-warm {
+  background: #142621;
+  border-color: #34d399;
+}
+body.theme-dark .speech-coach-box.is-warm .speech-coach-label { color: #a7f3d0; }
+body.theme-dark .speech-coach-box.is-perfect {
+  background: #2c1727;
+  border-color: #f472b6;
+}
+body.theme-dark .speech-coach-box.is-perfect .speech-coach-label { color: #fbcfe8; }
+body.theme-dark .speech-coach-track,
+body.theme-dark .report-cat-track {
+  background: #0f172a;
+}
+body.theme-dark .speech-coach-feedback,
+body.theme-dark .report-empty-note,
+body.theme-dark .report-kpi-card span,
+body.theme-dark .custom-template-label {
+  color: #cbd5e1;
+}
+body.theme-dark .branch-choice-btn.is-user-draft {
+  background: #2d1929;
+  border-color: #f472b6;
+  color: #fdf2f8;
+}
+body.theme-dark .challenge-cat-select {
+  background: #111827;
+  color: #f3f4f6;
+  border-color: #4b5563;
+}
+body.theme-dark .challenge-wrong-wrap,
+body.theme-dark .custom-template-bar,
+body.theme-dark .report-kpi-card,
+body.theme-dark .pledge-preview-box {
+  background: #111827;
+  border-color: #374151;
+}
+body.theme-dark .challenge-wrong-title,
+body.theme-dark .report-section-title,
+body.theme-dark .report-cat-name,
+body.theme-dark .report-cat-val,
+body.theme-dark .report-kpi-card strong {
+  color: #f9fafb;
+}
+body.theme-dark .review-go-tag {
+  background: #3b1d2e;
+  color: #fbcfe8;
+}
+body.theme-dark .template-chip-btn {
+  background: #1f2937;
+  color: #f3f4f6;
+  border-color: #4b5563;
+}
+body.theme-dark .template-chip-btn:hover {
+  border-color: #ff80ab;
+  background: #2b1f2a;
+}
+body.theme-dark .report-badge-chip.is-unlocked {
+  background: #3b1d2e;
+  border-color: #ec4899;
+  color: #fce7f3;
+}
+body.theme-dark .report-badge-chip.is-locked {
+  background: #111827;
+  border-color: #374151;
+  color: #94a3b8;
+}
+body.theme-dark .pledge-print-frame {
+  background: #ffffff;
+  color: #1f2430;
+}
+body.theme-dark .pledge-print-item {
+  background: #f8fafc;
+  color: #1f2430;
+}
+body.theme-dark .pledge-sign-box {
+  background: #ffffff;
+  color: #334155;
+}
+
+/* ===== 테마 2: 고대비 접근성 모드 (High-Contrast Mode, WCAG AAA 지향) ===== */
+body.theme-contrast {
+  --bg: #000000;
+  --card-bg: #000000;
+  --text: #ffffff;
+  --muted: #facc15;
+  --border: #facc15;
+  --primary: #facc15;
+  --primary-dark: #fde047;
+  --primary-soft: #1a1a00;
+  --shadow: none;
+  --shadow-sm: none;
+  background-color: #000000;
+  background-image: none;
+  color: #ffffff;
+}
+
+body.theme-contrast header {
+  background: #000000;
+  border-bottom: 3px solid #facc15;
+  border-radius: 0;
+}
+body.theme-contrast .card,
+body.theme-contrast .welcome-card,
+body.theme-contrast .today-hero-card,
+body.theme-contrast .scenario-grid .scenario-item,
+body.theme-contrast .modal-content,
+body.theme-contrast .settings-popover,
+body.theme-contrast .sticky-practice-bar,
+body.theme-contrast .practice-jump-nav,
+body.theme-contrast .situation,
+body.theme-contrast .sentence-assembler,
+body.theme-contrast .assembler-preview,
+body.theme-contrast .dialogue-summary,
+body.theme-contrast .step-content,
+body.theme-contrast .achievement,
+body.theme-contrast .collection-tabs,
+body.theme-contrast .portfolio-bar,
+body.theme-contrast .reflection-snippet,
+body.theme-contrast .welcome-steps-preview,
+body.theme-contrast .mini-step-pill,
+body.theme-contrast .mood-picker,
+body.theme-contrast .mood-pick-card,
+body.theme-contrast .emotion-filter-wrap,
+body.theme-contrast .compare-box,
+body.theme-contrast .compare-cover,
+body.theme-contrast .script-bubble,
+body.theme-contrast .quiz-choice-btn,
+body.theme-contrast .quiz-hint-box,
+body.theme-contrast .quiz-feedback,
+body.theme-contrast .checkin-feedback,
+body.theme-contrast .complete-card,
+body.theme-contrast .board-step-bar,
+body.theme-contrast .empty-state-box,
+body.theme-contrast .bundle-checklist,
+body.theme-contrast .bundle-check-item,
+body.theme-contrast .resume-banner,
+body.theme-contrast .roleplay-turn-banner,
+body.theme-contrast .post-mood-wrap,
+body.theme-contrast .sw-update-banner,
+body.theme-contrast .mind-garden-box,
+body.theme-contrast .weekly-mission-box,
+body.theme-contrast .weekly-mission-chip,
+body.theme-contrast .course-card,
+body.theme-contrast .course-goal-box,
+body.theme-contrast .glossary-tip-box,
+body.theme-contrast .branch-msg,
+body.theme-contrast .branch-sim-coach,
+body.theme-contrast .challenge-prompt-box,
+body.theme-contrast .challenge-feedback,
+body.theme-contrast .challenge-stat-card,
+body.theme-contrast .roulette-display,
+body.theme-contrast .pair-role-card,
+body.theme-contrast .pair-turn-bar,
+body.theme-contrast .pack-summary-box,
+body.theme-contrast .pack-status-note,
+body.theme-contrast .speech-coach-box,
+body.theme-contrast .challenge-wrong-wrap,
+body.theme-contrast .custom-template-bar,
+body.theme-contrast .report-kpi-card,
+body.theme-contrast .report-badge-chip,
+body.theme-contrast .pledge-preview-box,
+body.theme-contrast footer {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #facc15 !important;
+  box-shadow: none !important;
+}
+body.theme-contrast h1,
+body.theme-contrast h2,
+body.theme-contrast h3,
+body.theme-contrast h4,
+body.theme-contrast p,
+body.theme-contrast li,
+body.theme-contrast strong,
+body.theme-contrast span,
+body.theme-contrast .item-title,
+body.theme-contrast .item-preview,
+body.theme-contrast .today-title,
+body.theme-contrast .today-preview,
+body.theme-contrast .mood-pick-title,
+body.theme-contrast .stats-text,
+body.theme-contrast .dialogue-summary-body,
+body.theme-contrast .summary-line,
+body.theme-contrast .summary-line p,
+body.theme-contrast .bundle-check-title,
+body.theme-contrast .pair-card-line {
+  color: #ffffff !important;
+}
+body.theme-contrast .cat-badge,
+body.theme-contrast .emotion-badge,
+body.theme-contrast .done-badge,
+body.theme-contrast .completed-badge,
+body.theme-contrast .seen-badge,
+body.theme-contrast .custom-badge,
+body.theme-contrast .rec-badge,
+body.theme-contrast .grade-badge,
+body.theme-contrast .badge-pill,
+body.theme-contrast .subtle-tag,
+body.theme-contrast .count-pill,
+body.theme-contrast .quiz-badge,
+body.theme-contrast .role-status-badge,
+body.theme-contrast .summary-label,
+body.theme-contrast .asm-done-tag,
+body.theme-contrast .welcome-badge,
+body.theme-contrast .challenge-combo-pill,
+body.theme-contrast .review-go-tag {
+  background: #000000 !important;
+  color: #facc15 !important;
+  border: 1.5px solid #facc15 !important;
+}
+body.theme-contrast mark.search-hl {
+  background: #facc15 !important;
+  color: #000000 !important;
+}
+body.theme-contrast .overall-progress-track,
+body.theme-contrast .mini-progress-track,
+body.theme-contrast .speech-coach-track,
+body.theme-contrast .report-cat-track {
+  background: #1a1a1a !important;
+  border: 1px solid #facc15;
+}
+body.theme-contrast .overall-progress-fill,
+body.theme-contrast .mini-progress-fill,
+body.theme-contrast .speech-coach-fill,
+body.theme-contrast .report-cat-fill {
+  background: #facc15 !important;
+}
+body.theme-contrast button,
+body.theme-contrast select,
+body.theme-contrast input,
+body.theme-contrast textarea {
+  background: #000000 !important;
+  color: #facc15 !important;
+  border: 2px solid #facc15 !important;
+}
+body.theme-contrast button span,
+body.theme-contrast button strong {
+  color: #facc15 !important;
+}
+body.theme-contrast .scenario-grid .scenario-item,
+body.theme-contrast .scenario-grid .scenario-item .item-title,
+body.theme-contrast .scenario-grid .scenario-item .item-preview {
+  color: #ffffff !important;
+}
+body.theme-contrast button.active,
+body.theme-contrast .today-cta,
+body.theme-contrast .primary-cta-btn,
+body.theme-contrast .welcome-primary-btn,
+body.theme-contrast .wiz-next-btn,
+body.theme-contrast .finish-cta-btn,
+body.theme-contrast .mini-btn.primary,
+body.theme-contrast .modal-content .modal-primary-btn {
+  background: #facc15 !important;
+  color: #000000 !important;
+  border: 2px solid #ffffff !important;
+}
+body.theme-contrast button.active *,
+body.theme-contrast .today-cta *,
+body.theme-contrast .primary-cta-btn *,
+body.theme-contrast .welcome-primary-btn *,
+body.theme-contrast .wiz-next-btn *,
+body.theme-contrast .finish-cta-btn *,
+body.theme-contrast .mini-btn.primary * {
+  color: #000000 !important;
+}
+body.theme-contrast .scenario-qr-box,
+body.theme-contrast .poster-qr-svg-wrap {
+  background: #ffffff !important;
+  border: 3px solid #facc15 !important;
+}
+body.theme-contrast .poster-print-frame,
+body.theme-contrast .poster-print-frame *,
+body.theme-contrast .pledge-print-frame,
+body.theme-contrast .pledge-print-frame * {
+  color: #111827 !important;
+}
+body.theme-contrast .poster-print-frame,
+body.theme-contrast .pledge-print-frame {
+  background: #ffffff !important;
+}
+
+
+body.theme-dark .sw-update-banner {
+  background: #172554;
+  color: #dbeafe;
+  border-bottom-color: #1d4ed8;
+}
+
+/* ===== v11 다크·고대비 오버라이드 ===== */
+body.theme-dark .today-meta-strip,
+body.theme-dark .teacher-tool-group,
+body.theme-dark .practice-more-menu,
+body.theme-dark .board-poll-panel {
+  background: #172033;
+  border-color: #374151;
+  color: #e2e8f0;
+}
+body.theme-dark .teacher-group-label,
+body.theme-dark .board-poll-title,
+body.theme-dark .board-poll-stat {
+  color: #5eead4;
+}
+body.theme-dark .garden-next-cat-btn {
+  background: #142621;
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+body.theme-dark .breathing-box {
+  background: #132824;
+  border-color: #2c7a62;
+}
+body.theme-dark .breathing-copy strong { color: #a7f3d0; }
+body.theme-dark .breathing-copy p { color: #d1fae5; }
+body.theme-dark .speech-coach-rehearsal-status {
+  background: #2d1929;
+  border-color: #f472b6;
+  color: #fbcfe8;
+}
+body.theme-dark .speech-coach-rehearsal-status.is-done {
+  background: #142621;
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+body.theme-dark .board-poll-track { background: #0f172a; }
+body.theme-dark .family-print-frame {
+  background: #ffffff;
+  color: #1f2430;
+}
+
+body.theme-contrast .today-meta-strip,
+body.theme-contrast .teacher-tool-group,
+body.theme-contrast .practice-more-menu,
+body.theme-contrast .breathing-box,
+body.theme-contrast .board-poll-panel,
+body.theme-contrast .speech-coach-rehearsal-status {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #facc15 !important;
+}
+body.theme-contrast .board-poll-track { background: #1a1a1a !important; border: 1px solid #facc15; }
+body.theme-contrast .board-poll-fill { background: #facc15 !important; }
+body.theme-contrast .breathing-orb { background: #facc15 !important; color: #000000 !important; }
+body.theme-contrast .breathing-orb span { color: #000000 !important; }
+body.theme-contrast .family-print-frame,
+body.theme-contrast .family-print-frame * { color: #111827 !important; }
+body.theme-contrast .family-print-frame { background: #ffffff !important; }
+
