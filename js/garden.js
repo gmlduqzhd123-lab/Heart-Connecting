@@ -10,11 +10,13 @@ const GARDEN_PALETTE = [
   { cat: '급식시간', petal: '#fb923c', center: '#fef08a' },
   { cat: '쉬는 시간', petal: '#c084fc', center: '#fde68a' },
   { cat: '온라인·디지털', petal: '#38bdf8', center: '#fda4af' },
+  { cat: '가정·방과 후', petal: '#f472b6', center: '#a7f3d0' },
 ];
 
 export function renderMindGarden(scenarios, openedIds, completedIds) {
   const openedSet = new Set(openedIds || []);
   const completedSet = new Set(completedIds || []);
+  const totalCats = CATEGORY_ORDER.length;
 
   const catStates = GARDEN_PALETTE.map((entry, idx) => {
     const inCat = scenarios.filter(s => s.category === entry.cat);
@@ -26,17 +28,17 @@ export function renderMindGarden(scenarios, openedIds, completedIds) {
   });
 
   const bloomCount = catStates.filter(c => c.stage >= 2).length;
-  const allBloomed = bloomCount >= CATEGORY_ORDER.length;
+  const allBloomed = bloomCount >= totalCats;
 
   const rainbowSvg = allBloomed
-    ? `<path d="M35,96 A145,86 0 0,1 325,96" fill="none" stroke="#ff7aa2" stroke-width="5" opacity="0.45"/>
-       <path d="M43,96 A137,80 0 0,1 317,96" fill="none" stroke="#fbbf24" stroke-width="5" opacity="0.45"/>
-       <path d="M51,96 A129,74 0 0,1 309,96" fill="none" stroke="#34d399" stroke-width="5" opacity="0.45"/>
-       <path d="M59,96 A121,68 0 0,1 301,96" fill="none" stroke="#60a5fa" stroke-width="5" opacity="0.45"/>`
+    ? `<path d="M32,96 A160,86 0 0,1 352,96" fill="none" stroke="#ff7aa2" stroke-width="5" opacity="0.45"/>
+       <path d="M40,96 A152,80 0 0,1 344,96" fill="none" stroke="#fbbf24" stroke-width="5" opacity="0.45"/>
+       <path d="M48,96 A144,74 0 0,1 336,96" fill="none" stroke="#34d399" stroke-width="5" opacity="0.45"/>
+       <path d="M56,96 A136,68 0 0,1 328,96" fill="none" stroke="#60a5fa" stroke-width="5" opacity="0.45"/>`
     : '';
 
   const butterflySvg = bloomCount >= 3
-    ? `<g transform="translate(292,24)" opacity="0.92">
+    ? `<g transform="translate(316,24)" opacity="0.92">
          <ellipse cx="-6" cy="-3" rx="6" ry="4" fill="#f472b6" transform="rotate(-22 -6 -3)"/>
          <ellipse cx="6" cy="-3" rx="6" ry="4" fill="#fb7185" transform="rotate(22 6 -3)"/>
          <ellipse cx="-4" cy="3" rx="4" ry="3" fill="#fde047"/>
@@ -46,7 +48,7 @@ export function renderMindGarden(scenarios, openedIds, completedIds) {
     : '';
 
   const flowersSvg = catStates.map((c, i) => {
-    const x = 36 + i * 48;
+    const x = 31 + i * 46;
     const groundY = 96;
     if (c.stage === 0) {
       // 흙 위 작은 씨앗
@@ -64,8 +66,8 @@ export function renderMindGarden(scenarios, openedIds, completedIds) {
     }
     const stemH = c.stage === 3 ? 42 : 30;
     const topY = groundY - stemH;
-    const petalR = c.stage === 3 ? 8.5 : 6.2;
-    const offset = c.stage === 3 ? 9.5 : 6.8;
+    const petalR = c.stage === 3 ? 8.2 : 6.0;
+    const offset = c.stage === 3 ? 9.2 : 6.6;
     const petals = [0, 60, 120, 180, 240, 300].map(deg => {
       const rad = (deg * Math.PI) / 180;
       const px = (x + Math.cos(rad) * offset).toFixed(1);
@@ -77,32 +79,32 @@ export function renderMindGarden(scenarios, openedIds, completedIds) {
       <ellipse cx="${x - 8}" cy="${groundY - 14}" rx="7" ry="3.6" fill="#4ade80" transform="rotate(-25 ${x - 8} ${groundY - 14})"/>
       <ellipse cx="${x + 8}" cy="${groundY - 11}" rx="7" ry="3.6" fill="#22c55e" transform="rotate(25 ${x + 8} ${groundY - 11})"/>
       ${petals}
-      <circle cx="${x}" cy="${topY}" r="${c.stage === 3 ? 6.5 : 5}" fill="${c.center}"/>
+      <circle cx="${x}" cy="${topY}" r="${c.stage === 3 ? 6.2 : 4.8}" fill="${c.center}"/>
     </g>`;
   }).join('');
 
   const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 116" class="mind-garden-svg" role="img" aria-label="마음 정원: 7개 영역 중 ${bloomCount}개 영역에 꽃이 피었어요">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 116" class="mind-garden-svg" role="img" aria-label="마음 정원: ${totalCats}개 영역 중 ${bloomCount}개 영역에 꽃이 피었어요">
       <defs>
         <linearGradient id="hcGardenSky" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#e0f2fe" stop-opacity="0.55"/>
           <stop offset="100%" stop-color="#fef9c3" stop-opacity="0.25"/>
         </linearGradient>
       </defs>
-      <rect width="360" height="116" rx="14" fill="url(#hcGardenSky)"/>
+      <rect width="384" height="116" rx="14" fill="url(#hcGardenSky)"/>
       <circle cx="38" cy="24" r="11" fill="#fde047" opacity="0.85"/>
       ${rainbowSvg}
       ${butterflySvg}
-      <path d="M0,96 Q180,86 360,96 L360,116 L0,116 Z" fill="#86efac" opacity="0.55"/>
-      <rect x="0" y="96" width="360" height="20" fill="#4ade80" opacity="0.35"/>
+      <path d="M0,96 Q192,86 384,96 L384,116 L0,116 Z" fill="#86efac" opacity="0.55"/>
+      <rect x="0" y="96" width="384" height="20" fill="#4ade80" opacity="0.35"/>
       ${flowersSvg}
     </svg>
   `;
 
   const caption = allBloomed
-    ? `🌈 7개 영역 무지개 마음 정원 완성! (총 ${completedSet.size}개 완료)`
+    ? `🌈 ${totalCats}개 영역 무지개 마음 정원 완성! (총 ${completedSet.size}개 완료)`
     : bloomCount > 0
-      ? `🌸 7개 영역 중 ${bloomCount}개 영역에 꽃이 피었어요! (완료 ${completedSet.size}개)`
+      ? `🌸 ${totalCats}개 영역 중 ${bloomCount}개 영역에 꽃이 피었어요! (완료 ${completedSet.size}개)`
       : `🌱 상황을 완료할 때마다 내 마음 정원에 색색의 꽃이 피어나요!`;
 
   const nextUnbloomed = catStates.find(c => c.stage < 2);

@@ -14,6 +14,8 @@ export const STORAGE_KEYS = {
   challengeStats: `${STORAGE_PREFIX}challenge_stats`,
   weeklyMissions: `${STORAGE_PREFIX}weekly_missions`,
   classPledge: `${STORAGE_PREFIX}class_pledge`,
+  activityDates: `${STORAGE_PREFIX}activity_dates`,
+  classTaught: `${STORAGE_PREFIX}class_taught`,
   migrated: `${STORAGE_PREFIX}migrated_v2`,
 };
 
@@ -59,6 +61,17 @@ export const ALLOWED_BADGE_IDS = new Set([
   'all_cats',
 ]);
 
+export const BADGE_GUIDE_META = [
+  { id: 'first_step', icon: '🌱', label: '첫 발걸음', hint: '아무 상황이나 1개 열어 살펴보기' },
+  { id: 'voice_builder', icon: '💬', label: '마음 표현가', hint: 'Step 3 내 말 만들기를 1개 이상 작성하기' },
+  { id: 'role_swap', icon: '🔄', label: '입장 바꾸기', hint: '역할 바꾸기 버튼으로 친구 입장 체험하기' },
+  { id: 'reflector', icon: '✍️', label: '성찰 기록가', hint: 'Step 4 마무리 성찰을 1개 이상 저장하기' },
+  { id: 'completed_3', icon: '🏅', label: '3개 완주', hint: '상황 연습 완료 3개 달성하기' },
+  { id: 'completed_10', icon: '👑', label: '10개 완주', hint: '상황 연습 완료 10개 달성하기' },
+  { id: 'explorer', icon: '🌟', label: '공감 탐험가', hint: '서로 다른 상황 5개 이상 살펴보기' },
+  { id: 'all_cats', icon: '🏆', label: '8개 영역 정복', hint: '8개 영역을 모두 1개 이상 연습하기' },
+];
+
 export const FONT_SIZE_LABELS = ['가 보통', '가 크게', '가 아주 크게'];
 
 export const THEME_MODES = [
@@ -81,6 +94,7 @@ export const CATEGORY_ORDER = [
   '급식시간',
   '쉬는 시간',
   '온라인·디지털',
+  '가정·방과 후',
 ];
 
 export const ALLOWED_EMOTIONS = [
@@ -113,6 +127,7 @@ export const teacherTips = {
   '급식시간': '급식 후 짧은 성찰 활동으로 연결하면 효과가 있습니다.',
   '쉬는 시간': '갈등 상황 직후 바로 연습하기 좋은 주제입니다.',
   '온라인·디지털': '디지털 시민성·사이버 폭력 예방 수업에 활용해 보세요. “화면 너머에도 친구가 있다”는 점을 함께 짚어 주면 좋습니다.',
+  '가정·방과 후': '가정 연계 A4 대화 가이드와 함께 활용해 보세요. 가족과 형제 사이의 갈등을 나-전달법으로 푸는 습관이 가정까지 이어집니다.',
 };
 
 export const EMOTION_CHIPS = [
@@ -137,7 +152,7 @@ export const PEER_PERSPECTIVE_CHIPS = [
   { label: '실수였던 거니', text: '혹시 일부러 그런 게 아니라 실수였니?' },
 ];
 
-// Step 3 문장 조립기 — 7개 영역 맞춤형 바라는 점(3단계) 칩
+// Step 3 문장 조립기 — 8개 영역 맞춤형 바라는 점(3단계) 칩
 export const CATEGORY_REQUEST_CHIPS = {
   '친구 관계': [
     { label: '끝까지 들어줘', text: '내 이야기를 끝까지 들어줬으면 좋겠어' },
@@ -194,6 +209,14 @@ export const CATEGORY_REQUEST_CHIPS = {
     { label: '늦은 밤엔 멈춰 줘', text: '밤늦은 시간엔 알림을 멈추고 내일 학교에서 얘기했으면 좋겠어' },
     { label: '존중하며 게임하자', text: '게임할 때도 비난이나 조롱 대신 서로 존중하며 했으면 좋겠어' },
     { label: '도배 줄여 줘', text: '중요한 공지가 묻히지 않게 스티커 도배는 줄여 줬으면 좋겠어' },
+  ],
+  '가정·방과 후': [
+    { label: '끝까지 먼저 들어 주세요', text: '혼내시기 전에 제 이야기를 끝까지 먼저 들어 주셨으면 좋겠어요' },
+    { label: '약속 시간 미리 정해요', text: '게임·숙제·휴식 시간을 함께 의논해서 정했으면 좋겠어요' },
+    { label: '먼저 물어보고 써 줘', text: '내 방이나 아끼는 물건은 꼭 먼저 물어보고 만져 줬으면 좋겠어' },
+    { label: '공평하게 나눠서 해요', text: '집안일이나 차례는 가족 모두 공평하게 나눠서 했으면 좋겠어요' },
+    { label: '비교 대신 응원해 주세요', text: '다른 사람과 비교하기보다 제가 노력한 점을 응원해 주셨으면 좋겠어요' },
+    { label: '미리 연락하고 상의할게요', text: '약속이 바뀔 땐 미리 연락드리고 차분히 상의할게요' },
   ],
 };
 

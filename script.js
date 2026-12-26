@@ -1,4 +1,4 @@
-// 마음잇기 AI — 메인 앱 오케스트레이션 (v11: 10초 호흡 · 내 말 TTS/소리 내어 말하기 · 전자칠판 투표 바 · 가정 연계 A4 가이드 · 모바일 도구 팝오버 · 모듈형 CSS/JS 아키텍처)
+// 마음잇기 AI — 메인 앱 오케스트레이션 (v12: 자유 입력 스튜디오 · 14일 스트릭 · 교사용 수업 진도/창체 일지 · 60초 챌린지 · 가정·방과 후 20종 160상황 · 모듈형 UI 컨트롤러)
 import {
   STORAGE_PREFIX,
   STORAGE_KEYS,
@@ -8,9 +8,7 @@ import {
   THEME_MODES,
   TTS_RATES,
   CATEGORY_ORDER,
-  lessonPresets,
   encourageMessages,
-  teacherTips,
   escapeHtml,
   formatDateYmd,
 } from './js/constants.js';
@@ -23,17 +21,14 @@ import {
   setStorage,
   setRawStorage,
   getReflectionKey,
-  getStepsKey,
   snapshotProgressStorage,
   wipeProgressStorage,
   loadCustomScenarios,
-  saveCustomScenarios,
   encodeCustomScenarioShare,
   decodeCustomScenarioShare,
 } from './js/storage.js';
 import { renderQrSvg } from './js/qr.js';
 import { buildBackupPayload as buildBackupData, validateAndApplyBackup } from './js/backup.js';
-import { buildBundleWorksheetsHtml } from './js/bundle-print.js';
 import {
   isTtsSupported,
   initTts,
@@ -49,13 +44,6 @@ import {
   renderChallengeCardCanvas,
 } from './js/mind-card.js';
 import {
-  applyCustomTemplate,
-  populateCustomScenarioForm,
-  readCustomScenarioForm,
-  snapshotSingleCustomScenario,
-  restoreDeletedCustomScenario,
-} from './js/custom-ui.js';
-import {
   renderMindGarden,
   loadWeeklyMissionState,
   markWeeklyMissionDone,
@@ -63,8 +51,11 @@ import {
 import { analyzeSpeechWarmth } from './js/speech-coach.js';
 import { renderClassPledgeCanvas } from './js/class-pledge.js';
 import { buildGrowthReportData } from './js/growth-report.js';
+import { recordTodayActivity } from './js/streak.js';
+import { loadClassTaughtMap } from './js/class-log.js';
 import { createExploreController } from './js/explore-ui.js';
 import { createPracticeController } from './js/practice-ui.js';
+import { createTeacherController } from './js/teacher-ui.js';
 import { createFeaturesController } from './js/features-ui.js';
 
 let baseScenarios = [];
@@ -82,8 +73,6 @@ let fontSizeLevel = 0; // 0..2
 let themeIndex = 0; // 0: default, 1: dark, 2: contrast
 let ttsRateIndex = 1; // 0: slow, 1: normal, 2: fast
 let soundEnabled = true;
-let boardMode = false;
-let boardStep = '1';
 let savedIntroScrollY = 0;
 
 // 처음 이용자 친화 & 설정 UI 상태
@@ -91,17 +80,6 @@ let welcomeForceOpen = false;
 let guidedMode = true;
 let settingsOpen = false;
 
-// 커스텀 편집 · 삭제 Undo · 묶음 인쇄 상태
-let editingCustomId = null;
-let lastDeletedCustom = null;
-let undoCustomDeleteTimer = null;
-let bundleSelectedIds = new Set();
-
-let lessonTimer = null;
-let lessonTotalSeconds = 0;
-let lessonRemaining = 0;
-let lessonPaused = false;
-let lessonPresetMinutes = 0;
 let toastTimer = null;
 let toastActionHandler = null;
 let reflectionAutosaveTimer = null;
@@ -452,6 +430,11 @@ function openModal(id) {
 function closeModal(id) {
   if (id === 'roulette-modal') {
     features.cancelRoulette();
+  } else if (id === 'challenge-modal') {
+    features.stopChallengeTimer();
+    stopSpeaking();
+  } else if (id === 'custom-scenario-modal') {
+    teacher.clearEditingCustom();
   }
   const modal = document.getElementById(id);
   if (!modal || modal.classList.contains('hidden')) return;
@@ -547,6 +530,7 @@ function markCompleted(id) {
     list.push(id);
     setStorage(STORAGE_KEYS.completed, list);
   }
+  if (!memoryMode) recordTodayActivity();
 }
 
 function getFavorites() {
@@ -782,7 +766,7 @@ function computeBadges(openedIds, completedIds, reflectionCount, stepsCount) {
     { id: 'completed_3', icon: '🏅', label: '3개 완주', unlocked: completedIds.length >= 3 },
     { id: 'completed_10', icon: '👑', label: '10개 완주', unlocked: completedIds.length >= 10 },
     { id: 'explorer', icon: '🌟', label: '공감 탐험가', unlocked: openedIds.length >= 5 },
-    { id: 'all_cats', icon: '🏆', label: '7개 영역 정복', unlocked: categoriesCovered >= CATEGORY_ORDER.length },
+    { id: 'all_cats', icon: '🏆', label: '8개 영역 정복', unlocked: categoriesCovered >= CATEGORY_ORDER.length },
   ];
 }
 
@@ -858,6 +842,8 @@ function renderDashboard(celebrateNew = false) {
 
   renderAchievements(opened, completed, reflectionCount, stepsCount, celebrateNew);
   renderMindGardenAndMissions(opened, completed);
+  features.renderStreakWidget();
+  features.updateClassTaughtBadge();
   updateHomeExperience();
 }
 
@@ -904,9 +890,9 @@ async function loadScenarios() {
     if (listEl) listEl.setAttribute('aria-busy', 'false');
     renderDashboard(false);
     explore.renderTodayRecommend();
-    renderLessonPresets();
+    teacher.renderLessonPresets();
     features.renderCourseGrid();
-    updateModeUI();
+    teacher.updateModeUI(false);
     updateTtsButtons();
     updateHomeExperience();
     explore.renderScenarioList('all');
@@ -956,6 +942,7 @@ function persistReflectionNow(silent = true) {
       return false;
     }
     setReflectionMetaDate(currentScenario.id, formatDateYmd());
+    recordTodayActivity();
     setAutosaveStatus('자동 저장됨 ✓', false);
     renderDashboard(true);
     completeWeeklyMission('reflection_or_card');
@@ -999,15 +986,6 @@ function openScenarioQrModal() {
   openModal('scenario-qr-modal');
 }
 
-function updateCustomToolbarButtons() {
-  const id = currentScenario?.id;
-  const inMyCustomList = Boolean(id && customScenarios.some(s => s.id === id));
-  const canSaveShared = Boolean(currentScenario?.isShared && !inMyCustomList);
-  document.getElementById('save-shared-custom-btn')?.classList.toggle('hidden', !canSaveShared);
-  document.getElementById('edit-custom-btn')?.classList.toggle('hidden', !inMyCustomList);
-  document.getElementById('delete-custom-btn')?.classList.toggle('hidden', !inMyCustomList);
-}
-
 function openScenario(id) {
   setSettingsOpen(false);
   const introEl = document.getElementById('intro');
@@ -1046,8 +1024,10 @@ function showScenarioObject(scenarioObj) {
   document.getElementById('practice').classList.remove('hidden');
   document.getElementById('practice-complete-card')?.classList.add('hidden');
   document.querySelectorAll('.quick-ref-chip').forEach(c => c.classList.remove('active'));
+  const step4Guide = document.getElementById('step4-guide-details');
+  if (step4Guide) step4Guide.open = false;
 
-  updateCustomToolbarButtons();
+  teacher.updateCustomToolbarButtons();
 
   const metaEl = document.getElementById('scenario-meta');
   if (metaEl) {
@@ -1092,12 +1072,14 @@ function showScenarioObject(scenarioObj) {
   if (dateEl) dateEl.textContent = `날짜: ${formatDateYmd()}`;
 
   updateFavButton();
-  updateTeacherTip();
+  features.updateClassTaughtButton();
+  teacher.updateTeacherTip();
   updateRoleUI();
   updateTtsButtons();
   document.querySelectorAll('.jump-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+  document.querySelectorAll('.step4-jump-chip').forEach((c, i) => c.classList.toggle('active', i === 0));
   practice.applyPracticeViewMode();
-  if (boardMode) setBoardStep('1');
+  if (teacher.isBoardMode()) teacher.setBoardStep('1');
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
@@ -1121,7 +1103,7 @@ function showIntro(skipHashUpdate = false, options = {}) {
       if (val) persistReflectionNow(true);
     }
   }
-  if (boardMode) toggleBoardMode(false);
+  if (teacher.isBoardMode()) teacher.toggleBoardMode(false);
   document.body.classList.remove('in-practice', 'guided-mode');
   document.getElementById('practice').classList.add('hidden');
   document.getElementById('intro').classList.remove('hidden');
@@ -1246,261 +1228,6 @@ function renderScripts(animate = false) {
   }
 }
 
-function updateTeacherTip() {
-  const tipCard = document.getElementById('teacher-tip-card');
-  const isTeacher = document.getElementById('teacher-mode')?.checked;
-  if (isTeacher && currentScenario) {
-    tipCard.style.display = 'block';
-    const customTip = currentScenario.teaching?.tip;
-    document.getElementById('teacher-tip-text').textContent =
-      customTip || teacherTips[currentScenario.category] || '상황에 맞게 자유롭게 활용해 보세요.';
-  } else if (tipCard) {
-    tipCard.style.display = 'none';
-  }
-}
-
-// ===== 단계별 칠판 보기 & 전체 화면 =====
-function updateFullscreenBtnUI() {
-  const btn = document.getElementById('board-fullscreen-btn');
-  if (!btn) return;
-  const isFs = Boolean(document.fullscreenElement);
-  btn.textContent = isFs ? '⛶ 창으로 돌아가기' : '⛶ 전체 화면';
-  btn.classList.toggle('active', isFs);
-}
-
-async function toggleBoardFullscreen() {
-  try {
-    if (!document.fullscreenElement) {
-      if (document.documentElement.requestFullscreen) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        showToast('이 브라우저에서는 전체 화면 전환을 지원하지 않아요.');
-      }
-    } else if (document.exitFullscreen) {
-      await document.exitFullscreen();
-    }
-  } catch {
-    showToast('전체 화면 전환이 차단되었어요. 키보드 F11을 눌러 보세요.');
-  } finally {
-    updateFullscreenBtnUI();
-  }
-}
-
-function setBoardStep(step) {
-  boardStep = step;
-  syncTabSelection('.board-step-btn[data-board-step]', btn => btn.dataset.boardStep === step);
-  document.querySelectorAll('.board-section').forEach(sec => {
-    if (!boardMode || step === 'all') {
-      sec.classList.remove('board-hidden');
-    } else {
-      sec.classList.toggle('board-hidden', sec.dataset.boardGroup !== step);
-    }
-  });
-}
-
-function toggleBoardMode(forceState) {
-  boardMode = typeof forceState === 'boolean' ? forceState : !boardMode;
-  document.body.classList.toggle('board-mode', boardMode);
-  const btn = document.getElementById('board-mode-btn');
-  if (btn) {
-    btn.textContent = boardMode ? '🖥️ 일반' : '🖥️ 칠판';
-    btn.classList.toggle('active', boardMode);
-  }
-  const stepBar = document.getElementById('board-step-bar');
-  if (stepBar) stepBar.classList.toggle('hidden', !boardMode);
-  practice.applyPracticeViewMode();
-  if (boardMode) {
-    setBoardStep('1');
-  } else {
-    features.closeBoardPollPanel();
-    document.querySelectorAll('.board-section').forEach(sec => sec.classList.remove('board-hidden'));
-    if (document.fullscreenElement && document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
-    }
-  }
-  updateFullscreenBtnUI();
-}
-
-function updateModeUI() {
-  const isTeacher = Boolean(document.getElementById('teacher-mode')?.checked);
-  document.body.classList.toggle('teacher-mode', isTeacher);
-  updateTeacherTip();
-  const presetCard = document.getElementById('lesson-preset-card');
-  if (presetCard) presetCard.style.display = isTeacher ? 'block' : 'none';
-  const boardBtn = document.getElementById('board-mode-btn');
-  if (boardBtn) boardBtn.classList.toggle('hidden', !isTeacher);
-  if (!isTeacher && boardMode) toggleBoardMode(false);
-}
-
-function launchTeacherQuickstart(minutes) {
-  closeModal('teacher-quickstart-modal');
-  const teacherEl = document.getElementById('teacher-mode');
-  if (teacherEl && !teacherEl.checked) {
-    teacherEl.checked = true;
-    updateModeUI();
-    saveSettings();
-  }
-  startLesson(minutes);
-
-  let target = null;
-  if (minutes === 40) {
-    target = scenarios.find(s => s.category === '모둠 활동' && s.teaching?.recommended);
-  }
-  if (!target) {
-    target = explore.getTodayRecommendedScenario() || scenarios[0];
-  }
-  if (target) {
-    openScenario(target.id);
-    toggleBoardMode(true);
-    showToast(`👩‍🏫 ${minutes}분 수업 칠판 모드를 바로 열었어요!`);
-  }
-}
-
-// ===== 교사용 묶음 활동지 인쇄 모달 =====
-function renderBundleChecklist(query = '') {
-  const listEl = document.getElementById('bundle-checklist');
-  const countEl = document.getElementById('bundle-selected-count');
-  if (countEl) countEl.textContent = `선택 ${bundleSelectedIds.size}개`;
-  if (!listEl) return;
-
-  const q = query.trim().toLowerCase();
-  let pool = q
-    ? scenarios.filter(s => (s._searchBlob || buildSearchBlob(s)).includes(q))
-    : explore.orderForAllView(scenarios);
-  pool = pool.slice(0, 40);
-
-  listEl.innerHTML = pool.map(s => {
-    const checked = bundleSelectedIds.has(s.id);
-    return `
-      <label class="bundle-check-item ${checked ? 'is-checked' : ''}">
-        <input type="checkbox" value="${escapeHtml(s.id)}" ${checked ? 'checked' : ''}>
-        <span class="cat-badge" data-cat="${escapeHtml(s.category)}">${escapeHtml(s.category)}</span>
-        <span class="bundle-check-title">${escapeHtml(s.title)}</span>
-      </label>
-    `;
-  }).join('');
-}
-
-function openBundlePrintModal() {
-  if (bundleSelectedIds.size === 0) {
-    const defaultPicks = scenarios.filter(s => s.teaching?.recommended).slice(0, 3);
-    defaultPicks.forEach(s => bundleSelectedIds.add(s.id));
-  }
-  const searchEl = document.getElementById('bundle-search-input');
-  if (searchEl) searchEl.value = '';
-  renderBundleChecklist('');
-  openModal('bundle-print-modal');
-}
-
-function applyBundlePreset(type) {
-  bundleSelectedIds.clear();
-  const catMap = { group: '모둠 활동', digital: '온라인·디지털', friends: '친구 관계' };
-  const targetCat = catMap[type];
-  const picks = scenarios.filter(s => s.category === targetCat && s.teaching?.recommended).slice(0, 3);
-  picks.forEach(s => bundleSelectedIds.add(s.id));
-  renderBundleChecklist(document.getElementById('bundle-search-input')?.value || '');
-}
-
-function executeBundlePrint() {
-  const selected = scenarios.filter(s => bundleSelectedIds.has(s.id));
-  if (selected.length === 0) {
-    showToast('인쇄할 상황을 1개 이상 선택해 주세요.');
-    return;
-  }
-  closeModal('bundle-print-modal');
-  const html = buildBundleWorksheetsHtml(selected);
-  triggerPortfolioPrintHtml(html);
-}
-
-// ===== 수업 프리셋 & 플로팅 타이머 =====
-function renderLessonPresets() {
-  const container = document.getElementById('lesson-presets');
-  if (!container) return;
-  container.innerHTML =
-    `<div class="lesson-btn-row">${Object.keys(lessonPresets)
-      .map(min => `<button type="button" class="lesson-btn" data-min="${min}">⏱ ${min}분 수업</button>`)
-      .join('')}</div>` +
-    '<p id="lesson-desc" class="lesson-desc"></p>';
-  container.querySelectorAll('.lesson-btn').forEach(btn => {
-    btn.onclick = () => startLesson(parseInt(btn.dataset.min, 10));
-  });
-}
-
-function playGentleChime() {
-  if (!soundEnabled) return;
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    [523.25, 659.25, 783.99].forEach((freq, i) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.16);
-      gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + i * 0.16 + 0.03);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.16 + 0.35);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(ctx.currentTime + i * 0.16);
-      osc.stop(ctx.currentTime + i * 0.16 + 0.38);
-    });
-  } catch {}
-}
-
-function startLesson(minutes) {
-  if (lessonTimer) clearInterval(lessonTimer);
-  lessonPresetMinutes = minutes;
-  lessonTotalSeconds = minutes * 60;
-  lessonRemaining = lessonTotalSeconds;
-  lessonPaused = false;
-
-  const descEl = document.getElementById('lesson-desc');
-  if (descEl) descEl.textContent = lessonPresets[minutes];
-
-  const bar = document.getElementById('floating-timer');
-  const labelEl = document.getElementById('floating-timer-label');
-  const toggleBtn = document.getElementById('timer-toggle-btn');
-  if (bar) {
-    bar.classList.remove('hidden', 'finished');
-    document.body.classList.add('has-timer');
-    if (labelEl) labelEl.textContent = `${minutes}분 수업 타이머`;
-    if (toggleBtn) toggleBtn.textContent = '⏸ 일시정지';
-  }
-
-  updateTimerDisplay();
-  runTimerInterval();
-  showToast(`⏱ ${minutes}분 수업 타이머를 시작했어요.`);
-}
-
-function runTimerInterval() {
-  if (lessonTimer) clearInterval(lessonTimer);
-  lessonTimer = setInterval(() => {
-    if (lessonPaused) return;
-    lessonRemaining--;
-    updateTimerDisplay();
-    if (lessonRemaining <= 0) {
-      clearInterval(lessonTimer);
-      lessonTimer = null;
-      const bar = document.getElementById('floating-timer');
-      const timeEl = document.getElementById('floating-timer-time');
-      if (bar) bar.classList.add('finished');
-      if (timeEl) timeEl.textContent = '종료!';
-      playGentleChime();
-      showToast('⏰ 수업 시간이 종료되었어요!');
-    }
-  }, 1000);
-}
-
-function updateTimerDisplay() {
-  const safe = Math.max(0, lessonRemaining);
-  const m = Math.floor(safe / 60);
-  const s = safe % 60;
-  const formatted = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-  const timeEl = document.getElementById('floating-timer-time');
-  if (timeEl) timeEl.textContent = formatted;
-}
-
 function syncPrintReflection(text) {
   const el = document.getElementById('print-reflection-text');
   if (el) {
@@ -1578,19 +1305,16 @@ function clearAllHeartConnectingData() {
 function switchToNextStudent() {
   clearTimeout(reflectionAutosaveTimer);
   clearTimeout(undoClearTimer);
-  clearTimeout(undoCustomDeleteTimer);
   clearTimeout(saveMessageTimer);
   lastClearedSnapshot = null;
-  lastDeletedCustom = null;
-  editingCustomId = null;
   explore.resetTransient();
   practice.resetTransient();
+  teacher.resetTransient();
   features.resetAllTransient();
 
   stopSpeaking();
   setSettingsOpen(false);
   if (openModalId) closeModal(openModalId);
-  if (boardMode) toggleBoardMode(false);
 
   wipeProgressStorage(false);
   rebuildScenarios(true);
@@ -1684,6 +1408,7 @@ function importBackupJson(rawText) {
     updateCharCounter('reflection-counter', savedRef.length, MAX_REFLECTION_LEN);
     practice.initPracticeSteps(currentScenario.id);
     updateFavButton();
+    features.updateClassTaughtButton();
     renderPostMoodUI();
   }
 
@@ -1694,132 +1419,7 @@ function importBackupJson(rawText) {
   return res;
 }
 
-// ===== 우리 반 커스텀 시나리오 생성 · 수정 · 공유 담기 · 삭제(10초 Undo) =====
-function openCreateCustomModal() {
-  editingCustomId = populateCustomScenarioForm(null);
-  openModal('custom-scenario-modal');
-}
-
-function openEditCurrentCustomModal() {
-  if (!currentScenario || !customScenarios.some(s => s.id === currentScenario.id)) return;
-  editingCustomId = populateCustomScenarioForm(currentScenario);
-  openModal('custom-scenario-modal');
-}
-
-function saveSharedCustomScenarioToLocal() {
-  if (!currentScenario || !currentScenario.isShared) return;
-  if (customScenarios.some(s => s.id === currentScenario.id)) {
-    updateCustomToolbarButtons();
-    showToast('이미 우리 반 목록에 담겨 있어요.');
-    return;
-  }
-  const { isShared: _drop, ...cleanObj } = currentScenario;
-  const nextList = [cleanObj, ...customScenarios];
-  if (!memoryMode) {
-    saveCustomScenarios(nextList);
-    rebuildScenarios(true);
-  } else {
-    customScenarios = nextList;
-    rebuildScenarios(false);
-  }
-  currentScenario = scenarios.find(s => s.id === cleanObj.id) || cleanObj;
-  updateCustomToolbarButtons();
-  renderDashboard(false);
-  showToast('📥 내 기기의 ✨ 우리 반 목록에 담았어요!');
-}
-
-function handleCustomScenarioSubmit(e) {
-  e.preventDefault();
-  const isEditing = Boolean(editingCustomId);
-  const built = readCustomScenarioForm(editingCustomId);
-  if (!built) {
-    showToast('제목과 상황 설명(5자 이상)을 입력해 주세요.');
-    return;
-  }
-
-  let nextList;
-  if (isEditing) {
-    nextList = customScenarios.map(s => (s.id === editingCustomId ? built : s));
-  } else {
-    nextList = [built, ...customScenarios];
-  }
-
-  if (!memoryMode) {
-    saveCustomScenarios(nextList);
-    rebuildScenarios(true);
-  } else {
-    customScenarios = nextList;
-    rebuildScenarios(false);
-  }
-
-  editingCustomId = null;
-  populateCustomScenarioForm(null);
-  closeModal('custom-scenario-modal');
-  renderDashboard(false);
-  explore.refreshCurrentList();
-  if (isEditing) {
-    showScenario(built.id);
-    showToast('💾 우리 반 상황을 수정했어요!');
-  } else {
-    openScenario(built.id);
-    showToast('✨ 우리 반 상황을 만들었어요! 바로 연습하거나 QR로 공유해 보세요.');
-  }
-}
-
-function undoDeleteCustomScenario() {
-  if (!lastDeletedCustom) return;
-  clearTimeout(undoCustomDeleteTimer);
-  const snap = lastDeletedCustom;
-  lastDeletedCustom = null;
-  customScenarios = restoreDeletedCustomScenario(snap, customScenarios, memoryMode);
-  rebuildScenarios(!memoryMode);
-  renderDashboard(false);
-  explore.refreshCurrentList();
-  showToast('↩️ 삭제했던 우리 반 상황을 복구했어요!');
-}
-
-function deleteCurrentCustomScenario() {
-  if (!currentScenario || !customScenarios.some(s => s.id === currentScenario.id)) return;
-  clearTimeout(undoCustomDeleteTimer);
-  const targetId = currentScenario.id;
-  lastDeletedCustom = snapshotSingleCustomScenario(currentScenario, memoryMode);
-  customScenarios = customScenarios.filter(s => s.id !== targetId);
-  if (!memoryMode) {
-    saveCustomScenarios(customScenarios);
-    try {
-      localStorage.removeItem(getReflectionKey(targetId));
-      localStorage.removeItem(getStepsKey(targetId));
-    } catch {}
-  }
-  rebuildScenarios(!memoryMode);
-  if (explore.getCurrentFilter() === 'custom' && customScenarios.length === 0) {
-    syncTabSelection('.filter-btn', b => b.dataset.category === 'all');
-    explore.renderScenarioList('all');
-  }
-  showIntro(false, { skipSave: true });
-  renderDashboard(false);
-  undoCustomDeleteTimer = setTimeout(() => {
-    lastDeletedCustom = null;
-  }, 10000);
-  showToast('🗑️ 우리 반 상황을 삭제했어요.', {
-    actionLabel: '↩️ 되돌리기',
-    duration: 10000,
-    onAction: undoDeleteCustomScenario,
-  });
-}
-
-// ===== v11 도메인별 UI 컨트롤러 연결 (explore-ui · practice-ui · features-ui) =====
-function enableTeacherBoardForScenario(scenarioId) {
-  const teacherEl = document.getElementById('teacher-mode');
-  if (teacherEl && !teacherEl.checked) {
-    teacherEl.checked = true;
-    updateModeUI();
-    saveSettings();
-  }
-  openScenario(scenarioId);
-  toggleBoardMode(true);
-}
-
+// ===== v12 도메인별 UI 컨트롤러 연결 (explore-ui · practice-ui · teacher-ui · features-ui) =====
 function pickMissionScenarioId(category = null) {
   const completedSet = new Set(getCompleted());
   const pool = category ? scenarios.filter(s => s.category === category) : scenarios;
@@ -1834,6 +1434,8 @@ const explore = createExploreController({
   getScenarios: () => scenarios,
   getBaseScenarios: () => baseScenarios,
   isMemoryMode: () => memoryMode,
+  isTeacherMode: () => Boolean(document.getElementById('teacher-mode')?.checked),
+  getClassTaughtMap: loadClassTaughtMap,
   getOpened,
   getCompleted,
   getFavorites,
@@ -1849,7 +1451,7 @@ const explore = createExploreController({
 const practice = createPracticeController({
   getCurrentScenario: () => currentScenario,
   isGuidedMode: () => guidedMode,
-  isBoardMode: () => boardMode,
+  isBoardMode: () => teacher.isBoardMode(),
   isMemoryMode: () => memoryMode,
   stopSpeaking,
   showToast,
@@ -1865,6 +1467,38 @@ const practice = createPracticeController({
   onToggleBreathing: (open) => features.toggleBreathingBox(open),
 });
 
+const teacher = createTeacherController({
+  getScenarios: () => scenarios,
+  getCustomScenarios: () => customScenarios,
+  setCustomScenarios: (list) => { customScenarios = list; },
+  getCurrentScenario: () => currentScenario,
+  setCurrentScenario: (sc) => { currentScenario = sc; },
+  isMemoryMode: () => memoryMode,
+  isSoundEnabled: () => soundEnabled,
+  buildSearchBlob,
+  orderForAllView: (items) => explore.orderForAllView(items),
+  getTodayRecommendedScenario: () => explore.getTodayRecommendedScenario(),
+  getCurrentFilter: () => explore.getCurrentFilter(),
+  renderScenarioList: (cat) => explore.renderScenarioList(cat),
+  refreshCurrentList: () => explore.refreshCurrentList(),
+  rebuildScenarios,
+  renderDashboard,
+  saveSettings,
+  syncTabSelection,
+  showToast,
+  openModal,
+  closeModal,
+  openScenario,
+  showScenario,
+  showIntro,
+  speakText,
+  triggerPortfolioPrintHtml,
+  applyPracticeViewMode: () => practice.applyPracticeViewMode(),
+  closeBoardPollPanel: () => features.closeBoardPollPanel(),
+  updateClassTaughtButton: () => features.updateClassTaughtButton(),
+  updateClassTaughtBadge: () => features.updateClassTaughtBadge(),
+});
+
 const features = createFeaturesController({
   getStepInputs: () => practice.getStepInputs(),
   getCurrentScenario: () => currentScenario,
@@ -1872,6 +1506,12 @@ const features = createFeaturesController({
   showToast,
   celebrateSparkles,
   completeWeeklyMission,
+  recordTodayActivity: () => {
+    if (!memoryMode) {
+      recordTodayActivity();
+      features.renderStreakWidget();
+    }
+  },
   getScenarios: () => scenarios,
   openModal,
   closeModal,
@@ -1881,8 +1521,9 @@ const features = createFeaturesController({
   pickMissionScenarioId,
   isTtsSupported,
   speakText,
-  startLesson,
-  enableTeacherBoardForScenario,
+  stopSpeaking,
+  startLesson: (minutes) => teacher.startLesson(minutes),
+  enableTeacherBoardForScenario: (id) => teacher.enableTeacherBoardForScenario(id),
   triggerPortfolioPrintHtml,
   isRoleSwapped: () => roleSwapped,
   getCustomScenarios: () => customScenarios,
@@ -2019,6 +1660,12 @@ function bindHomeAndSettingsEvents() {
     if (typeof fn === 'function') fn();
   });
 
+  document.getElementById('toast-close-btn')?.addEventListener('click', () => {
+    toastActionHandler = null;
+    clearTimeout(toastTimer);
+    document.getElementById('toast')?.classList.add('hidden');
+  });
+
   document.getElementById('next-student-btn')?.addEventListener('click', switchToNextStudent);
   document.getElementById('banner-next-student-btn')?.addEventListener('click', switchToNextStudent);
 
@@ -2079,10 +1726,6 @@ function bindPracticeEvents() {
       showToast('링크 복사에 실패했어요. 주소창 링크를 복사해 주세요.');
     }
   });
-
-  document.getElementById('save-shared-custom-btn')?.addEventListener('click', saveSharedCustomScenarioToLocal);
-  document.getElementById('edit-custom-btn')?.addEventListener('click', openEditCurrentCustomModal);
-  document.getElementById('delete-custom-btn')?.addEventListener('click', deleteCurrentCustomScenario);
 
   document.getElementById('view-mode-toggle-btn')?.addEventListener('click', () => {
     guidedMode = !guidedMode;
@@ -2243,34 +1886,7 @@ function bindPracticeEvents() {
   document.getElementById('next-random-full-btn')?.addEventListener('click', goRandomScenario);
 }
 
-function bindTeacherAndModalEvents() {
-  document.getElementById('teacher-mode')?.addEventListener('change', () => {
-    updateModeUI();
-    saveSettings();
-  });
-
-  document.getElementById('teacher-quickstart-btn')?.addEventListener('click', () => openModal('teacher-quickstart-modal'));
-  document.getElementById('open-teacher-quickstart-btn')?.addEventListener('click', () => openModal('teacher-quickstart-modal'));
-  document.getElementById('close-tqs-modal')?.addEventListener('click', () => closeModal('teacher-quickstart-modal'));
-  document.querySelectorAll('.tqs-card').forEach(btn => {
-    btn.addEventListener('click', () => launchTeacherQuickstart(parseInt(btn.dataset.tqsMin, 10)));
-  });
-
-  document.getElementById('open-custom-modal-btn')?.addEventListener('click', openCreateCustomModal);
-  document.getElementById('teacher-custom-btn')?.addEventListener('click', openCreateCustomModal);
-  document.getElementById('cancel-custom-btn')?.addEventListener('click', () => {
-    editingCustomId = null;
-    closeModal('custom-scenario-modal');
-  });
-  document.querySelectorAll('[data-custom-template]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      if (applyCustomTemplate(btn.dataset.customTemplate)) {
-        showToast('⚡ 빠른 템플릿을 채웠어요! 우리 반에 맞게 조금만 다듬어 보세요.');
-      }
-    });
-  });
-  document.getElementById('custom-scenario-form')?.addEventListener('submit', handleCustomScenarioSubmit);
-
+function bindModalCommonEvents() {
   document.getElementById('scenario-qr-btn')?.addEventListener('click', openScenarioQrModal);
   document.getElementById('board-qr-btn')?.addEventListener('click', openScenarioQrModal);
   document.getElementById('close-scenario-qr-btn')?.addEventListener('click', () => closeModal('scenario-qr-modal'));
@@ -2283,50 +1899,6 @@ function bindTeacherAndModalEvents() {
       showToast('링크 복사에 실패했어요. 주소창 링크를 복사해 주세요.');
     }
   });
-
-  document.getElementById('open-bundle-print-btn')?.addEventListener('click', openBundlePrintModal);
-  document.getElementById('cancel-bundle-btn')?.addEventListener('click', () => closeModal('bundle-print-modal'));
-  document.getElementById('confirm-bundle-print-btn')?.addEventListener('click', executeBundlePrint);
-  document.querySelectorAll('[data-bundle-preset]').forEach(btn => {
-    btn.addEventListener('click', () => applyBundlePreset(btn.dataset.bundlePreset));
-  });
-  document.getElementById('bundle-search-input')?.addEventListener('input', e => {
-    renderBundleChecklist(e.target.value);
-  });
-  document.getElementById('bundle-checklist')?.addEventListener('change', e => {
-    const input = e.target;
-    if (input && input.type === 'checkbox') {
-      if (input.checked) {
-        if (bundleSelectedIds.size >= 6) {
-          input.checked = false;
-          showToast('묶음 활동지는 한 번에 최대 6개까지 고를 수 있어요.');
-          return;
-        }
-        bundleSelectedIds.add(input.value);
-      } else {
-        bundleSelectedIds.delete(input.value);
-      }
-      input.closest('.bundle-check-item')?.classList.toggle('is-checked', input.checked);
-      const countEl = document.getElementById('bundle-selected-count');
-      if (countEl) countEl.textContent = `선택 ${bundleSelectedIds.size}개`;
-    }
-  });
-
-  document.getElementById('board-mode-btn')?.addEventListener('click', () => toggleBoardMode());
-  document.querySelectorAll('.board-step-btn[data-board-step]').forEach(btn => {
-    btn.addEventListener('click', () => setBoardStep(btn.dataset.boardStep));
-  });
-  document.getElementById('board-tts-btn')?.addEventListener('click', () => {
-    if (!currentScenario) return;
-    speakText(`${currentScenario.title}. ${currentScenario.situation}`, 'situation');
-  });
-  document.getElementById('board-timer5-btn')?.addEventListener('click', () => startLesson(5));
-  document.getElementById('board-timer10-btn')?.addEventListener('click', () => startLesson(10));
-  document.getElementById('board-fullscreen-btn')?.addEventListener('click', toggleBoardFullscreen);
-  document.getElementById('board-exit-btn')?.addEventListener('click', () => toggleBoardMode(false));
-
-  document.getElementById('teacher-tips-btn')?.addEventListener('click', () => openModal('teacher-modal'));
-  document.getElementById('close-modal')?.addEventListener('click', () => closeModal('teacher-modal'));
 
   document.getElementById('reset-data-btn')?.addEventListener('click', () => openModal('reset-modal'));
   document.getElementById('settings-reset-btn')?.addEventListener('click', () => openModal('reset-modal'));
@@ -2352,35 +1924,14 @@ function bindTeacherAndModalEvents() {
     'growth-report-modal',
     'pledge-modal',
     'family-guide-modal',
+    'studio-modal',
+    'class-log-modal',
   ].forEach(modalId => {
     document.getElementById(modalId)?.addEventListener('click', e => {
       if (e.target.id === modalId) {
-        if (modalId === 'custom-scenario-modal') editingCustomId = null;
         closeModal(modalId);
       }
     });
-  });
-
-  document.getElementById('timer-toggle-btn')?.addEventListener('click', () => {
-    if (!lessonPresetMinutes) return;
-    if (lessonRemaining <= 0) {
-      startLesson(lessonPresetMinutes);
-      return;
-    }
-    lessonPaused = !lessonPaused;
-    const btn = document.getElementById('timer-toggle-btn');
-    if (btn) btn.textContent = lessonPaused ? '▶ 이어서' : '⏸ 일시정지';
-  });
-
-  document.getElementById('timer-reset-btn')?.addEventListener('click', () => {
-    if (lessonPresetMinutes) startLesson(lessonPresetMinutes);
-  });
-
-  document.getElementById('timer-close-btn')?.addEventListener('click', () => {
-    if (lessonTimer) clearInterval(lessonTimer);
-    lessonTimer = null;
-    document.body.classList.remove('has-timer');
-    document.getElementById('floating-timer')?.classList.add('hidden');
   });
 }
 
@@ -2404,8 +1955,10 @@ function bindGlobalKeyboardAndLifecycle() {
 
     if (openModalId) {
       if (e.key === 'Escape') {
-        if (openModalId === 'custom-scenario-modal') editingCustomId = null;
         closeModal(openModalId);
+        return;
+      }
+      if (openModalId === 'challenge-modal' && features.handleChallengeKeydown(e)) {
         return;
       }
       if (e.key === 'Tab') {
@@ -2437,21 +1990,21 @@ function bindGlobalKeyboardAndLifecycle() {
       return;
     }
 
-    if (boardMode && currentScenario && !inField) {
+    if (teacher.isBoardMode() && currentScenario && !inField) {
       const order = ['1', '2', '3', 'all'];
-      const idx = order.indexOf(boardStep);
+      const idx = order.indexOf(teacher.getBoardStep());
       if (e.key === 'ArrowRight' && idx < order.length - 1) {
         e.preventDefault();
-        setBoardStep(order[idx + 1]);
+        teacher.setBoardStep(order[idx + 1]);
       } else if (e.key === 'ArrowLeft' && idx > 0) {
         e.preventDefault();
-        setBoardStep(order[idx - 1]);
+        teacher.setBoardStep(order[idx - 1]);
       } else if (e.key === ' ' && !e.repeat) {
         e.preventDefault();
         speakText(`${currentScenario.title}. ${currentScenario.situation}`, 'situation');
       } else if (e.key === 't' || e.key === 'T') {
         e.preventDefault();
-        startLesson(5);
+        teacher.startLesson(5);
       } else if (e.key === 'p' || e.key === 'P') {
         e.preventDefault();
         features.toggleBoardPollPanel();
@@ -2459,7 +2012,7 @@ function bindGlobalKeyboardAndLifecycle() {
       return;
     }
 
-    if (guidedMode && !boardMode && currentScenario && e.altKey && !inField) {
+    if (guidedMode && !teacher.isBoardMode() && currentScenario && e.altKey && !inField) {
       const curWiz = practice.getWizardStep();
       if (e.key === 'ArrowRight' && curWiz < 4) {
         e.preventDefault();
@@ -2472,8 +2025,6 @@ function bindGlobalKeyboardAndLifecycle() {
       }
     }
   });
-
-  document.addEventListener('fullscreenchange', updateFullscreenBtnUI);
 
   document.getElementById('scroll-top-btn')?.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -2503,7 +2054,8 @@ function setupEventHandlers() {
   explore.bindEvents();
   bindPracticeEvents();
   practice.bindEvents();
-  bindTeacherAndModalEvents();
+  teacher.bindEvents();
+  bindModalCommonEvents();
   features.bindEvents();
   bindGlobalKeyboardAndLifecycle();
 }
@@ -2521,6 +2073,7 @@ window.HeartConnecting = {
   renderMindCardCanvas,
   renderChallengeCardCanvas,
   renderClassPledgeCanvas,
+  renderStudioCardCanvas: features.renderStudioCardCanvas,
   analyzeSpeechWarmth,
   buildGrowthReportData,
   buildCustomPackPayload: (name) => features.buildCustomPackPayload(name),

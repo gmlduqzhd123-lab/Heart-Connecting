@@ -25,6 +25,8 @@
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/practice.css">
+  <link rel="stylesheet" href="css/modals.css">
   <link rel="stylesheet" href="css/themes.css">
   <link rel="stylesheet" href="css/print.css">
   <script src="ys-install.js" defer></script>
@@ -171,6 +173,7 @@
           </button>
           <div class="welcome-secondary-row">
             <button type="button" id="welcome-challenge-btn" class="welcome-secondary-btn is-challenge">🎯 3분 좋은 말 챌린지</button>
+            <button type="button" id="welcome-studio-btn" class="welcome-secondary-btn is-studio">✍️ 내 고민 말 바꾸기</button>
             <button type="button" id="open-mood-btn" class="welcome-secondary-btn">🎭 내 기분으로 고르기</button>
             <button type="button" id="teacher-quickstart-btn" class="welcome-secondary-btn is-teacher">👩‍🏫 선생님 3초 수업</button>
           </div>
@@ -187,7 +190,7 @@
             <button type="button" class="mood-btn" data-mood-type="emotion" data-mood-value="화남"><span class="mood-emoji">😠</span><span>화나요</span></button>
             <button type="button" class="mood-btn" data-mood-type="emotion" data-mood-value="억울함"><span class="mood-emoji">😤</span><span>억울해요</span></button>
             <button type="button" class="mood-btn" data-mood-type="emotion" data-mood-value="외로움"><span class="mood-emoji">🥺</span><span>외로워요</span></button>
-            <button type="button" class="mood-btn" data-mood-type="emotion" data-mood-value="불편함"><span class="mood-emoji">😣</span><span>불편해요</span></button>
+            <button type="button" class="mood-btn" data-mood-type="category" data-mood-value="가정·방과 후"><span class="mood-emoji">🏠</span><span>집·형제·학원</span></button>
             <button type="button" class="mood-btn" data-mood-type="category" data-mood-value="온라인·디지털"><span class="mood-emoji">📱</span><span>온라인·단톡방</span></button>
           </div>
           <div id="mood-picks" class="mood-picks hidden">
@@ -203,7 +206,7 @@
         </div>
 
         <div class="welcome-footer-row">
-          <button type="button" id="browse-all-btn" class="browse-all-link">📚 전체 140개 상황 직접 둘러보기 ↓</button>
+          <button type="button" id="browse-all-btn" class="browse-all-link">📚 전체 160개 상황 직접 둘러보기 ↓</button>
         </div>
       </div>
 
@@ -234,6 +237,15 @@
             </div>
             <div id="weekly-mission-list" class="weekly-mission-list"></div>
           </div>
+
+          <div id="streak-widget" class="card streak-widget" aria-label="최근 14일 마음 습관 달력">
+            <div class="streak-widget-head">
+              <strong id="streak-title">🔥 마음 습관 달력</strong>
+              <span id="streak-badge" class="subtle-tag">0일 연속</span>
+            </div>
+            <div id="streak-calendar-row" class="streak-calendar-row"></div>
+            <p id="streak-caption" class="streak-caption">오늘 첫 연습을 마치면 마음 스티커가 붙어요 🌱</p>
+          </div>
         </div>
 
         <div id="dashboard" class="card dashboard-card">
@@ -253,6 +265,7 @@
           </div>
           <div class="dashboard-actions">
             <button type="button" id="dash-challenge-btn" class="primary-cta-btn">🎯 3분 챌린지</button>
+            <button type="button" id="dash-studio-btn" class="ghost-cta-btn is-studio">✍️ 내 고민 말 바꾸기</button>
             <button type="button" id="open-growth-report-btn" class="ghost-cta-btn">📊 성장 리포트</button>
             <button type="button" id="random-btn" class="ghost-cta-btn">🎲 랜덤 상황</button>
             <button type="button" id="dash-roulette-btn" class="ghost-cta-btn">🎰 상황 뽑기</button>
@@ -288,6 +301,7 @@
             <div class="teacher-panel-actions">
               <button type="button" id="teacher-custom-btn" class="mini-btn">➕ 우리 반 상황</button>
               <button type="button" id="open-pack-modal-btn" class="mini-btn">📦 꾸러미 공유</button>
+              <button type="button" id="open-class-log-btn" class="mini-btn">📋 수업 일지 <span id="class-taught-badge" class="count-pill">0</span></button>
             </div>
           </div>
         </div>
@@ -295,7 +309,7 @@
         <div id="lesson-presets"></div>
         <div class="teacher-courses-wrap">
           <div class="teacher-courses-head">
-            <strong>📅 학사 일정별 수업 꾸러미 (6개 코스 · 각 4상황 세트)</strong>
+            <strong>📅 학사 일정별 수업 꾸러미 (7개 코스 · 각 4상황 세트)</strong>
             <span>누르면 칠판 수업·4장 묶음 활동지·40분 지도안을 바로 열어요</span>
           </div>
           <div id="course-grid" class="course-grid"></div>
@@ -317,55 +331,65 @@
 
           <div class="search-toolbar">
             <div class="search-box">
-              <input type="text" id="search-input" maxlength="100" placeholder="상황·감정 검색 (예: 약속)" aria-label="상황 검색">
+              <input type="text" id="search-input" maxlength="100" placeholder="상황·감정 검색 (예: 약속, 스마트폰)" aria-label="상황 검색">
               <button type="button" id="search-clear-btn" class="search-clear-btn hidden" aria-label="검색어 지우기">✕</button>
             </div>
-            <select id="grade-select" class="sort-select grade-select" aria-label="학년 난이도 필터">
-              <option value="all">🎓 전체 학년</option>
-              <option value="4~6학년">🌱 4~6학년 (기본)</option>
-              <option value="5~6학년">🌿 5~6학년 (심화)</option>
-            </select>
-            <select id="sort-select" class="sort-select" aria-label="상황 정렬 방식">
-              <option value="recommended">⭐ 추천순</option>
-              <option value="unpracticed">🌱 아직 안 한 순</option>
-              <option value="title">🔤 가나다순</option>
-            </select>
-            <button type="button" id="emotion-toggle-btn" class="emotion-toggle-btn" aria-expanded="false" aria-controls="emotion-filter-wrap">
-              🎭 감정 <span class="emotion-btn-wide">필터 </span><span id="active-emotion-pill" class="active-emotion-pill hidden"></span><span class="chevron" aria-hidden="true">▾</span>
+            <button type="button" id="mobile-filter-toggle-btn" class="mobile-filter-toggle-btn" aria-expanded="false" aria-controls="explore-advanced-filters">
+              🎛️ 필터 <span id="mobile-filter-count" class="active-emotion-pill hidden">0</span>
             </button>
-          </div>
-
-          <div class="quick-filter-meta-row">
-            <div class="quick-keywords" aria-label="추천 검색어">
-              <span class="quick-label">추천:</span>
-              <button type="button" class="keyword-chip" data-keyword="약속">약속</button>
-              <button type="button" class="keyword-chip" data-keyword="발표">발표</button>
-              <button type="button" class="keyword-chip" data-keyword="단톡방">단톡방</button>
-              <button type="button" class="keyword-chip" data-keyword="게임">게임</button>
-              <button type="button" class="keyword-chip" data-keyword="비밀">비밀</button>
-              <button type="button" class="keyword-chip" data-keyword="소외">소외</button>
-              <button type="button" class="keyword-chip" data-keyword="새치기">새치기</button>
-            </div>
-            <div id="status-filter" class="status-filter-row" role="group" aria-label="완료 상태 필터">
-              <span class="quick-label">상태:</span>
-              <button type="button" class="status-filter-btn active" data-status="all" aria-pressed="true">전체</button>
-              <button type="button" class="status-filter-btn" data-status="todo" aria-pressed="false">🌱 미완료만</button>
-              <button type="button" class="status-filter-btn" data-status="done" aria-pressed="false">✅ 완료만</button>
+            <div id="explore-advanced-filters" class="explore-advanced-filters">
+              <div class="explore-select-row">
+                <select id="grade-select" class="sort-select grade-select" aria-label="학년 난이도 필터">
+                  <option value="all">🎓 전체 학년</option>
+                  <option value="4~6학년">🌱 4~6학년 (기본)</option>
+                  <option value="5~6학년">🌿 5~6학년 (심화)</option>
+                </select>
+                <select id="sort-select" class="sort-select" aria-label="상황 정렬 방식">
+                  <option value="recommended">⭐ 추천순</option>
+                  <option value="unpracticed">🌱 아직 안 한 순</option>
+                  <option value="title">🔤 가나다순</option>
+                </select>
+                <button type="button" id="emotion-toggle-btn" class="emotion-toggle-btn" aria-expanded="false" aria-controls="emotion-filter-wrap">
+                  🎭 감정 <span class="emotion-btn-wide">필터 </span><span id="active-emotion-pill" class="active-emotion-pill hidden"></span><span class="chevron" aria-hidden="true">▾</span>
+                </button>
+              </div>
+              <div class="quick-filter-meta-row">
+                <div class="quick-keywords" aria-label="추천 검색어">
+                  <span class="quick-label">추천:</span>
+                  <button type="button" class="keyword-chip" data-keyword="약속">약속</button>
+                  <button type="button" class="keyword-chip" data-keyword="발표">발표</button>
+                  <button type="button" class="keyword-chip" data-keyword="단톡방">단톡방</button>
+                  <button type="button" class="keyword-chip" data-keyword="게임">게임</button>
+                  <button type="button" class="keyword-chip" data-keyword="비밀">비밀</button>
+                  <button type="button" class="keyword-chip" data-keyword="소외">소외</button>
+                  <button type="button" class="keyword-chip" data-keyword="숙제">숙제</button>
+                </div>
+                <div id="status-filter" class="status-filter-row" role="group" aria-label="완료 상태 필터">
+                  <span class="quick-label">상태:</span>
+                  <button type="button" class="status-filter-btn active" data-status="all" aria-pressed="true">전체</button>
+                  <button type="button" class="status-filter-btn" data-status="todo" aria-pressed="false">🌱 미완료만</button>
+                  <button type="button" class="status-filter-btn" data-status="done" aria-pressed="false">✅ 완료만</button>
+                  <button type="button" id="status-untaught-btn" class="status-filter-btn teacher-only-inline hidden" data-status="untaught" aria-pressed="false">🏫 수업 전만</button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
 
-        <div id="category-filter" class="category-rail" role="tablist" aria-label="카테고리 선택">
-          <button type="button" class="filter-btn active" role="tab" aria-selected="true" data-category="all">🌈 전체</button>
-          <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="recommended">⭐ 추천</button>
-          <button type="button" id="custom-cat-btn" class="filter-btn hidden" role="tab" aria-selected="false" data-category="custom">✨ 우리 반 <span id="custom-count-badge" class="count-pill">0</span></button>
-          <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="친구 관계" data-cat="친구 관계">👫 친구 관계</button>
-          <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="모둠 활동" data-cat="모둠 활동">👥 모둠 활동</button>
-          <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="수업 중" data-cat="수업 중">📚 수업 중</button>
-          <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="놀이터" data-cat="놀이터">🛝 놀이터</button>
-          <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="급식시간" data-cat="급식시간">🍱 급식시간</button>
-          <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="쉬는 시간" data-cat="쉬는 시간">⏰ 쉬는 시간</button>
-          <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="온라인·디지털" data-cat="온라인·디지털">📱 온라인·디지털</button>
+        <div class="category-rail-wrap">
+          <div id="category-filter" class="category-rail" role="tablist" aria-label="카테고리 선택">
+            <button type="button" class="filter-btn active" role="tab" aria-selected="true" data-category="all">🌈 전체</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="recommended">⭐ 추천</button>
+            <button type="button" id="custom-cat-btn" class="filter-btn hidden" role="tab" aria-selected="false" data-category="custom">✨ 우리 반 <span id="custom-count-badge" class="count-pill">0</span></button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="친구 관계" data-cat="친구 관계">👫 친구 관계</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="모둠 활동" data-cat="모둠 활동">👥 모둠 활동</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="수업 중" data-cat="수업 중">📚 수업 중</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="놀이터" data-cat="놀이터">🛝 놀이터</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="급식시간" data-cat="급식시간">🍱 급식시간</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="쉬는 시간" data-cat="쉬는 시간">⏰ 쉬는 시간</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="온라인·디지털" data-cat="온라인·디지털">📱 온라인·디지털</button>
+            <button type="button" class="filter-btn" role="tab" aria-selected="false" data-category="가정·방과 후" data-cat="가정·방과 후">🏠 가정·방과 후</button>
+          </div>
         </div>
 
         <div id="emotion-filter-wrap" class="emotion-filter-wrap hidden">
@@ -426,6 +450,7 @@
           <button type="button" id="view-mode-toggle-btn" class="view-mode-btn" title="1단계씩 차근차근 보기와 전체 한눈에 보기를 전환합니다">📄 한눈에</button>
           <button type="button" id="fav-btn" class="fav-btn" aria-pressed="false">☆ 저장</button>
           <button type="button" id="save-shared-custom-btn" class="save-shared-btn hidden" title="공유받은 이 상황을 내 기기의 우리 반 목록에 저장합니다">📥 목록에 담기</button>
+          <button type="button" id="class-taught-btn" class="class-taught-btn hidden" aria-pressed="false" title="우리 반에서 함께 다룬 수업으로 체크합니다">🏫 수업 체크</button>
           <button type="button" id="board-mode-btn" class="board-mode-btn hidden">🖥️ 칠판</button>
           <div class="practice-more-wrap">
             <button type="button" id="practice-more-btn" class="practice-more-btn" aria-expanded="false" aria-controls="practice-more-menu" aria-haspopup="true">⋯ 도구</button>
@@ -605,7 +630,10 @@
       <div id="sec-roleplay" class="card roleplay-card board-section wiz-panel" data-board-group="2" data-wiz-step="3">
         <div class="card-head-row">
           <h3>🗣️ 내 말 만들어 보기</h3>
-          <span class="subtle-tag">클릭만 해도 완성돼요</span>
+          <div class="step3-head-actions">
+            <span class="subtle-tag">클릭만 해도 완성돼요</span>
+            <button type="button" id="asm-reset-btn" class="mini-btn" title="선택한 문장 조각을 처음 상태로 비웁니다">↺ 초기화</button>
+          </div>
         </div>
 
         <!-- 빈칸 공포 해소: 1탭 문장 조립 도우미 (감정 + 친구 입장 + 영역 맞춤 바라는 점) -->
@@ -656,8 +684,8 @@
           <p id="speech-coach-rehearsal-status" class="speech-coach-rehearsal-status hidden" aria-live="polite"></p>
         </div>
 
-        <details class="manual-steps-details" open>
-          <summary class="manual-steps-summary">✍️ 3단계로 자세히 써 보기 (선택)</summary>
+        <details class="manual-steps-details">
+          <summary class="manual-steps-summary">✍️ 3단계로 자세히 써 보기 (직접 수정·입력)</summary>
           <div class="steps" role="tablist" aria-label="3단계 말하기 연습">
             <button type="button" class="step active" data-step="1" role="tab" aria-selected="true">1. 내 마음 말하기</button>
             <button type="button" class="step" data-step="2" role="tab" aria-selected="false">2. 친구 입장 생각하기</button>
@@ -685,19 +713,19 @@
         </div>
       </div>
 
-      <!-- STEP 4: 예시 대화 · 역할 바꾸기 + 공감/질문 + 1줄 마무리 -->
+      <!-- STEP 4: 빠른 이동 바 + 예시 대화 · 2턴 분기 · 접이식 공감/질문 + 1줄 마무리 -->
+      <div id="step4-quick-jump" class="step4-quick-jump wiz-panel" data-wiz-step="4" role="navigation" aria-label="4단계 세부 활동 빠른 이동">
+        <button type="button" class="step4-jump-chip active" data-s4-jump="sec-dialogue">💬 예시 대화·역할극</button>
+        <button type="button" class="step4-jump-chip" data-s4-jump="branch-sim-card">🔀 2턴 분기 실험</button>
+        <button type="button" class="step4-jump-chip" data-s4-jump="sec-reflection">✍️ 1줄 마무리·완료</button>
+      </div>
+
       <div id="sec-dialogue" class="card board-section wiz-panel" data-board-group="2" data-wiz-step="4">
         <div class="card-head-row">
           <h3>💬 예시 대화 &amp; 역할 바꿔 보기</h3>
           <span id="role-status-badge" class="role-status-badge">지금 내 역할: 나</span>
         </div>
         <div class="scripts-section">
-          <div class="scripts-head-row">
-            <button type="button" id="inline-swap-btn" class="tts-btn">🔄 친구 입장으로 바꿔 보기</button>
-            <button type="button" id="roleplay-turn-btn" class="tts-btn" aria-label="내 차례에 직접 말해 보는 1인 번갈아 역할극">🎭 번갈아 말하기</button>
-            <button type="button" id="pair-roleplay-btn" class="tts-btn" aria-label="짝꿍과 태블릿 1대로 마주 보며 역할극">👥 짝꿍 2인 모드</button>
-            <button type="button" id="tts-scripts-btn" class="tts-btn" aria-label="예시 대화 소리 내어 듣기">🔊 대화 듣기</button>
-          </div>
           <div id="roleplay-turn-banner" class="roleplay-turn-banner hidden" role="status" aria-live="polite">
             <span id="roleplay-turn-text"></span>
             <div class="roleplay-turn-actions">
@@ -706,6 +734,12 @@
             </div>
           </div>
           <div id="scripts" class="chat-scripts"></div>
+          <div class="scripts-head-row scripts-controls-footer">
+            <button type="button" id="inline-swap-btn" class="tts-btn">🔄 친구 입장으로 바꿔 보기</button>
+            <button type="button" id="roleplay-turn-btn" class="tts-btn" aria-label="내 차례에 직접 말해 보는 1인 번갈아 역할극">🎭 번갈아 말하기</button>
+            <button type="button" id="pair-roleplay-btn" class="tts-btn" aria-label="짝꿍과 태블릿 1대로 마주 보며 역할극">👥 짝꿍 2인 모드</button>
+            <button type="button" id="tts-scripts-btn" class="tts-btn" aria-label="예시 대화 소리 내어 듣기">🔊 대화 듣기</button>
+          </div>
         </div>
       </div>
 
@@ -723,15 +757,19 @@
         <div id="branch-sim-coach" class="branch-sim-coach hidden" role="note" aria-live="polite"></div>
       </div>
 
-      <div class="card board-section wiz-panel" data-board-group="3" data-wiz-step="4">
-        <h3>공감 표현 예시</h3>
-        <ul id="empathy-list" class="styled-list"></ul>
-      </div>
-
-      <div class="card board-section wiz-panel" data-board-group="3" data-wiz-step="4">
-        <h3>생각해 볼 질문</h3>
-        <ul id="questions-list" class="styled-list"></ul>
-      </div>
+      <details id="step4-guide-details" class="card board-section wiz-panel step4-guide-details" data-board-group="3" data-wiz-step="4">
+        <summary class="step4-guide-summary">💡 공감 표현 예시 &amp; 생각해 볼 질문 더 보기</summary>
+        <div class="step4-guide-grid">
+          <div class="step4-guide-col">
+            <h4>공감 표현 예시</h4>
+            <ul id="empathy-list" class="styled-list"></ul>
+          </div>
+          <div class="step4-guide-col">
+            <h4>생각해 볼 질문</h4>
+            <ul id="questions-list" class="styled-list"></ul>
+          </div>
+        </div>
+      </details>
 
       <div id="sec-reflection" class="card reflection-card wiz-panel" data-wiz-step="4">
         <div class="card-head-row">
@@ -872,6 +910,7 @@
               <option value="급식시간">🍱 급식시간</option>
               <option value="쉬는 시간">⏰ 쉬는 시간</option>
               <option value="온라인·디지털">📱 온라인·디지털</option>
+              <option value="가정·방과 후">🏠 가정·방과 후</option>
             </select>
           </label>
           <label class="form-field">
@@ -943,6 +982,7 @@
         <button type="button" class="mini-btn" data-bundle-preset="group">👥 모둠 수업 추천 3종</button>
         <button type="button" class="mini-btn" data-bundle-preset="digital">📱 온라인·디지털 3종</button>
         <button type="button" class="mini-btn" data-bundle-preset="friends">👫 친구 관계 핵심 3종</button>
+        <button type="button" class="mini-btn" data-bundle-preset="home">🏠 가정·방과 후 3종</button>
       </div>
       <div class="bundle-search-row">
         <input type="text" id="bundle-search-input" maxlength="60" placeholder="추가할 상황 검색 (예: 단톡방, 약속)" aria-label="묶음 인쇄 상황 검색">
@@ -971,7 +1011,10 @@
             <option value="급식시간">🍱 급식시간</option>
             <option value="쉬는 시간">⏰ 쉬는 시간</option>
             <option value="온라인·디지털">📱 온라인·디지털</option>
+            <option value="가정·방과 후">🏠 가정·방과 후</option>
           </select>
+          <button type="button" id="challenge-speed-btn" class="mini-btn" aria-pressed="false" title="60초 타임어택 모드를 켜거나 끕니다">⏱ 60초 모드</button>
+          <span id="challenge-timer-pill" class="subtle-tag challenge-timer-pill hidden">⏱ 60초</span>
           <span id="challenge-progress-pill" class="subtle-tag">1 / 5</span>
           <span id="challenge-combo-pill" class="challenge-combo-pill">🔥 0콤보</span>
         </div>
@@ -979,11 +1022,17 @@
 
       <div id="challenge-play-view" class="challenge-play-view">
         <div class="challenge-prompt-box">
-          <span id="challenge-cat-badge" class="cat-badge"></span>
+          <div class="challenge-prompt-head">
+            <span id="challenge-cat-badge" class="cat-badge"></span>
+            <button type="button" id="challenge-tts-btn" class="mini-btn" aria-label="챌린지 문제 소리 내어 듣기">🔊 문제 듣기</button>
+          </div>
           <strong id="challenge-sc-title" class="challenge-sc-title"></strong>
           <p id="challenge-sc-sit" class="challenge-sc-sit"></p>
         </div>
-        <p class="challenge-question-label">이 상황에서 상처 주지 않고 내 마음을 전하는 말은?</p>
+        <div class="challenge-q-row">
+          <p class="challenge-question-label">이 상황에서 상처 주지 않고 내 마음을 전하는 말은?</p>
+          <span class="challenge-kbd-hint">키보드 1 · 2 선택 · Enter 다음</span>
+        </div>
         <div id="challenge-choices" class="challenge-choices"></div>
         <div id="challenge-feedback" class="challenge-feedback hidden" role="status" aria-live="polite"></div>
         <div class="modal-btn-row">
@@ -1057,7 +1106,7 @@
         <span>뽑기 범위</span>
         <select id="roulette-pool-select">
           <option value="all">🌈 전체 상황 (우리 반 포함)</option>
-          <option value="recommended">⭐ 수업 추천 상황 28종</option>
+          <option value="recommended">⭐ 수업 추천 상황 32종</option>
           <option value="친구 관계">👫 친구 관계</option>
           <option value="모둠 활동">👥 모둠 활동</option>
           <option value="수업 중">📚 수업 중</option>
@@ -1065,6 +1114,7 @@
           <option value="급식시간">🍱 급식시간</option>
           <option value="쉬는 시간">⏰ 쉬는 시간</option>
           <option value="온라인·디지털">📱 온라인·디지털</option>
+          <option value="가정·방과 후">🏠 가정·방과 후</option>
         </select>
       </label>
       <div id="roulette-display" class="roulette-display" aria-live="polite">
@@ -1174,10 +1224,11 @@
   <div id="growth-report-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="growth-report-title">
     <div class="modal-content modal-wide">
       <h3 id="growth-report-title">🏆 나의 성장 리포트 &amp; 수료증</h3>
-      <p class="modal-desc">지금까지 이 기기에서 연습한 7개 영역 기록과 마음 변화, 배지를 한눈에 확인하고 A4 수료증으로 인쇄할 수 있어요.</p>
+      <p class="modal-desc">지금까지 이 기기에서 연습한 8개 영역 기록과 연속 습관, 마음 변화, 배지를 한눈에 확인하고 A4 수료증으로 인쇄할 수 있어요.</p>
       <div id="report-kpi-grid" class="report-kpi-grid"></div>
+      <div id="report-streak-box" class="report-streak-box"></div>
       <div class="report-section">
-        <strong class="report-section-title">🌸 7개 영역별 연습 현황</strong>
+        <strong class="report-section-title">🌸 8개 영역별 연습 현황 <small>(영역을 누르면 바로 연습으로 이동해요)</small></strong>
         <div id="report-category-bars" class="report-category-bars"></div>
       </div>
       <div class="report-section">
@@ -1185,8 +1236,9 @@
         <div id="report-mood-summary" class="report-mood-summary"></div>
       </div>
       <div class="report-section">
-        <strong class="report-section-title">🏅 공감 배지 도감</strong>
+        <strong class="report-section-title">🏅 공감 배지 도감 <small>(배지를 누르면 획득 방법을 볼 수 있어요)</small></strong>
         <div id="report-badge-grid" class="report-badge-grid"></div>
+        <p id="report-badge-hint" class="report-badge-hint hidden" role="status" aria-live="polite"></p>
       </div>
       <label class="form-field report-cert-field">
         <span>수료증에 들어갈 이름 또는 학급·번호 <small>(선택 · 비워 두면 인쇄 후 손글씨 칸으로 나와요)</small></span>
@@ -1247,6 +1299,77 @@
     </div>
   </div>
 
+  <!-- ✍️ 자유 입력 '내 고민 나-전달법 변환기(말 바꾸기 스튜디오)' 모달 -->
+  <div id="studio-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="studio-modal-title">
+    <div class="modal-content modal-wide">
+      <h3 id="studio-modal-title">✍️ 내 고민 나-전달법 변환기</h3>
+      <p class="modal-desc">방금 겪은 속상한 일을 자유롭게 적어 보세요. 상처 주는 말은 부드럽게 다듬어 주고, 따뜻한 마음 쪽지로 저장·인쇄할 수 있어요.</p>
+      <div id="studio-preset-bar" class="custom-template-bar" role="group" aria-label="빠른 예시 불러오기">
+        <span class="custom-template-label">⚡ 예시로 연습:</span>
+      </div>
+      <div class="custom-form">
+        <div class="form-row-2">
+          <label class="form-field">
+            <span>전하고 싶은 사람</span>
+            <input type="text" id="studio-recipient-input" maxlength="20" value="친구에게" placeholder="예: 친구에게, 동생에게, 부모님께">
+          </label>
+          <label class="form-field">
+            <span>솔직히 하고 싶었던 말 <small>(선택)</small></span>
+            <input type="text" id="studio-raw-input" maxlength="180" placeholder="예: 너 왜 맨날 나만 놀려! 진짜 짜증 나!">
+          </label>
+        </div>
+        <label class="form-field">
+          <span>1) 있었던 사실 <small>(비난 빼고 무슨 일이었는지)</small></span>
+          <input type="text" id="studio-fact-input" maxlength="140" placeholder="예: 내가 싫다고 했는데도 계속 별명을 부를 때">
+        </label>
+        <div class="form-field">
+          <span>2) 내 마음 고르기</span>
+          <div id="studio-feeling-chips" class="assembler-chips"></div>
+        </div>
+        <label class="form-field">
+          <span>3) 바라는 점 · 부탁 <small>(다음에 이렇게 해 줬으면)</small></span>
+          <input type="text" id="studio-request-input" maxlength="140" placeholder="예: 내가 싫어하는 장난은 멈춰 줬으면 좋겠어">
+        </label>
+      </div>
+      <div id="studio-coach-card" class="studio-coach-card is-idle" role="status" aria-live="polite">
+        <div class="studio-coach-head">
+          <strong id="studio-coach-temp">🌡️ 36.5°C · 대기 중</strong>
+          <div class="studio-coach-btns">
+            <button type="button" id="studio-auto-fix-btn" class="mini-btn primary hidden">✨ 부드러운 말로 다듬기</button>
+            <button type="button" id="studio-tts-btn" class="mini-btn" disabled>🔊 들어보기</button>
+          </div>
+        </div>
+        <p id="studio-output-text" class="studio-output-text">위 칸을 채우거나 예시를 누르면 나-전달법 문장이 완성돼요!</p>
+        <p id="studio-coach-tip" class="studio-coach-tip"></p>
+      </div>
+      <div class="modal-btn-row studio-modal-actions">
+        <button type="button" id="studio-copy-btn" class="modal-secondary-btn">📋 문장 복사</button>
+        <button type="button" id="studio-png-btn" class="modal-secondary-btn">🖼️ 마음 쪽지 PNG</button>
+        <button type="button" id="studio-print-btn" class="modal-primary-btn">🖨️ A4 화해 쪽지 인쇄</button>
+        <button type="button" id="close-studio-modal-btn" class="modal-secondary-btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🏫 교사용 '우리 반 수업 진도 일지' 모달 -->
+  <div id="class-log-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="class-log-title">
+    <div class="modal-content modal-wide">
+      <h3 id="class-log-title">🏫 우리 반 수업 진도 &amp; 창체·인성 일지</h3>
+      <p class="modal-desc">교사용 모드에서 ‘수업 완료 ✓’로 표시한 상황을 날짜·영역별로 모아 창체·인성교육 누가 기록 초안으로 복사하거나 A4로 인쇄할 수 있어요.</p>
+      <label class="form-field">
+        <span>학급명 <small>(예: 5학년 2반)</small></span>
+        <input type="text" id="class-log-name-input" maxlength="30" value="우리 반">
+      </label>
+      <div id="class-log-summary" class="pack-summary-box"></div>
+      <div id="class-log-list" class="class-log-list"></div>
+      <div class="modal-btn-row">
+        <button type="button" id="copy-class-log-btn" class="modal-secondary-btn">📋 창체·인성 일지 복사</button>
+        <button type="button" id="print-class-log-btn" class="modal-primary-btn">🖨️ A4 수업 일지 인쇄</button>
+        <button type="button" id="close-class-log-btn" class="modal-secondary-btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
   <div id="reset-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
     <div class="modal-content">
       <h3 id="reset-modal-title">연습 기록을 모두 지울까요?</h3>
@@ -1261,6 +1384,7 @@
   <div id="toast" class="toast hidden" role="status" aria-live="polite">
     <span id="toast-text"></span>
     <button type="button" id="toast-action-btn" class="toast-action-btn hidden"></button>
+    <button type="button" id="toast-close-btn" class="toast-close-btn" aria-label="알림 닫기">✕</button>
   </div>
 
   <footer>

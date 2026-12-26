@@ -15,6 +15,7 @@ const EXPECTED_CATEGORIES = [
   '급식시간',
   '쉬는 시간',
   '온라인·디지털',
+  '가정·방과 후',
 ];
 
 const ALLOWED_EMOTIONS = new Set([

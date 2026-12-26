@@ -1718,9 +1718,6 @@ footer p:first-child::before { content: "🔒 "; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.4rem;
   }
-  .welcome-secondary-row .welcome-secondary-btn.is-teacher {
-    grid-column: 1 / -1;
-  }
   .welcome-secondary-btn {
     padding: 0.56rem 0.5rem;
     font-size: 0.82rem;
@@ -1729,4 +1726,186 @@ footer p:first-child::before { content: "🔒 "; }
     padding: 0.72rem;
   }
 }
+
+/* ===== v12 탐색 1줄 카테고리 레일(A1) · 모바일 접이식 필터 서랍(A2) · 수업 완료 배지(B3) · 4버튼 웰컴 ===== */
+.welcome-secondary-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.welcome-secondary-btn.is-studio,
+.ghost-cta-btn.is-studio {
+  background: #fff5f8;
+  border-color: #f3b5ca;
+  color: #b9285b;
+}
+.welcome-secondary-btn.is-studio:hover,
+.ghost-cta-btn.is-studio:hover {
+  background: #ffe8f0;
+  border-color: #e66894;
+}
+
+.taught-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: #e0f7f3;
+  color: #0f6b5a;
+  white-space: nowrap;
+}
+
+.mobile-filter-toggle-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  padding: 0 0.78rem;
+  min-height: 42px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mobile-filter-toggle-btn.is-open,
+.mobile-filter-toggle-btn.has-selection {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+.explore-advanced-filters {
+  display: contents;
+}
+.explore-select-row {
+  display: inline-flex;
+  align-items: stretch;
+  gap: 0.45rem;
+  flex-shrink: 0;
+}
+.explore-advanced-filters .quick-filter-meta-row {
+  flex: 1 1 100%;
+  margin-top: 0.08rem;
+}
+
+/* A1: 데스크톱 10개 카테고리 탭 1줄 정렬 + 오버플로우 시 가로 스크롤 */
+.category-rail-wrap {
+  position: relative;
+  margin-bottom: 0.72rem;
+}
+.category-rail-wrap .category-rail {
+  margin-bottom: 0;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  gap: 0.24rem;
+  padding: 0.08rem 0.04rem 0.2rem;
+}
+.category-rail-wrap .category-rail::-webkit-scrollbar {
+  display: none;
+}
+.category-rail .filter-btn {
+  padding: 0.38rem 0.46rem;
+  font-size: 0.775rem;
+  letter-spacing: -0.028em;
+}
+
+@media (max-width: 900px) {
+  .welcome-secondary-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .explore-header {
+    margin-bottom: 0.36rem;
+  }
+  .explore-title-row {
+    gap: 0.32rem;
+    margin-bottom: 0.32rem;
+  }
+  .explore-title-row .section-title {
+    font-size: 1.02rem;
+    margin: 0;
+  }
+  .collection-tabs {
+    padding: 0.18rem;
+    gap: 0.22rem;
+  }
+  .collection-tab-btn {
+    padding: 0.26rem 0.56rem;
+    font-size: 0.78rem;
+  }
+  .search-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.38rem;
+    margin-bottom: 0.34rem;
+  }
+  .search-toolbar .search-box {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .mobile-filter-toggle-btn {
+    display: inline-flex;
+    min-height: 40px;
+  }
+  .explore-advanced-filters {
+    display: none;
+    flex: 1 1 100%;
+    flex-direction: column;
+    gap: 0.48rem;
+    padding: 0.62rem 0.7rem;
+    border-radius: 14px;
+    background: var(--surface-1);
+    border: 1.5px solid var(--border);
+    box-shadow: var(--shadow-sm);
+  }
+  .explore-advanced-filters.is-open {
+    display: flex;
+  }
+  .explore-select-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    width: 100%;
+  }
+  .explore-select-row .sort-select,
+  .explore-select-row .emotion-toggle-btn {
+    flex: 1 1 calc(50% - 0.25rem);
+    min-width: 0;
+  }
+  .explore-select-row .emotion-toggle-btn {
+    flex: 1 1 100%;
+  }
+  .category-rail-wrap {
+    margin-bottom: 0.34rem;
+  }
+  .category-rail-wrap::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0.16rem;
+    width: 28px;
+    pointer-events: none;
+    background: linear-gradient(90deg, rgba(255, 248, 250, 0) 0%, var(--bg) 92%);
+  }
+  .category-rail-wrap .category-rail {
+    padding-right: 1.6rem;
+  }
+  .category-rail .filter-btn {
+    padding: 0.36rem 0.66rem;
+    font-size: 0.8rem;
+    min-height: 34px;
+  }
+}
+
 

@@ -41,6 +41,10 @@ export function createPracticeController(ctx) {
     if (detailsEl && !isGuidedActive) {
       detailsEl.open = true;
     }
+    const step4Guide = document.getElementById('step4-guide-details');
+    if (step4Guide && ctx.isBoardMode()) {
+      step4Guide.open = true;
+    }
 
     updateCompareDisplayMode();
 
@@ -308,6 +312,12 @@ export function createPracticeController(ctx) {
       { label: '3. 좋은 말', text: stepInputs[3]?.trim() },
     ].filter(r => r.text);
 
+    const asmPreviewVisible = Boolean(
+      ctx.isGuidedMode()
+      && !ctx.isBoardMode()
+      && !document.getElementById('assembler-preview')?.classList.contains('hidden'),
+    );
+    box.classList.toggle('is-compact-bar', asmPreviewVisible);
     body.innerHTML = rows
       .map(r => `<div class="summary-line"><span class="summary-label">${escapeHtml(r.label)}</span><p>${escapeHtml(r.text)}</p></div>`)
       .join('');
@@ -327,6 +337,11 @@ export function createPracticeController(ctx) {
     const sentence3 = asmRequest ? `다음에는 ${asmRequest}.` : '';
     const combined = [sentence1, sentence2, sentence3].filter(Boolean).join(' ');
 
+    if (prev) {
+      prev.innerHTML = `<span class="asm-done-tag">✨ 완성된 나의 말</span><p>“${escapeHtml(combined)}”</p>`;
+      prev.classList.remove('hidden');
+    }
+
     if (sentence1) stepInputs[1] = sentence1.slice(0, MAX_STEP_LEN);
     if (sentence2) stepInputs[2] = sentence2.slice(0, MAX_STEP_LEN);
     if (sentence3) stepInputs[3] = sentence3.slice(0, MAX_STEP_LEN);
@@ -343,11 +358,6 @@ export function createPracticeController(ctx) {
     if (inputEl && (currentStep === 1 || currentStep === 2 || currentStep === 3)) {
       inputEl.value = stepInputs[currentStep] || '';
       ctx.updateCharCounter('step-char-counter', inputEl.value.length, MAX_STEP_LEN);
-    }
-
-    if (prev) {
-      prev.innerHTML = `<span class="asm-done-tag">✨ 완성된 나의 말</span><p>“${escapeHtml(combined)}”</p>`;
-      prev.classList.remove('hidden');
     }
   }
 
@@ -522,6 +532,34 @@ export function createPracticeController(ctx) {
     ctx.renderDashboard(true);
   }
 
+  function clearAssemblerAndSteps() {
+    clearTimeout(stepAutosaveTimer);
+    asmFeeling = '';
+    asmPeer = '';
+    asmRequest = '';
+    document.querySelectorAll('.asm-chip').forEach(c => c.classList.remove('active'));
+    const prev = document.getElementById('assembler-preview');
+    if (prev) {
+      prev.innerHTML = '';
+      prev.classList.add('hidden');
+    }
+    stepInputs = { 1: '', 2: '', 3: '' };
+    const inputEl = document.getElementById('step-input');
+    if (inputEl) {
+      inputEl.value = '';
+      ctx.updateCharCounter('step-char-counter', 0, MAX_STEP_LEN);
+    }
+    persistStepInputs();
+    updateStepTabsState();
+    renderDialogueSummary();
+    syncPrintSteps();
+    updateJumpNavCompletion();
+    ctx.onSyncSpeechCoach();
+    ctx.onSyncBranchDraft();
+    ctx.renderDashboard(true);
+    ctx.showToast('↺ 만든 문장 조각을 초기화했어요.');
+  }
+
   function bindEvents() {
     document.querySelectorAll('.wiz-step-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -542,6 +580,18 @@ export function createPracticeController(ctx) {
         const targetId = btn.dataset.jump;
         const target = targetId && document.getElementById(targetId);
         document.querySelectorAll('.jump-btn').forEach(b => b.classList.toggle('active', b === btn));
+        if (target) {
+          const y = target.getBoundingClientRect().top + window.scrollY - 78;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+      });
+    });
+
+    document.querySelectorAll('.step4-jump-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const targetId = chip.dataset.s4Jump;
+        const target = targetId && document.getElementById(targetId);
+        document.querySelectorAll('.step4-jump-chip').forEach(c => c.classList.toggle('active', c === chip));
         if (target) {
           const y = target.getBoundingClientRect().top + window.scrollY - 78;
           window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
@@ -593,7 +643,9 @@ export function createPracticeController(ctx) {
       updateCompareCover();
     });
 
-    // Step 3 문장 조립기 & 대화 정리
+    // Step 3 문장 조립기 · 1클릭 초기화 · 대화 정리
+    document.getElementById('asm-reset-btn')?.addEventListener('click', clearAssemblerAndSteps);
+
     document.getElementById('sentence-assembler')?.addEventListener('click', e => {
       const feelingBtn = e.target.closest('[data-asm-feeling]');
       if (feelingBtn) {
