@@ -1744,6 +1744,10 @@ export function createFeaturesController(ctx) {
       }
       const uncheckBtn = e.target.closest('[data-log-uncheck]');
       if (uncheckBtn) {
+        if (ctx.isMemoryMode()) {
+          ctx.showToast('🔒 공용 기기(기록 안 함) 모드에서는 수업 진도를 변경할 수 없어요.');
+          return;
+        }
         toggleClassTaught(uncheckBtn.dataset.logUncheck);
         renderClassLogModal();
         updateClassTaughtBadge();
@@ -1754,6 +1758,20 @@ export function createFeaturesController(ctx) {
     document.getElementById('copy-class-log-btn')?.addEventListener('click', copyClassLog);
     document.getElementById('print-class-log-btn')?.addEventListener('click', printClassLog);
     document.getElementById('close-class-log-btn')?.addEventListener('click', () => ctx.closeModal('class-log-modal'));
+  }
+
+  function resetStudioForm() {
+    const setVal = (id, v) => {
+      const el = document.getElementById(id);
+      if (el) el.value = v;
+    };
+    setVal('studio-recipient-input', '친구에게');
+    setVal('studio-raw-input', '');
+    setVal('studio-fact-input', '');
+    setVal('studio-request-input', '');
+    studioFeeling = '';
+    syncStudioFeelingChipsUI();
+    updateStudioPreview();
   }
 
   function resetAllTransient() {
@@ -1775,8 +1793,27 @@ export function createFeaturesController(ctx) {
     pairRoleplayState = null;
     lastSpeechCoach = null;
     lastGrowthReport = null;
-    studioFeeling = '';
-    syncStudioFeelingChipsUI();
+    resetStudioForm();
+    const certNameEl = document.getElementById('cert-student-name');
+    if (certNameEl) certNameEl.value = '';
+    const badgeHintEl = document.getElementById('report-badge-hint');
+    if (badgeHintEl) {
+      badgeHintEl.textContent = '';
+      badgeHintEl.classList.add('hidden');
+    }
+    document.querySelectorAll('#report-badge-grid .report-badge-chip.is-selected').forEach(el => {
+      el.classList.remove('is-selected');
+    });
+    const branchLog = document.getElementById('branch-sim-log');
+    if (branchLog) branchLog.innerHTML = '';
+    const branchOpts = document.getElementById('branch-sim-options');
+    if (branchOpts) branchOpts.innerHTML = '';
+    const branchCoach = document.getElementById('branch-sim-coach');
+    if (branchCoach) {
+      branchCoach.textContent = '';
+      branchCoach.classList.add('hidden');
+    }
+    updateSpeechCoachUI('');
     closeGlossaryTip();
   }
 
@@ -1800,6 +1837,7 @@ export function createFeaturesController(ctx) {
     updateClassTaughtBadge,
     updateClassTaughtButton,
     renderStudioCardCanvas,
+    resetStudioForm,
     handleImportCustomPack,
     buildCustomPackPayload: (name) => buildCustomPackPayload(ctx.getCustomScenarios(), name),
     resetAllTransient,

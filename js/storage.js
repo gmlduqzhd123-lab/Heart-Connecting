@@ -2,6 +2,7 @@
 import {
   STORAGE_PREFIX,
   STORAGE_KEYS,
+  TEACHER_CLASSROOM_KEYS,
   MAX_CUSTOM_SCENARIOS,
   CATEGORY_ORDER,
   ALLOWED_EMOTIONS,
@@ -70,7 +71,7 @@ export function migrateLegacyStorage() {
 }
 
 export function getStorage(key, fallback) {
-  if (memoryModeFlag && key !== STORAGE_KEYS.settings) return fallback;
+  if (memoryModeFlag && key !== STORAGE_KEYS.settings && !TEACHER_CLASSROOM_KEYS.has(key)) return fallback;
   try {
     const raw = localStorage.getItem(key);
     return raw === null ? fallback : JSON.parse(raw);
@@ -109,12 +110,25 @@ export function getStepsKey(id) {
   return `${STORAGE_PREFIX}steps_${id}`;
 }
 
-export function snapshotProgressStorage() {
+function isStudentProgressKey(k) {
+  return Boolean(
+    k
+      && k.startsWith(STORAGE_PREFIX)
+      && k !== STORAGE_KEYS.settings
+      && k !== STORAGE_KEYS.migrated
+      && !TEACHER_CLASSROOM_KEYS.has(k)
+  );
+}
+
+export function snapshotProgressStorage(includeClassroom = true) {
   const snap = {};
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith(STORAGE_PREFIX) && k !== STORAGE_KEYS.settings && k !== STORAGE_KEYS.migrated) {
+      const keep = includeClassroom
+        ? (k && k.startsWith(STORAGE_PREFIX) && k !== STORAGE_KEYS.settings && k !== STORAGE_KEYS.migrated)
+        : isStudentProgressKey(k);
+      if (keep) {
         snap[k] = localStorage.getItem(k);
       }
     }
@@ -122,16 +136,41 @@ export function snapshotProgressStorage() {
   return snap;
 }
 
-export function wipeProgressStorage(preserveCustom = false) {
+export function snapshotStudentProgressStorage() {
+  return snapshotProgressStorage(false);
+}
+
+export function hasAnyStudentProgressStorage() {
   try {
-    const keys = Object.keys(localStorage).filter(
-      k => k.startsWith(STORAGE_PREFIX)
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (isStudentProgressKey(k)) return true;
+    }
+  } catch {}
+  return false;
+}
+
+export function wipeProgressStorage(preserveClassroom = false) {
+  try {
+    const toRemove = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (
+        k
+        && k.startsWith(STORAGE_PREFIX)
         && k !== STORAGE_KEYS.settings
         && k !== STORAGE_KEYS.migrated
-        && (!preserveCustom || k !== STORAGE_KEYS.customScenarios)
-    );
-    keys.forEach(k => localStorage.removeItem(k));
+        && (!preserveClassroom || !TEACHER_CLASSROOM_KEYS.has(k))
+      ) {
+        toRemove.push(k);
+      }
+    }
+    toRemove.forEach(k => localStorage.removeItem(k));
   } catch {}
+}
+
+export function wipeStudentProgressStorage() {
+  wipeProgressStorage(true);
 }
 
 // ===== 우리 반 커스텀 시나리오 정규화 · 저장 · URL 공유 인코딩 =====
@@ -213,7 +252,6 @@ export function sanitizeCustomScenario(input, idOverride = null) {
 }
 
 export function loadCustomScenarios() {
-  if (memoryModeFlag) return [];
   const raw = getStorage(STORAGE_KEYS.customScenarios, []);
   if (!Array.isArray(raw)) return [];
   return raw.map(item => sanitizeCustomScenario(item, item?.id)).filter(Boolean).slice(0, MAX_CUSTOM_SCENARIOS);

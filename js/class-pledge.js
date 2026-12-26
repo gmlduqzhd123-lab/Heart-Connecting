@@ -24,7 +24,6 @@ export function sanitizeClassPledge(input) {
 }
 
 export function loadClassPledge() {
-  if (isMemoryMode()) return sanitizeClassPledge(null);
   const saved = getStorage(STORAGE_KEYS.classPledge, null);
   return sanitizeClassPledge(saved);
 }

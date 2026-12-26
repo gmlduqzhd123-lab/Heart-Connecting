@@ -21,8 +21,9 @@ import {
   setStorage,
   setRawStorage,
   getReflectionKey,
-  snapshotProgressStorage,
-  wipeProgressStorage,
+  snapshotStudentProgressStorage,
+  wipeStudentProgressStorage,
+  hasAnyStudentProgressStorage,
   loadCustomScenarios,
   encodeCustomScenarioShare,
   decodeCustomScenarioShare,
@@ -829,7 +830,7 @@ function renderDashboard(celebrateNew = false) {
   if (favBadge) favBadge.textContent = String(favs);
   if (refBadge) refBadge.textContent = String(reflectionCount);
 
-  const hasAnySaved = !memoryMode && (opened.length > 0 || completed.length > 0 || reflectionCount > 0 || favs > 0 || stepsCount > 0 || customScenarios.length > 0);
+  const hasAnySaved = !memoryMode && (opened.length > 0 || completed.length > 0 || reflectionCount > 0 || favs > 0 || stepsCount > 0 || hasAnyStudentProgressStorage());
   document.getElementById('reset-data-btn')?.classList.toggle('hidden', !hasAnySaved);
   document.getElementById('settings-reset-row')?.classList.toggle('hidden', !hasAnySaved);
 
@@ -1278,9 +1279,14 @@ function undoClearHeartConnectingData() {
 
 function clearAllHeartConnectingData() {
   clearTimeout(undoClearTimer);
-  const snap = snapshotProgressStorage();
+  const snap = snapshotStudentProgressStorage();
   const hasSnapshot = Object.keys(snap).length > 0;
-  wipeProgressStorage(false);
+  wipeStudentProgressStorage();
+  features.resetStudioForm();
+  const certNameEl = document.getElementById('cert-student-name');
+  if (certNameEl) certNameEl.value = '';
+  const printPort = document.getElementById('print-portfolio');
+  if (printPort) printPort.innerHTML = '';
   welcomeForceOpen = false;
   rebuildScenarios(true);
   renderDashboard(false);
@@ -1291,13 +1297,13 @@ function clearAllHeartConnectingData() {
     undoClearTimer = setTimeout(() => {
       lastClearedSnapshot = null;
     }, 10000);
-    showToast('🧹 마음잇기 연습 기록을 모두 지웠어요.', {
+    showToast('🧹 학생 연습 기록을 모두 지웠어요. (교사 자료는 유지돼요)', {
       actionLabel: '↩️ 되돌리기',
       duration: 10000,
       onAction: undoClearHeartConnectingData,
     });
   } else {
-    showToast('🧹 마음잇기 연습 기록을 모두 지웠어요.');
+    showToast('🧹 학생 연습 기록을 모두 지웠어요. (교사 자료는 유지돼요)');
   }
 }
 
@@ -1316,7 +1322,8 @@ function switchToNextStudent() {
   setSettingsOpen(false);
   if (openModalId) closeModal(openModalId);
 
-  wipeProgressStorage(false);
+  // 학생 개인 연습 기록만 비우고, 교사·학급 공용 자산(우리 반 상황·수업 체크·학급 약속)은 보존한다.
+  wipeStudentProgressStorage();
   rebuildScenarios(true);
 
   currentScenario = null;
@@ -1332,6 +1339,12 @@ function switchToNextStudent() {
   if (stepInputEl) stepInputEl.value = '';
   syncPrintReflection('');
   practice.syncPrintSteps();
+  const printPort = document.getElementById('print-portfolio');
+  if (printPort) printPort.innerHTML = '';
+  ['import-backup-file', 'import-pack-file'].forEach(id => {
+    const fileEl = document.getElementById(id);
+    if (fileEl) fileEl.value = '';
+  });
   setAutosaveStatus('', false);
   document.getElementById('save-message')?.classList.add('hidden');
   document.getElementById('encourage')?.classList.add('hidden');
@@ -1355,7 +1368,8 @@ function switchToNextStudent() {
   showIntro(true, { skipSave: true, scrollToTop: true });
   explore.resetAllFilters();
   renderDashboard(false);
-  showToast('👤 이전 학생의 화면과 기록을 비웠어요. 다음 학생이 바로 시작할 수 있어요!', { duration: 3600 });
+  features.updateClassTaughtButton();
+  showToast('👤 이전 학생의 입력과 연습 기록을 비웠어요. (교사 상황·수업 체크·학급 약속은 유지돼요)', { duration: 4000 });
 }
 
 // ===== JSON 백업/복원 래퍼 =====
