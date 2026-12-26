@@ -548,6 +548,10 @@ export function createTeacherController(ctx) {
     clearTimeout(undoCustomDeleteTimer);
     lastDeletedCustom = null;
     editingCustomId = null;
+    ['custom-title', 'custom-situation', 'custom-harsh', 'custom-kind', 'custom-questions', 'bundle-search-input'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
     if (boardMode) toggleBoardMode(false);
   }
 

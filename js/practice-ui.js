@@ -716,6 +716,26 @@ export function createPracticeController(ctx) {
     asmRequest = '';
     quizSolved = false;
     kindHidden = false;
+    const stepInputEl = document.getElementById('step-input');
+    if (stepInputEl) stepInputEl.value = '';
+    const prevEl = document.getElementById('assembler-preview');
+    if (prevEl) {
+      prevEl.textContent = '';
+      prevEl.classList.add('hidden');
+    }
+    const summaryEl = document.getElementById('dialogue-summary');
+    if (summaryEl) {
+      summaryEl.classList.add('hidden');
+      summaryEl.classList.remove('is-compact-bar');
+    }
+    const summaryBody = document.getElementById('dialogue-summary-body');
+    if (summaryBody) summaryBody.innerHTML = '';
+    const printSteps = document.getElementById('print-steps-box');
+    if (printSteps) printSteps.innerHTML = '';
+    const manualDetails = document.querySelector('.manual-steps-details');
+    if (manualDetails) manualDetails.open = false;
+    const guideDetails = document.getElementById('step4-guide-details');
+    if (guideDetails) guideDetails.open = false;
   }
 
   return {

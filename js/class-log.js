@@ -20,7 +20,6 @@ export function sanitizeClassTaughtMap(raw) {
 }
 
 export function loadClassTaughtMap() {
-  if (isMemoryMode()) return {};
   return sanitizeClassTaughtMap(getStorage(STORAGE_KEYS.classTaught, {}));
 }
 

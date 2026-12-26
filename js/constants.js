@@ -19,6 +19,13 @@ export const STORAGE_KEYS = {
   migrated: `${STORAGE_PREFIX}migrated_v2`,
 };
 
+// 교사·학급 공용 자산 키: 공용 기기 '다음 학생 시작'이나 학생 연습 기록 초기화 시에도 보존한다.
+export const TEACHER_CLASSROOM_KEYS = new Set([
+  STORAGE_KEYS.customScenarios,
+  STORAGE_KEYS.classTaught,
+  STORAGE_KEYS.classPledge,
+]);
+
 export const GLOSSARY_TERMS = {
   '너-전달법': {
     title: '⚡ 너-전달법 (비난하는 말)',

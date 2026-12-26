@@ -1169,6 +1169,109 @@ async function runSuite() {
   await page.click('#close-challenge-btn');
   check(speedTimerVisible && (nextProgressText || '').includes('2 / 5'), `v12 챌린지 60초 타임어택 타이머 및 키보드 1/Enter 빠른 풀이 (${nextProgressText})`);
 
+  // v12-9) 🔒 공용 기기 핵심 안전성 회귀 검증:
+  // '다음 학생 시작' 클릭 시 ① 이전 학생의 스튜디오 고민 입력·미리보기·수료증 이름·성찰·인쇄 DOM은 100% 비우고
+  // ② 교사가 만든 우리 반 상황·수업 체크·학급 약속은 100% 보존되는지(일반 모드 + 공용 기기 모드 + 새로고침) 검증
+  await page.click('#dash-studio-btn');
+  await page.waitForSelector('#studio-modal:not(.hidden)');
+  await page.fill('#studio-recipient-input', '민수에게');
+  await page.fill('#studio-raw-input', '이전 학생 A의 민감한 실제 고민 초안');
+  await page.fill('#studio-fact-input', '쉬는 시간에 내 비밀을 다른 친구들에게 말했을 때');
+  await page.locator('#studio-feeling-chips [data-studio-feeling="속상했어"]').click();
+  await page.fill('#studio-request-input', '비밀은 꼭 지켜 줬으면 좋겠어');
+  await page.waitForTimeout(60);
+  await page.click('#close-studio-modal-btn');
+
+  // 일반 모드에서 '다음 학생 시작' 실행
+  await page.click('#settings-btn');
+  await page.click('#next-student-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+  await page.waitForTimeout(80);
+
+  const afterStudentSwitch = await page.evaluate(() => {
+    const teacherKeys = new Set(['hc_custom_scenarios', 'hc_class_taught', 'hc_class_pledge']);
+    const remainingStudentKeys = Object.keys(localStorage).filter(
+      k => k.startsWith('hc_') && k !== 'hc_settings' && k !== 'hc_migrated_v2' && !teacherKeys.has(k)
+    );
+    return {
+      remainingStudentKeys,
+      studioRecipient: document.getElementById('studio-recipient-input')?.value || '',
+      studioRaw: document.getElementById('studio-raw-input')?.value || '',
+      studioFact: document.getElementById('studio-fact-input')?.value || '',
+      studioReq: document.getElementById('studio-request-input')?.value || '',
+      studioOut: document.getElementById('studio-output-text')?.textContent || '',
+      studioActiveChips: document.querySelectorAll('#studio-feeling-chips .active').length,
+      certName: document.getElementById('cert-student-name')?.value || '',
+      printPortHtml: (document.getElementById('print-portfolio')?.innerHTML || '').trim(),
+      customCount: JSON.parse(localStorage.getItem('hc_custom_scenarios') || '[]').length,
+      taughtCount: Object.keys(JSON.parse(localStorage.getItem('hc_class_taught') || '{}')).length,
+      pledgeClass: JSON.parse(localStorage.getItem('hc_class_pledge') || '{}').className || '',
+      taughtBadgeText: document.getElementById('class-taught-badge')?.textContent || '',
+      customBadgeVisible: !document.getElementById('custom-cat-btn')?.classList.contains('hidden'),
+    };
+  });
+  check(
+    afterStudentSwitch.remainingStudentKeys.length === 0
+      && afterStudentSwitch.studioRecipient === '친구에게'
+      && afterStudentSwitch.studioRaw === ''
+      && afterStudentSwitch.studioFact === ''
+      && afterStudentSwitch.studioReq === ''
+      && !afterStudentSwitch.studioOut.includes('비밀')
+      && afterStudentSwitch.studioActiveChips === 0
+      && afterStudentSwitch.certName === ''
+      && afterStudentSwitch.printPortHtml === '',
+    `공용 기기 '다음 학생 시작' 시 스튜디오 고민 입력·미리보기·수료증 이름·인쇄 DOM·학생 키 완전 삭제`,
+  );
+  check(
+    afterStudentSwitch.customCount >= 2
+      && afterStudentSwitch.taughtCount >= 1
+      && afterStudentSwitch.pledgeClass === '5학년 2반'
+      && Number(afterStudentSwitch.taughtBadgeText) >= 1
+      && afterStudentSwitch.customBadgeVisible,
+    `공용 기기 '다음 학생 시작' 후 교사 자료(우리 반 상황 ${afterStudentSwitch.customCount}개·수업 체크 ${afterStudentSwitch.taughtCount}개·학급 약속 '${afterStudentSwitch.pledgeClass}') 100% 보존`,
+  );
+
+  // 공용 기기(기록 안 함) 모드를 켠 뒤, 두 번째 학생이 스튜디오 입력 → 배너의 '👤 다음 학생 시작' 클릭 → 새로고침까지 교사 자료 유지 & 고민 삭제 재검증
+  await page.click('#settings-btn');
+  await page.click('label:has(#memory-mode)');
+  await page.click('#settings-btn');
+  await page.waitForSelector('#shared-device-banner:not(.hidden)');
+  await page.click('#welcome-studio-btn');
+  await page.waitForSelector('#studio-modal:not(.hidden)');
+  await page.fill('#studio-raw-input', '학생 B의 공용 기기 모드 고민');
+  await page.fill('#studio-fact-input', '단톡방에서 나만 빼고 얘기했을 때');
+  await page.click('#close-studio-modal-btn');
+  await page.click('#banner-next-student-btn');
+  await page.waitForTimeout(80);
+  await page.click('#welcome-studio-btn');
+  await page.waitForSelector('#studio-modal:not(.hidden)');
+  const reopenedStudioAfterBannerSwitch = await page.evaluate(() => ({
+    raw: document.getElementById('studio-raw-input')?.value || '',
+    fact: document.getElementById('studio-fact-input')?.value || '',
+    out: document.getElementById('studio-output-text')?.textContent || '',
+    customVisibleInMemoryMode: !document.getElementById('custom-cat-btn')?.classList.contains('hidden'),
+  }));
+  await page.click('#close-studio-modal-btn');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
+  const afterMemoryReload = await page.evaluate(() => ({
+    customCount: JSON.parse(localStorage.getItem('hc_custom_scenarios') || '[]').length,
+    taughtCount: Object.keys(JSON.parse(localStorage.getItem('hc_class_taught') || '{}')).length,
+    pledgeClass: JSON.parse(localStorage.getItem('hc_class_pledge') || '{}').className || '',
+    customTabVisible: !document.getElementById('custom-cat-btn')?.classList.contains('hidden'),
+  }));
+  check(
+    reopenedStudioAfterBannerSwitch.raw === ''
+      && reopenedStudioAfterBannerSwitch.fact === ''
+      && !reopenedStudioAfterBannerSwitch.out.includes('단톡방')
+      && reopenedStudioAfterBannerSwitch.customVisibleInMemoryMode
+      && afterMemoryReload.customCount >= 2
+      && afterMemoryReload.taughtCount >= 1
+      && afterMemoryReload.pledgeClass === '5학년 2반'
+      && afterMemoryReload.customTabVisible,
+    '공용 기기(기록 안 함) 모드 배너 전환 후에도 고민 입력 재오픈 시 0건·새로고침 후 교사 자료 3종 100% 유지',
+  );
+
   check(pageErrors.length === 0, `메인 시나리오 JS 오류 없음 (${pageErrors.join(' | ')})`);
   await ctx.close();
 

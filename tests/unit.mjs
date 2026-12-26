@@ -71,6 +71,17 @@ import {
   buildClassTeachingLogText,
   buildClassTeachingLogPrintHtml,
 } from '../js/class-log.js';
+import { STORAGE_KEYS, TEACHER_CLASSROOM_KEYS } from '../js/constants.js';
+import {
+  setMemoryModeFlag,
+  getStorage,
+  setStorage,
+  saveCustomScenarios,
+  loadCustomScenarios,
+  snapshotStudentProgressStorage,
+  wipeStudentProgressStorage,
+  hasAnyStudentProgressStorage,
+} from '../js/storage.js';
 
 let passed = 0;
 async function test(name, fn) {
@@ -458,6 +469,67 @@ await test('class-log & backup v12: 수업 체크 토글 · 창체 일지 텍스
   const t2 = toggleClassTaught('conflict_0701');
   assert.equal(t2.taught, false);
   assert.equal(Object.keys(loadClassTaughtMap()).length, 0);
+});
+
+// 17. storage.js 공용 기기 학생 전환·교사 자료 보존 분리
+await test('storage: 학생 기록만 삭제(교사 상황·수업 체크·학급 약속 보존) 및 공용 기기 읽기 전용 보호', () => {
+  localStorage.clear();
+  setMemoryModeFlag(false);
+
+  // 기기 설정 + 교사·학급 공용 자산 + 학생 개인 기록 혼합 적재
+  setStorage(STORAGE_KEYS.settings, { memoryMode: false, themeIndex: 0 });
+  localStorage.setItem(STORAGE_KEYS.migrated, '1');
+  saveCustomScenarios([{
+    id: 'custom_keep_1',
+    category: '친구 관계',
+    emotion: '서운함',
+    title: '우리 반 교사 제작 상황',
+    situation: '선생님이 수업용으로 미리 만들어 둔 우리 반 갈등 상황입니다.',
+  }]);
+  toggleClassTaught('conflict_0001', '1교시 도덕 수업');
+  saveClassPledge({ className: '5학년 3반', pledges: ['서로 끝까지 들어요.', '고운 말로 전해요.'] });
+
+  setStorage(STORAGE_KEYS.opened, ['conflict_0001']);
+  setStorage(STORAGE_KEYS.completed, ['conflict_0001']);
+  setStorage(STORAGE_KEYS.favorites, ['conflict_0001']);
+  localStorage.setItem('hc_reflection_conflict_0001', '학생 A의 비밀 성찰');
+  localStorage.setItem('hc_steps_conflict_0001', JSON.stringify({ 1: '서운했어' }));
+  recordTodayActivity(new Date(2026, 11, 26));
+
+  assert.equal(hasAnyStudentProgressStorage(), true);
+  const studentSnap = snapshotStudentProgressStorage();
+  for (const teacherKey of TEACHER_CLASSROOM_KEYS) {
+    assert.equal(Object.prototype.hasOwnProperty.call(studentSnap, teacherKey), false);
+  }
+  assert.ok(studentSnap[STORAGE_KEYS.opened]);
+  assert.ok(studentSnap['hc_reflection_conflict_0001']);
+
+  // 학생 기록만 삭제 시 교사 자료 3종과 기기 설정은 100% 유지되어야 함
+  wipeStudentProgressStorage();
+  assert.equal(hasAnyStudentProgressStorage(), false);
+  assert.equal(localStorage.getItem(STORAGE_KEYS.opened), null);
+  assert.equal(localStorage.getItem('hc_reflection_conflict_0001'), null);
+  assert.equal(localStorage.getItem(STORAGE_KEYS.activityDates), null);
+  assert.equal(loadCustomScenarios().length, 1);
+  assert.equal(loadCustomScenarios()[0].title, '우리 반 교사 제작 상황');
+  assert.ok(loadClassTaughtMap().conflict_0001);
+  assert.equal(loadClassPledge().className, '5학년 3반');
+  assert.ok(localStorage.getItem(STORAGE_KEYS.settings));
+
+  // 공용 기기(기록 안 함) 모드: 학생 쓰기 차단, 교사 자료는 읽기 전용 유지·수정 차단
+  setMemoryModeFlag(true);
+  try {
+    assert.equal(setStorage(STORAGE_KEYS.opened, ['conflict_0002']), false);
+    assert.deepEqual(getStorage(STORAGE_KEYS.opened, []), []);
+    assert.equal(loadCustomScenarios().length, 1);
+    assert.ok(loadClassTaughtMap().conflict_0001);
+    assert.equal(loadClassPledge().className, '5학년 3반');
+    assert.equal(saveCustomScenarios([]), false);
+    saveClassPledge({ className: '변조 시도', pledges: ['변조'] });
+    assert.equal(loadClassPledge().className, '5학년 3반');
+  } finally {
+    setMemoryModeFlag(false);
+  }
 });
 
 console.log(`순수 단위 테스트 통과: ${passed}/${passed}개 항목 정상`);
