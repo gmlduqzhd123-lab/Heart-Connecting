@@ -19,7 +19,7 @@ const coreMatch = swText.match(/const\s+CORE\s*=\s*\[([^\]]+)\]/);
 const coreAssets = coreMatch
   ? [...coreMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1])
   : [];
-check(coreAssets.length >= 44, `sw.js CORE 자산 수 확인 (${coreAssets.length}개)`);
+check(coreAssets.length >= 50, `sw.js CORE 자산 수 확인 (${coreAssets.length}개)`);
 
 const failedAssets = [];
 for (const asset of coreAssets) {
@@ -29,8 +29,8 @@ for (const asset of coreAssets) {
 }
 check(failedAssets.length === 0, `sw.js CORE 전 자산(${coreAssets.length}개) HTTP 200 응답 실패: ${failedAssets.join(', ')}`);
 
-// 1-B. 모듈형 CSS 5개 파일 중괄호 균형(미닫힘 블록 방지) 점검
-for (const cssFile of ['css/tokens.css', 'css/layout.css', 'css/components.css', 'css/themes.css', 'css/print.css']) {
+// 1-B. 모듈형 CSS 7개 파일 중괄호 균형(미닫힘 블록 방지) 점검
+for (const cssFile of ['css/tokens.css', 'css/layout.css', 'css/components.css', 'css/practice.css', 'css/modals.css', 'css/themes.css', 'css/print.css']) {
   const txt = fs.readFileSync(path.join(rootDir, cssFile), 'utf8');
   let depth = 0;
   let minDepth = 0;
@@ -63,18 +63,22 @@ try {
   if (!(await page.isChecked('#teacher-mode'))) await page.click('.switch-pill');
   await page.waitForSelector('#course-grid .course-card', { state: 'visible' });
 
-  // 2-A. 교사용 패널 3그룹 + 6개 커리큘럼 코스 + 데스크톱 2컬럼 균형 점검
+  // 2-A. 교사용 패널 3그룹 + 7개 커리큘럼 코스 + A1 데스크톱 카테고리 탭 1줄 + 스트릭 14일 위젯 점검
   const layoutBalance = await page.evaluate(() => {
     const courses = document.querySelectorAll('#course-grid .course-card').length;
     const toolGroups = document.querySelectorAll('.teacher-tool-groups .teacher-tool-group').length;
-    const left = document.querySelector('.overview-left-col')?.getBoundingClientRect();
-    const right = document.querySelector('#dashboard')?.getBoundingClientRect();
-    const diff = left && right ? Math.abs(Math.round(left.height - right.height)) : 999;
-    return { courses, toolGroups, diff, leftH: Math.round(left?.height || 0), rightH: Math.round(right?.height || 0) };
+    const streakDays = document.querySelectorAll('#streak-calendar-row .streak-day').length;
+    const rail = document.getElementById('category-filter');
+    const visibleTabs = [...document.querySelectorAll('#category-filter .filter-btn')]
+      .filter(b => getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().width > 0);
+    const tabRows = new Set(visibleTabs.map(b => Math.round(b.getBoundingClientRect().top))).size;
+    const railOverflow = rail ? rail.scrollWidth - rail.clientWidth : 999;
+    return { courses, toolGroups, streakDays, tabCount: visibleTabs.length, tabRows, railOverflow };
   });
-  check(layoutBalance.courses === 6, `교사용 학사 일정별 코스 6개(3x2) 확인 (${layoutBalance.courses}개)`);
+  check(layoutBalance.courses === 7, `교사용 학사 일정별 코스 7개(가정·방과 후 포함) 확인 (${layoutBalance.courses}개)`);
   check(layoutBalance.toolGroups === 3, `교사용 패널 3개 도구 그룹 확인 (${layoutBalance.toolGroups}개)`);
-  check(layoutBalance.diff <= 48, `데스크톱 2컬럼 오버뷰 높이 균형 (좌 ${layoutBalance.leftH}px vs 우 ${layoutBalance.rightH}px, 차이 ${layoutBalance.diff}px)`);
+  check(layoutBalance.streakDays === 14, `대시보드 최근 14일 스티커 달력 셀 14개 확인 (${layoutBalance.streakDays}개)`);
+  check(layoutBalance.tabCount === 10 && layoutBalance.tabRows === 1 && layoutBalance.railOverflow <= 4, `A1 데스크톱 10개 영역 탭 1줄 정렬 (${layoutBalance.tabCount}개 · ${layoutBalance.tabRows}줄 · overflow=${layoutBalance.railOverflow}px)`);
 
   // 2-B. 3종 테마 대비 측정 함수 (페이지 내부 실행)
   const auditContrastInPage = async (themeLabel, selectors) => {
@@ -133,7 +137,6 @@ try {
         const rect = el.getBoundingClientRect();
         const cs = getComputedStyle(el);
         if (rect.width === 0 || rect.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') continue;
-        // 그라데이션 배경 버튼은 backgroundImage가 있어 단색 backgroundColor 추출이 부정확하므로 제외하되 솔리드/보더 위주 검사
         if (cs.backgroundImage && cs.backgroundImage.includes('gradient')) continue;
         const fg = parseRgba(cs.color);
         const bg = getEffectiveBg(el);
@@ -158,16 +161,20 @@ try {
     '#stats',
     '#mind-garden-caption',
     '#garden-next-cat-btn',
+    '#streak-caption',
     '.weekly-mission-chip',
     '#open-growth-report-btn',
+    '#dash-studio-btn',
     '.today-title',
     '.today-preview',
     '.today-meta-strip span',
-    '.teacher-tool-group-title',
     '#open-family-guide-btn',
+    '#open-class-log-btn',
     '.course-card-title',
     '#search-input',
     '.filter-btn.active',
+    '.scenario-item .cat-badge',
+    '.scenario-item .emotion-badge',
     '.scenario-item .item-title',
     '.scenario-item .item-preview',
     '.ys-credit',
@@ -186,10 +193,10 @@ try {
     }, t.cls);
     await page.waitForTimeout(350);
     const res = await auditContrastInPage(t.label, introSelectors);
-    check(res.checked >= 12 && res.issues.length === 0, `${t.label} WCAG AA 대비 점검 (${res.checked}개 검사): ${res.issues.join(' | ')}`);
+    check(res.checked >= 15 && res.issues.length === 0, `${t.label} WCAG AA 대비 점검 (${res.checked}개 검사): ${res.issues.join(' | ')}`);
   }
 
-  // 기본 테마로 복귀 후 연습 화면 + 모달 대비 점검
+  // 기본 테마로 복귀 후 연습 화면 대비 점검
   await page.evaluate(() => document.body.classList.remove('theme-dark', 'theme-contrast'));
   await page.click('#scenario-list .scenario-item');
   await page.waitForSelector('#practice:not(.hidden)');
@@ -197,6 +204,7 @@ try {
   const practiceSelectors = [
     '#back-btn',
     '#fav-btn',
+    '#class-taught-btn',
     '#view-mode-toggle-btn',
     '#scenario-title',
     '#scenario-situation',
@@ -211,11 +219,11 @@ try {
     }, t.cls);
     await page.waitForTimeout(350);
     const res = await auditContrastInPage(`${t.label}(연습)`, practiceSelectors);
-    check(res.checked >= 5 && res.issues.length === 0, `${t.label} 연습 화면 WCAG AA 대비 점검 (${res.checked}개 검사): ${res.issues.join(' | ')}`);
+    check(res.checked >= 6 && res.issues.length === 0, `${t.label} 연습 화면 WCAG AA 대비 점검 (${res.checked}개 검사): ${res.issues.join(' | ')}`);
   }
   await themeCtx.close();
 
-  // 3. 320 / 390 / 768 / 1280px 뷰포트 가로 넘침 0px + 연습 툴바 우측 잘림 0건 + 모바일 ⋯ 도구 팝오버 검증
+  // 3. 320 / 390 / 768 / 1280px 뷰포트 가로 넘침 0px + 모바일 필터 서랍(A2) + 연습 툴바 우측 잘림 0건 검증
   for (const width of [320, 390, 768, 1280]) {
     const vpCtx = await browser.newContext({ viewport: { width, height: 844 } });
     const vpPage = await vpCtx.newPage();
@@ -225,14 +233,23 @@ try {
     const introOverflow = await vpPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(introOverflow <= 1, `${width}px 홈 화면 가로 넘침 0px (${introOverflow}px)`);
 
-    // 모바일 첫 방문 웰컴: PR #6 1줄 헤더 유지 + 6종 기분 선택기 상단 근접성 확인 (390px)
+    // 모바일 첫 방문 웰컴: PR #6 1줄 헤더 유지 + 기분 선택기 상단 근접성 + A2 모바일 탐색 필터 벽 축소 확인 (390px)
     if (width === 390) {
-      const mobileTop = await vpPage.evaluate(() => ({
-        moodTop: Math.round(document.getElementById('mood-picker')?.getBoundingClientRect().top || 9999),
-        headerCtrlH: Math.round(document.querySelector('.header-controls')?.getBoundingClientRect().height || 999),
-      }));
+      const mobileTop = await vpPage.evaluate(() => {
+        const expRect = document.getElementById('explore-section')?.getBoundingClientRect();
+        const listRect = document.getElementById('scenario-list')?.getBoundingClientRect();
+        const filterWallH = expRect && listRect ? Math.round(listRect.top - expRect.top) : 999;
+        const drawerHidden = getComputedStyle(document.getElementById('explore-advanced-filters')).display === 'none';
+        return {
+          moodTop: Math.round(document.getElementById('mood-picker')?.getBoundingClientRect().top || 9999),
+          headerCtrlH: Math.round(document.querySelector('.header-controls')?.getBoundingClientRect().height || 999),
+          filterWallH,
+          drawerHidden,
+        };
+      });
       check(mobileTop.headerCtrlH <= 54, `390px 모바일 상단 헤더 1줄 유지 (height: ${mobileTop.headerCtrlH}px)`);
       check(mobileTop.moodTop < 780, `390px 모바일 첫 방문 시 기분 추천기 첫 화면 근접 노출 (top: ${mobileTop.moodTop}px)`);
+      check(mobileTop.drawerHidden && mobileTop.filterWallH <= 230, `A2 390px 모바일 탐색 필터 영역 압축 (drawerHidden=${mobileTop.drawerHidden}, height=${mobileTop.filterWallH}px <= 230px)`);
     }
 
     await vpPage.click('#scenario-list .scenario-item');
@@ -290,4 +307,4 @@ if (failures.length > 0) {
   console.error('접근성·품질 상시 점검 실패:\n- ' + failures.join('\n- '));
   process.exit(1);
 }
-console.log(`접근성·품질 상시 점검 통과: SW ${coreAssets.length}개 200 OK · 3종 테마 WCAG AA 대비 · 320~1280px 0px 넘침/0건 클리핑 · 6코스 3x2 및 2컬럼 균형`);
+console.log(`접근성·품질 상시 점검 통과: SW ${coreAssets.length}개 200 OK · 7 CSS 중괄호 0오류 · 3종 테마(다크 배지 포함) WCAG AA 대비 · 데스크톱 1줄 영역 탭 · 390px 필터 서랍 · 320~1280px 0px 넘침/0건 클리핑`);

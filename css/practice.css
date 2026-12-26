@@ -1,0 +1,1931 @@
+/* 마음잇기 AI — 4. 연습 화면 컴포넌트 (Sticky 툴바 · 4단계 집중 위저드 · 10초 호흡 · 퀴즈 · 문장 조립 · 말 온도계 · 2턴 분기 · 16:9 전자칠판 & 투표 바) */
+
+/* ===== 연습 화면 컴팩트 Sticky 툴바 & 4단계 점프 네비 ===== */
+.sticky-practice-bar {
+  position: sticky;
+  top: 0.45rem;
+  z-index: 60;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: nowrap;
+  background: rgba(255, 255, 255, 0.92);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(243, 215, 225, 0.9);
+  border-radius: 999px;
+  padding: 0.38rem 0.48rem;
+  margin-bottom: 0.7rem;
+  box-shadow: 0 6px 18px rgba(31, 41, 55, 0.08);
+}
+
+.practice-toolbar-right {
+  display: flex;
+  gap: 0.32rem;
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.practice-toolbar-right::-webkit-scrollbar { display: none; }
+
+.sticky-practice-bar button {
+  background: white;
+  border: 1.5px solid var(--border);
+  color: var(--primary-dark);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0.38rem 0.72rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s ease;
+}
+
+.sticky-practice-bar .back-pill-btn {
+  background: var(--primary-soft);
+  border-color: transparent;
+}
+
+.sticky-practice-bar button:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: white;
+}
+
+.fav-btn.active {
+  background: var(--accent) !important;
+  color: #3d2c00 !important;
+  border-color: var(--accent) !important;
+}
+
+#swap-role-btn.active,
+.board-mode-btn.active {
+  background: var(--secondary-dark) !important;
+  border-color: var(--secondary-dark) !important;
+  color: white !important;
+}
+
+/* 4단계 빠른 이동 네비 */
+.practice-jump-nav {
+  display: flex;
+  gap: 0.38rem;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+  margin-bottom: 0.85rem;
+  padding: 0.1rem 0;
+}
+.practice-jump-nav::-webkit-scrollbar { display: none; }
+
+.jump-btn {
+  flex-shrink: 0;
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.88);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.jump-btn.completed {
+  background: #eaf8f0;
+  border-color: #b4e4c7;
+  color: #1d7543;
+}
+
+.jump-btn.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+/* 단계별 칠판 보기 바 */
+.board-step-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+  flex-wrap: wrap;
+  background: #e9f8f4;
+  border: 1.5px solid #9fd8c9;
+  border-radius: var(--radius-md);
+  padding: 0.55rem 0.7rem;
+  margin-bottom: 0.9rem;
+}
+
+.board-bar-utils {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-left: auto;
+}
+
+.board-step-btn {
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid #9fd8c9;
+  background: #ffffff;
+  color: #1f6459;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.board-step-btn.active {
+  background: #1f7a68;
+  border-color: #1f7a68;
+  color: #ffffff;
+}
+
+.board-util-btn {
+  background: #f4fbf8;
+  border-color: #7cc4b2;
+}
+
+.board-util-btn.is-exit {
+  background: #fff1f4;
+  border-color: #f3c1cd;
+  color: #b42a4e;
+}
+
+.board-util-btn.is-exit:hover {
+  background: #d93848;
+  border-color: #d93848;
+  color: #ffffff;
+}
+
+.board-section.board-hidden { display: none !important; }
+
+.scenario-meta {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.title-tts-row,
+.scripts-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.title-tts-row h2 { margin-bottom: 0; }
+
+.tts-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.34rem 0.78rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--primary-dark);
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.tts-btn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.tts-btn.speaking {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+.situation {
+  background: linear-gradient(135deg, #fff2f6 0%, #f1f8ff 100%);
+  padding: 1.15rem 1.25rem;
+  border-radius: var(--radius-md);
+  font-style: normal;
+  font-size: 1.03rem;
+  line-height: 1.72;
+  color: #212633;
+  border-left: 5px solid var(--primary);
+  margin: 0.6rem 0 1.1rem;
+}
+
+/* 말 한마디의 차이 */
+.compare-heading-sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.compare-box {
+  padding: 0.9rem 1rem;
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.compare-box.is-harsh {
+  background: #fff5f5;
+  border: 1.5px solid #f6c4c8;
+}
+
+.compare-box.is-kind {
+  background: #f1fbf6;
+  border: 1.5px solid #a7dfc1;
+}
+
+.compare-label {
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.compare-sub {
+  font-size: 0.76rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.compare-box.is-harsh .compare-label { color: #b52d3c; }
+.compare-box.is-kind .compare-label { color: #1c7a49; }
+
+.compare-box p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: #242936;
+  word-break: keep-all;
+}
+
+.compare-cover {
+  padding: 0.72rem 0.82rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1.5px dashed #7bc69f;
+  color: #216642;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: center;
+}
+
+.compare-cover:hover { background: #ffffff; }
+
+/* 역할극 & 3단계 */
+.role-status-badge {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.role-status-badge.swapped {
+  background: #e3f5f1;
+  color: var(--secondary-dark);
+}
+
+.steps {
+  display: flex;
+  gap: 0.42rem;
+  margin-bottom: 0.8rem;
+  flex-wrap: wrap;
+}
+
+.step {
+  background: #f2f4f7;
+  color: #3c4352;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-weight: 700;
+  padding: 0.44rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.step.completed {
+  background: #e8f8ee;
+  color: #1e7342;
+  border-color: #b7e6ca;
+}
+
+.step.active {
+  background: var(--primary-dark);
+  color: white;
+  border-color: var(--primary-dark);
+}
+
+.step-content {
+  background: #fffcfd;
+  padding: 1rem;
+  border-radius: var(--radius-md);
+  margin-bottom: 0.95rem;
+  border: 1px solid var(--border);
+}
+
+.step-content h4 {
+  margin: 0 0 0.3rem;
+  color: var(--primary-dark);
+  font-size: 1rem;
+}
+
+.step-guide {
+  font-size: 0.88rem;
+  color: var(--muted);
+  margin: 0 0 0.65rem;
+}
+
+.emotion-chips-wrap { margin-bottom: 0.7rem; }
+
+.emotion-chips-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+.emotion-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.emotion-chip-btn {
+  padding: 0.28rem 0.66rem;
+  border-radius: 999px;
+  border: 1px solid #f2cad8;
+  background: #fff5f8;
+  color: #b83364;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.emotion-chip-btn:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: white;
+}
+
+.step-content textarea { min-height: 82px; }
+
+.step-nav-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.7rem;
+}
+
+.step-counter {
+  font-size: 0.82rem;
+  color: var(--muted);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.step-nav-btn {
+  padding: 0.42rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: white;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.step-nav-btn.primary {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+.step-nav-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+/* 내가 만든 대화 요약 카드 */
+.dialogue-summary {
+  background: #fffaf0;
+  border: 1.5px solid #f4d68c;
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.dialogue-summary-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+  color: #6b4b00;
+}
+
+.dialogue-summary-actions {
+  display: flex;
+  gap: 0.38rem;
+  flex-wrap: wrap;
+}
+
+.mini-btn {
+  padding: 0.28rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid #e5c674;
+  background: white;
+  color: #5b4100;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mini-btn.primary {
+  background: #f5b93b;
+  border-color: #f5b93b;
+  color: #362500;
+}
+
+.dialogue-summary-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+
+.summary-line {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  font-size: 0.92rem;
+}
+
+.summary-label {
+  flex: none;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background: #fff0c2;
+  color: #6c4d00;
+  margin-top: 0.15rem;
+}
+
+.summary-line p {
+  margin: 0;
+  color: #2f333d;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 예시 대화 말풍선 + 역할 전환 애니메이션 */
+.chat-scripts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.78rem;
+}
+
+@keyframes bubbleSwapIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.chat-scripts.is-swapping .script-bubble {
+  animation: bubbleSwapIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.chat-scripts.is-swapping .script-bubble:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.script-bubble {
+  max-width: 90%;
+  padding: 0.85rem 1rem;
+  border-radius: 18px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+}
+
+.script-bubble.is-mine {
+  align-self: flex-start;
+  background: #fff2f6;
+  border: 1px solid #f8cede;
+  border-bottom-left-radius: 6px;
+}
+
+.script-bubble.is-peer {
+  align-self: flex-end;
+  background: #eef7ff;
+  border: 1px solid #cde4fa;
+  border-bottom-right-radius: 6px;
+}
+
+.bubble-role {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.86rem;
+  margin-bottom: 0.3rem;
+}
+
+.script-bubble.is-mine .bubble-role strong { color: var(--primary-dark); }
+.script-bubble.is-peer .bubble-role strong { color: #245f9e; }
+
+.bubble-body p {
+  margin: 0.18rem 0;
+  color: #222834;
+  line-height: 1.58;
+}
+
+.styled-list {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.styled-list li {
+  margin-bottom: 0.42rem;
+  color: #2d3340;
+}
+
+/* 성찰 카드 */
+.autosave-status {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--success);
+}
+
+.autosave-status.is-error {
+  color: var(--danger);
+}
+
+.textarea-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.char-counter {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.char-counter.near-limit {
+  color: var(--danger);
+}
+
+textarea {
+  width: 100%;
+  min-height: 124px;
+  padding: 0.9rem 1rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  font-family: inherit;
+  font-size: 0.96rem;
+  line-height: 1.6;
+  resize: vertical;
+  background: #fffefc;
+  color: var(--text);
+}
+
+textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(255, 122, 162, 0.2);
+}
+
+.btn-group {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-top: 0.8rem;
+}
+
+.btn-group button {
+  padding: 0.68rem 1.15rem;
+  border: 1.5px solid var(--border);
+  background: white;
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 700;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.btn-group button:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+}
+
+button#save-reflection {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  border: 1.5px solid var(--primary);
+  padding: 0.68rem 1.15rem;
+  font-size: 0.92rem;
+}
+
+.success { color: var(--success); font-weight: 700; margin: 0.6rem 0 0; }
+.encourage { color: var(--primary-dark); font-weight: 700; margin: 0.4rem 0 0; }
+
+/* 연습 화면 하단 연속 탐색 */
+.practice-next-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+
+.next-nav-btn {
+  flex: 1 1 200px;
+  padding: 0.8rem 1.15rem;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: #ffffff;
+  color: var(--primary-dark);
+  font-family: inherit;
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.15s ease;
+}
+
+.next-nav-btn.primary {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.next-nav-btn:hover {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+/* 전자칠판(발표) 모드 — 16:9 대형 화면 최적화 & 보조 헤더 접기 */
+body.board-mode header { display: none; }
+body.board-mode main { max-width: 1180px; padding-top: 0.7rem; }
+body.board-mode #scenario-title { font-size: 2.05rem; }
+body.board-mode .situation { font-size: 1.38rem; padding: 1.55rem 1.7rem; line-height: 1.75; }
+body.board-mode .compare-box p { font-size: 1.26rem; }
+body.board-mode .board-step-btn { font-size: 0.96rem; padding: 0.55rem 1.05rem; }
+body.board-mode .styled-list li { font-size: 1.2rem; line-height: 1.65; }
+body.board-mode .chat-scripts .script-bubble {
+  font-size: 1.28rem;
+  max-width: 96%;
+  padding: 1.15rem 1.35rem;
+}
+body.board-mode .steps,
+body.board-mode .step-content,
+body.board-mode .dialogue-summary,
+body.board-mode .reflection-card,
+body.board-mode .checkin-card,
+body.board-mode .sentence-assembler,
+body.board-mode .manual-steps-details {
+  display: none;
+}
+
+
+/* ===== 4단계 차근차근 집중 위저드 ===== */
+.wizard-stepper {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.wiz-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.32rem;
+  padding: 0.5rem 0.5rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.wiz-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #eef0f5;
+  color: #4b5563;
+  font-size: 0.75rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.wiz-step-btn.done {
+  background: #edf9f2;
+  border-color: #b4e4c7;
+  color: #1c7542;
+}
+.wiz-step-btn.done .wiz-num {
+  background: #258d50;
+  color: #ffffff;
+}
+
+.wiz-step-btn.active {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(217, 67, 120, 0.22);
+}
+.wiz-step-btn.active .wiz-num {
+  background: #ffffff;
+  color: var(--primary-dark);
+}
+
+.wiz-panel.wizard-hidden {
+  display: none !important;
+}
+
+body:not(.guided-mode) .wizard-nav-footer {
+  display: none !important;
+}
+
+body.guided-mode .full-view-only {
+  display: none !important;
+}
+
+.wizard-nav-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1.05rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--border);
+  flex-wrap: wrap;
+}
+
+.wizard-step-hint {
+  font-size: 0.84rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.wiz-prev-btn,
+.wiz-next-btn {
+  padding: 0.65rem 1.25rem;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.wiz-prev-btn {
+  background: #ffffff;
+  border: 1.5px solid var(--border);
+  color: var(--text);
+}
+
+.wiz-next-btn {
+  margin-left: auto;
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  border: none;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(217, 67, 120, 0.24);
+}
+
+.wiz-next-btn:hover { transform: translateY(-1px); }
+
+/* Step 1: 1탭 기분 체크인 */
+.checkin-card {
+  background: #fffbfd;
+  border: 1.5px solid var(--border);
+}
+
+.panel-desc {
+  margin: 0 0 0.7rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.checkin-chips {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.checkin-chip {
+  padding: 0.46rem 0.9rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: #2f3646;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.checkin-chip:hover,
+.checkin-chip.active {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+.checkin-feedback {
+  margin: 0.75rem 0 0;
+  padding: 0.65rem 0.9rem;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* Step 2: 10초 좋은 말 고르기 퀴즈 */
+.quiz-mode-area {
+  margin-bottom: 1rem;
+}
+
+.quiz-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+
+.quiz-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.quiz-badge {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: #fff3cc;
+  color: #875e00;
+}
+
+.quiz-hint-box {
+  margin: 0 0 0.7rem;
+  padding: 0.68rem 0.9rem;
+  border-radius: 12px;
+  background: #eef6ff;
+  border: 1px solid #bfd7fb;
+  color: #1d4480;
+  font-size: 0.88rem;
+  line-height: 1.55;
+}
+
+.quiz-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.quiz-choice-btn {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.95rem 1.05rem;
+  border-radius: 16px;
+  border: 2px solid #e4e9f2;
+  background: #ffffff;
+  color: #212633;
+  font-family: inherit;
+  font-size: 0.96rem;
+  line-height: 1.58;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.quiz-choice-btn:hover {
+  border-color: var(--primary);
+  background: #fff9fb;
+  transform: translateY(-1px);
+}
+
+.quiz-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-weight: 800;
+  font-size: 0.86rem;
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.quiz-choice-btn.selected-right {
+  border-color: #258d50;
+  background: #eefbf3;
+}
+.quiz-choice-btn.selected-right .quiz-letter {
+  background: #258d50;
+  color: #ffffff;
+}
+
+.quiz-choice-btn.selected-wrong {
+  border-color: #e59a1e;
+  background: #fffaf0;
+}
+.quiz-choice-btn.selected-wrong .quiz-letter {
+  background: #e59a1e;
+  color: #ffffff;
+}
+
+.quiz-feedback {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.95rem;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.quiz-feedback.is-correct {
+  background: #eaf9f0;
+  border: 1px solid #9fdcb8;
+  color: #176939;
+}
+
+.quiz-feedback.is-hint {
+  background: #fff7e6;
+  border: 1px solid #f4d38c;
+  color: #7c5200;
+}
+
+/* Step 3: 문장 조립 도우미 */
+.sentence-assembler {
+  background: #fffafd;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 0.95rem 1.05rem;
+  margin-bottom: 0.95rem;
+}
+
+.assembler-title {
+  margin: 0 0 0.7rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #2b3242;
+}
+
+.assembler-group {
+  margin-bottom: 0.65rem;
+}
+
+.assembler-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+.assembler-chips {
+  display: flex;
+  gap: 0.38rem;
+  flex-wrap: wrap;
+}
+
+.asm-chip {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1.5px solid #e6d7e0;
+  background: #ffffff;
+  color: #363d4d;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.asm-chip:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+
+.asm-chip.active {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+.assembler-preview {
+  margin-top: 0.75rem;
+  padding: 0.78rem 0.95rem;
+  border-radius: 12px;
+  background: #eefbf3;
+  border: 1.5px solid #9fdcb8;
+}
+
+.asm-done-tag {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #176939;
+  margin-bottom: 0.25rem;
+}
+
+.assembler-preview p {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: #16482b;
+  line-height: 1.55;
+}
+
+.manual-steps-details {
+  margin-bottom: 0.85rem;
+}
+
+.manual-steps-summary {
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--muted);
+  padding: 0.45rem 0.2rem;
+  user-select: none;
+}
+
+.manual-steps-details[open] .manual-steps-summary {
+  color: var(--primary-dark);
+  margin-bottom: 0.6rem;
+}
+
+/* Step 4: 1탭 빠른 성찰 & 완료 카드 */
+.quick-reflection-wrap {
+  margin-bottom: 0.75rem;
+}
+
+.quick-ref-label {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 0.35rem;
+}
+
+.quick-reflection-chips {
+  display: flex;
+  gap: 0.38rem;
+  flex-wrap: wrap;
+}
+
+.quick-ref-chip {
+  padding: 0.36rem 0.78rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #fff8fb;
+  color: #8c2c52;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.quick-ref-chip:hover,
+.quick-ref-chip.active {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+.btn-group button.finish-cta-btn {
+  background: linear-gradient(135deg, #258d50, #39b070);
+  color: #ffffff;
+  border: none;
+  padding: 0.75rem 1.45rem;
+  font-size: 0.96rem;
+  box-shadow: 0 4px 12px rgba(37, 141, 80, 0.24);
+}
+
+.complete-card {
+  margin-top: 1rem;
+  padding: 1.25rem 1.15rem;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #f0fbf5 0%, #fff8fa 100%);
+  border: 2px solid #7fd1a2;
+  text-align: center;
+}
+
+.complete-emoji {
+  font-size: 2.2rem;
+  margin-bottom: 0.25rem;
+}
+
+.complete-card h4 {
+  margin: 0 0 0.35rem;
+  font-size: 1.12rem;
+  color: #175c35;
+}
+
+.complete-card p {
+  margin: 0 0 0.9rem;
+  font-size: 0.92rem;
+  color: #364152;
+}
+
+.complete-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.complete-actions > :first-child {
+  grid-column: 1 / -1;
+}
+
+.next-nav-btn.inline {
+  flex: 0 1 auto;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.88rem;
+}
+
+
+/* 1탭 어려운 말 사전 (Step 2) */
+.glossary-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  flex-wrap: wrap;
+  margin-top: 0.85rem;
+  padding-top: 0.72rem;
+  border-top: 1px dashed var(--border);
+}
+
+.glossary-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.glossary-term-btn {
+  padding: 0.26rem 0.68rem;
+  border-radius: 999px;
+  border: 1.5px dashed #f0b8cb;
+  background: #fff6f9;
+  color: var(--primary-dark);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.glossary-term-btn:hover,
+.glossary-term-btn.active {
+  background: var(--primary-dark);
+  border-style: solid;
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+.glossary-tip-box {
+  margin-top: 0.55rem;
+  padding: 0.72rem 0.9rem;
+  border-radius: 12px;
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  color: #451a03;
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+
+.glossary-tip-box strong {
+  display: block;
+  margin-bottom: 0.2rem;
+  font-size: 0.88rem;
+}
+
+/* 🔀 2턴 분기 대화 체험 (Step 4) */
+.branch-sim-card {
+  border-left: 4px solid #8b5cf6;
+}
+
+.branch-sim-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.branch-sim-log {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0.65rem 0;
+}
+
+.branch-msg {
+  padding: 0.7rem 0.9rem;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  line-height: 1.52;
+  border: 1.5px solid var(--border);
+  max-width: 92%;
+}
+
+.branch-msg.is-me {
+  align-self: flex-end;
+  background: #fff2f6;
+  border-color: #f6bfd2;
+  color: #242936;
+}
+
+.branch-msg.is-peer {
+  align-self: flex-start;
+  background: #f1f7ff;
+  border-color: #bfdbfe;
+  color: #1e293b;
+}
+
+.branch-msg.is-peer.is-harsh {
+  background: #fff5f5;
+  border-color: #fca5a5;
+  color: #7f1d1d;
+}
+
+.branch-msg.is-peer.is-warm {
+  background: #ecfdf5;
+  border-color: #86efac;
+  color: #064e3b;
+}
+
+.branch-msg-role {
+  display: block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  opacity: 0.82;
+  margin-bottom: 0.18rem;
+}
+
+.branch-sim-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  margin-top: 0.5rem;
+}
+
+.branch-choice-btn {
+  text-align: left;
+  padding: 0.72rem 0.9rem;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.88rem;
+  line-height: 1.48;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  transition: all 0.15s ease;
+}
+
+.branch-choice-btn:hover {
+  border-color: #7c3aed;
+  background: #f5f3ff;
+  transform: translateY(-1px);
+}
+
+.branch-choice-badge {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #6d28d9;
+}
+
+.branch-sim-coach {
+  margin-top: 0.65rem;
+  padding: 0.72rem 0.9rem;
+  border-radius: 12px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.branch-sim-coach.is-positive {
+  background: #ecfdf5;
+  border: 1.5px solid #6ee7b7;
+  color: #065f46;
+}
+
+.branch-sim-coach.is-retry {
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  color: #78350f;
+}
+
+
+/* 🌡️ Step 3 실시간 따뜻한 말 온도계 */
+.speech-coach-box {
+  margin: 0.75rem 0 0.9rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.speech-coach-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.speech-coach-label {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: #334155;
+}
+.speech-coach-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+  margin-bottom: 0.48rem;
+}
+.speech-coach-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #94a3b8;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+.speech-coach-feedback {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #475569;
+  font-weight: 600;
+}
+.speech-coach-box.is-cold {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+.speech-coach-box.is-cold .speech-coach-label { color: #b91c1c; }
+.speech-coach-box.is-cold .speech-coach-fill { background: linear-gradient(90deg, #ef4444, #f97316); }
+.speech-coach-box.is-mild {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+.speech-coach-box.is-mild .speech-coach-label { color: #92400e; }
+.speech-coach-box.is-mild .speech-coach-fill { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.speech-coach-box.is-warm {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+.speech-coach-box.is-warm .speech-coach-label { color: #065f46; }
+.speech-coach-box.is-warm .speech-coach-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+.speech-coach-box.is-perfect {
+  background: #fdf2f8;
+  border-color: #f472b6;
+}
+.speech-coach-box.is-perfect .speech-coach-label { color: #9d174d; }
+.speech-coach-box.is-perfect .speech-coach-fill { background: linear-gradient(90deg, #ec4899, #f43f5e); }
+
+/* 🔗 Step 4 내가 만든 말로 분기 실험 강조 */
+.branch-choice-btn.is-user-draft {
+  background: linear-gradient(135deg, #fff5f8 0%, #fff0f6 100%);
+  border: 2px solid var(--primary);
+}
+
+
+.roleplay-turn-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  background: #f0f9ff;
+  border: 1.5px solid #bae6fd;
+  border-radius: 14px;
+  padding: 0.68rem 0.9rem;
+  margin: 0.55rem 0 0.75rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0c4a6e;
+}
+
+.roleplay-turn-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+  flex-shrink: 0;
+}
+
+.bubble-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.2rem;
+}
+
+.bubble-tts-btn {
+  padding: 0.16rem 0.48rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.script-bubble.is-speaking {
+  box-shadow: 0 0 0 3px rgba(217, 67, 120, 0.35);
+  transform: translateY(-1px);
+  transition: box-shadow 0.16s ease, transform 0.16s ease;
+}
+
+.post-mood-wrap {
+  margin: 0.85rem 0 0.95rem;
+  padding: 0.8rem 0.9rem;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1.5px dashed #d6e9dd;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.post-mood-title {
+  margin: 0 0 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.post-mood-chips {
+  display: flex;
+  justify-content: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.post-mood-btn {
+  padding: 0.4rem 0.78rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.83rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.post-mood-btn.active {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+.post-mood-summary {
+  margin: 0.58rem 0 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #166534;
+}
+
+/* ===== v11 신규 컴포넌트 스타일 (모바일 도구 팝오버 · 클릭 미션/정원 CTA · 10초 호흡 · 내 말 듣기/말하기 · 칠판 투표 · 가정 가이드) ===== */
+.practice-more-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.practice-more-btn {
+  display: none;
+}
+.practice-more-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (max-width: 680px) {
+  .sticky-practice-bar {
+    overflow: visible;
+  }
+  .practice-toolbar-right {
+    overflow: visible;
+    flex-wrap: nowrap;
+  }
+  .practice-more-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+  }
+  .practice-more-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 90;
+    min-width: 158px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+    padding: 0.55rem;
+    border-radius: 14px;
+    background: var(--surface-1);
+    border: 1.5px solid var(--border);
+    box-shadow: 0 12px 30px rgba(31, 41, 55, 0.18);
+  }
+  .practice-more-menu.is-open {
+    display: flex;
+  }
+  .practice-more-menu button {
+    width: 100%;
+    text-align: left;
+    justify-content: flex-start;
+  }
+}
+
+
+/* 🌬️ Step 1 마음 진정 10초 호흡 가이드 */
+.checkin-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+.breathing-trigger-btn.is-suggested {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+  font-weight: 800;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+}
+.breathing-box {
+  margin-top: 0.85rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #ecfdf5 0%, #f0f9ff 100%);
+  border: 1.5px solid #86efac;
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  flex-wrap: wrap;
+}
+.breathing-visual {
+  width: 96px;
+  height: 96px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.breathing-orb {
+  width: 68px;
+  height: 68px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #6ee7b7, #10b981);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 0.95rem;
+  box-shadow: 0 8px 22px rgba(16, 185, 129, 0.3);
+  transition: transform 0.85s ease-in-out;
+}
+.breathing-copy {
+  flex: 1;
+  min-width: 200px;
+}
+.breathing-copy strong {
+  display: block;
+  font-size: 0.94rem;
+  color: #065f46;
+  margin-bottom: 0.25rem;
+}
+.breathing-copy p {
+  margin: 0 0 0.6rem;
+  font-size: 0.86rem;
+  color: #1e3a34;
+  font-weight: 600;
+}
+.breathing-actions {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+/* 🔊 Step 3 내 말 들어보기 · 3초 소리 내어 말하기 */
+.speech-coach-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.speech-coach-actions button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.speech-coach-rehearsal-status {
+  margin: 0.55rem 0 0;
+  padding: 0.52rem 0.75rem;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1.5px solid #f3b5ca;
+  color: #9d174d;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.speech-coach-rehearsal-status.is-done {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
+/* 📊 16:9 전자칠판 손들기 투표 바 */
+.board-poll-panel {
+  border: 2px solid var(--secondary);
+  background: linear-gradient(145deg, #f0fdfa 0%, #ffffff 100%);
+  margin-bottom: 1rem;
+}
+.board-poll-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+.board-poll-title {
+  font-size: 1rem;
+  color: #134e4a;
+  margin-right: 0.45rem;
+}
+.board-poll-controls {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+.board-poll-controls .mini-btn.active {
+  background: var(--secondary-dark);
+  border-color: var(--secondary-dark);
+  color: #ffffff;
+}
+.board-poll-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+.board-poll-row-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.92rem;
+  font-weight: 800;
+  margin-bottom: 0.25rem;
+}
+.board-poll-stat {
+  color: var(--secondary-dark);
+}
+.board-poll-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.board-poll-track {
+  flex: 1;
+  height: 18px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+.board-poll-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.22s ease;
+  background: #10b981;
+}
+.board-poll-row.is-rose .board-poll-fill { background: linear-gradient(90deg, #f43f5e, #fb7185); }
+.board-poll-row.is-emerald .board-poll-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+.board-poll-row.is-sky .board-poll-fill { background: linear-gradient(90deg, #0ea5e9, #38bdf8); }
+.board-poll-row.is-amber .board-poll-fill { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.board-poll-row.is-violet .board-poll-fill { background: linear-gradient(90deg, #8b5cf6, #a78bfa); }
+.board-poll-btns {
+  display: inline-flex;
+  gap: 0.3rem;
+  flex-shrink: 0;
+}
+
+
+/* ===== v12 연습 화면 UX 정돈 (A3 3단계 압축 · A4 4단계 퀵점프/아코디언 · B3 수업 체크 버튼) ===== */
+.step3-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  flex-wrap: wrap;
+}
+
+.dialogue-summary.is-compact-bar {
+  padding: 0.55rem 0.85rem;
+  margin-top: 0.5rem;
+}
+.dialogue-summary.is-compact-bar .dialogue-summary-head {
+  margin-bottom: 0;
+}
+.dialogue-summary.is-compact-bar .dialogue-summary-body {
+  display: none;
+}
+
+.class-taught-btn {
+  background: #e6f8f4 !important;
+  border-color: #9edbcb !important;
+  color: #156654 !important;
+}
+.class-taught-btn.active {
+  background: #1f7a68 !important;
+  border-color: #1f7a68 !important;
+  color: #ffffff !important;
+}
+
+.step4-quick-jump {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.72rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: 14px;
+  background: var(--surface-1);
+  border: 1.5px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+
+.step4-jump-chip {
+  flex: 1 1 0;
+  min-width: 112px;
+  padding: 0.44rem 0.65rem;
+  border-radius: 10px;
+  border: 1.5px solid transparent;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  text-align: center;
+  transition: all 0.15s ease;
+}
+.step4-jump-chip:hover {
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+}
+.step4-jump-chip.active {
+  background: var(--primary-dark);
+  color: #ffffff;
+}
+
+.scripts-controls-footer {
+  margin-top: 0.72rem;
+  margin-bottom: 0;
+  padding-top: 0.62rem;
+  border-top: 1px dashed var(--border);
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+}
+
+.step4-guide-details {
+  padding: 0.78rem 1.05rem;
+}
+.step4-guide-summary {
+  cursor: pointer;
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: var(--text);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.step4-guide-summary::-webkit-details-marker { display: none; }
+.step4-guide-summary::after {
+  content: "▾";
+  font-size: 0.9rem;
+  color: var(--muted);
+  transition: transform 0.16s ease;
+}
+.step4-guide-details[open] .step4-guide-summary::after {
+  transform: rotate(180deg);
+}
+.step4-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin-top: 0.78rem;
+  padding-top: 0.72rem;
+  border-top: 1px dashed var(--border);
+}
+.step4-guide-col h4 {
+  margin: 0 0 0.45rem;
+  font-size: 0.88rem;
+  color: var(--primary-dark);
+}
+
+@media (max-width: 640px) {
+  .complete-actions { grid-template-columns: 1fr; }
+  .wizard-stepper {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.28rem;
+  }
+  .wiz-step-btn {
+    flex-direction: column;
+    gap: 0.16rem;
+    padding: 0.46rem 0.2rem;
+    min-height: 44px;
+    font-size: 0.72rem;
+  }
+
+  .sticky-practice-bar { padding: 0.34rem 0.36rem; }
+  .sticky-practice-bar button { font-size: 0.76rem; padding: 0.38rem 0.56rem; min-height: 36px; }
+
+  .compare-grid,
+  .step4-guide-grid { grid-template-columns: 1fr; }
+  .step4-jump-chip {
+    min-width: 0;
+    font-size: 0.76rem;
+    padding: 0.4rem 0.38rem;
+  }
+  .script-bubble { max-width: 96%; }
+  .step-nav-btn { padding: 0.44rem 0.72rem; min-height: 40px; font-size: 0.82rem; white-space: nowrap; }
+  .step-counter { font-size: 0.8rem; white-space: nowrap; }
+  .wiz-prev-btn, .wiz-next-btn { min-height: 42px; }
+  .board-bar-utils { margin-left: 0; width: 100%; justify-content: flex-end; }
+}
+
+@media (max-width: 360px) {
+  .wiz-step-btn { font-size: 0.68rem; }
+}
+

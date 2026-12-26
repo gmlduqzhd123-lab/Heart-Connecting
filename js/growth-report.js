@@ -2,20 +2,10 @@
 import {
   CATEGORY_ORDER,
   POST_MOOD_OPTIONS,
+  BADGE_GUIDE_META,
   escapeHtml,
   formatDateYmd,
 } from './constants.js';
-
-const BADGE_CATALOG = [
-  { id: 'first_step', icon: '🌱', label: '첫 발걸음' },
-  { id: 'voice_builder', icon: '💬', label: '마음 표현가' },
-  { id: 'role_swap', icon: '🔄', label: '입장 바꾸기' },
-  { id: 'reflector', icon: '✍️', label: '성찰 기록가' },
-  { id: 'completed_3', icon: '🏅', label: '3개 완주' },
-  { id: 'completed_10', icon: '👑', label: '10개 완주' },
-  { id: 'explorer', icon: '🌟', label: '공감 탐험가' },
-  { id: 'all_cats', icon: '🏆', label: '7개 영역 정복' },
-];
 
 export function buildGrowthReportData({
   scenarios = [],
@@ -25,6 +15,7 @@ export function buildGrowthReportData({
   moodShiftMap = {},
   challengeStats = { plays: 0, bestScore: 0, bestCombo: 0 },
   unlockedBadges = [],
+  streak = null,
 } = {}) {
   const openedSet = new Set(opened);
   const completedSet = new Set(completed);
@@ -58,14 +49,37 @@ export function buildGrowthReportData({
     }
   }
 
-  const badges = BADGE_CATALOG.map(b => ({
+  const seenCatsCount = categories.filter(c => c.seen >= 1).length;
+  const remainingTextFor = (id) => {
+    if (id === 'completed_3') {
+      const left = Math.max(0, 3 - completedSet.size);
+      return left > 0 ? `현재 ${completedSet.size}/3 완료 · ${left}개만 더!` : '달성 완료!';
+    }
+    if (id === 'completed_10') {
+      const left = Math.max(0, 10 - completedSet.size);
+      return left > 0 ? `현재 ${completedSet.size}/10 완료 · ${left}개만 더!` : '달성 완료!';
+    }
+    if (id === 'explorer') {
+      const left = Math.max(0, 5 - openedSet.size);
+      return left > 0 ? `현재 ${openedSet.size}/5 살펴봄 · ${left}개만 더!` : '달성 완료!';
+    }
+    if (id === 'all_cats') {
+      const left = Math.max(0, categories.length - seenCatsCount);
+      return left > 0 ? `현재 ${seenCatsCount}/${categories.length}개 영역 · ${left}개 영역 남음!` : '달성 완료!';
+    }
+    return '';
+  };
+
+  const badges = BADGE_GUIDE_META.map(b => ({
     ...b,
     unlocked: badgeSet.has(b.id),
+    progressText: badgeSet.has(b.id) ? '획득 완료 ✨' : remainingTextFor(b.id),
   }));
 
   const bloomedCategories = categories.filter(c => c.done >= 1).length;
   return {
     totalScenarios: scenarios.length,
+    totalCategories: categories.length,
     openedCount: openedSet.size,
     completedCount: completedSet.size,
     reflectionCount: new Set(reflectionIds).size,
@@ -79,6 +93,7 @@ export function buildGrowthReportData({
       bestScore: Number(challengeStats?.bestScore) || 0,
       bestCombo: Number(challengeStats?.bestCombo) || 0,
     },
+    streak: streak || { current: 0, best: 0, totalDays: 0 },
     badges,
     unlockedCount: badges.filter(b => b.unlocked).length,
     date: formatDateYmd(),
@@ -88,6 +103,7 @@ export function buildGrowthReportData({
 export function buildGrowthCertificateHtml(report, studentName = '') {
   const safeName = String(studentName || '').trim();
   const displayName = safeName || '___________________';
+  const totalCats = (report.categories || []).length || CATEGORY_ORDER.length;
   const catRows = (report.categories || []).map(c => `
     <div class="cert-cat-row">
       <span class="cert-cat-name">${escapeHtml(c.cat)}</span>
@@ -108,18 +124,18 @@ export function buildGrowthCertificateHtml(report, studentName = '') {
         <h1 class="cert-title">마음잇기 성장 수료증</h1>
         <p class="cert-recipient">이름(또는 학급·번호): <strong>${escapeHtml(displayName)}</strong></p>
         <p class="cert-body">
-          위 학생은 상처 주지 않고 내 마음을 전하는 ‘나-전달법’과 친구 입장에서 생각하는 공감 대화를 성실히 연습하였기에 이 성장 기록을 수여합니다.
+          위 학생은 상처 주지 않고 내 마음을 전하는 ‘나-전달법’과 친구·가족 입장에서 생각하는 공감 대화를 성실히 연습하였기에 이 성장 기록을 수여합니다.
         </p>
 
         <div class="cert-stats-grid">
           <div class="cert-stat-box"><span>연습 완료</span><strong>${report.completedCount}개</strong></div>
           <div class="cert-stat-box"><span>성찰 기록</span><strong>${report.reflectionCount}개</strong></div>
-          <div class="cert-stat-box"><span>꽃 피운 영역</span><strong>${report.bloomedCategories} / 7</strong></div>
+          <div class="cert-stat-box"><span>꽃 피운 영역</span><strong>${report.bloomedCategories} / ${totalCats}</strong></div>
           <div class="cert-stat-box"><span>3분 챌린지 최고</span><strong>${report.challengeStats.bestScore} / 5</strong></div>
         </div>
 
         <div class="cert-section">
-          <strong>🌸 7개 영역별 갈등 해결 연습 현황</strong>
+          <strong>🌸 ${totalCats}개 영역별 갈등 해결 연습 현황</strong>
           <div class="cert-cat-list">${catRows}</div>
         </div>
 

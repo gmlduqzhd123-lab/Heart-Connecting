@@ -97,6 +97,24 @@ export function buildBackupPayload({ validIds, opened, favorites, reflectionMeta
     }
     : null;
 
+  const rawActivityDates = getStorage(STORAGE_KEYS.activityDates, []);
+  const activityDates = Array.isArray(rawActivityDates)
+    ? Array.from(new Set(rawActivityDates.filter(s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)))).sort().slice(-365)
+    : [];
+
+  const rawClassTaught = getStorage(STORAGE_KEYS.classTaught, {});
+  const classTaught = {};
+  if (rawClassTaught && typeof rawClassTaught === 'object' && !Array.isArray(rawClassTaught)) {
+    for (const [id, entry] of Object.entries(rawClassTaught)) {
+      if ((validIds.size === 0 || validIds.has(id) || id.startsWith('custom_s_')) && entry && typeof entry === 'object') {
+        classTaught[id] = {
+          date: String(entry.date || '').slice(0, 20),
+          note: String(entry.note || '').slice(0, 120),
+        };
+      }
+    }
+  }
+
   return {
     app: 'heart-connecting',
     schemaVersion: BACKUP_SCHEMA_VERSION,
@@ -112,6 +130,8 @@ export function buildBackupPayload({ validIds, opened, favorites, reflectionMeta
       challengeStats,
       weeklyMissions,
       classPledge,
+      activityDates,
+      classTaught,
       reflections,
       steps,
       customScenarios,
@@ -237,6 +257,22 @@ export function validateAndApplyBackup(rawText, baseValidIds) {
     }
     : null;
 
+  const activityDates = Array.isArray(d.activityDates)
+    ? Array.from(new Set(d.activityDates.filter(s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s)))).sort().slice(-365)
+    : [];
+
+  const classTaught = {};
+  if (d.classTaught && typeof d.classTaught === 'object' && !Array.isArray(d.classTaught)) {
+    for (const [id, entry] of Object.entries(d.classTaught)) {
+      if (isValidId(id) && entry && typeof entry === 'object') {
+        classTaught[id] = {
+          date: String(entry.date || '').slice(0, 20),
+          note: String(entry.note || '').slice(0, 120),
+        };
+      }
+    }
+  }
+
   // 원자적 적용: 실패 시 기존 기록 100% 롤백
   const prevSnapshot = snapshotProgressStorage();
   try {
@@ -260,6 +296,12 @@ export function validateAndApplyBackup(rawText, baseValidIds) {
     }
     if (classPledge && classPledge.pledges.length > 0) {
       localStorage.setItem(STORAGE_KEYS.classPledge, JSON.stringify(classPledge));
+    }
+    if (activityDates.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.activityDates, JSON.stringify(activityDates));
+    }
+    if (Object.keys(classTaught).length > 0) {
+      localStorage.setItem(STORAGE_KEYS.classTaught, JSON.stringify(classTaught));
     }
     if (customScenarios.length > 0) {
       localStorage.setItem(STORAGE_KEYS.customScenarios, JSON.stringify(customScenarios));

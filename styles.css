@@ -1,6 +1,8 @@
-/* 마음잇기 AI — 모듈형 스타일 진입점 (index.html에서 5개 파일 병렬 로드) */
+/* 마음잇기 AI — 모듈형 스타일 진입점 (index.html에서 7개 파일 병렬 로드) */
 @import ./css/tokens.css;
 @import ./css/layout.css;
 @import ./css/components.css;
+@import ./css/practice.css;
+@import ./css/modals.css;
 @import ./css/themes.css;
 @import ./css/print.css;

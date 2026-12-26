@@ -167,6 +167,10 @@ export function createExploreController(ctx) {
 
   function filterByStatus(items) {
     if (currentStatusFilter === 'all') return items;
+    if (currentStatusFilter === 'untaught') {
+      const taughtMap = ctx.getClassTaughtMap ? ctx.getClassTaughtMap() : {};
+      return items.filter(s => !taughtMap[s.id]);
+    }
     const completedSet = new Set(ctx.getCompleted());
     if (currentStatusFilter === 'done') return items.filter(s => completedSet.has(s.id));
     if (currentStatusFilter === 'todo') return items.filter(s => !completedSet.has(s.id));
@@ -212,12 +216,35 @@ export function createExploreController(ctx) {
       || showingReflections;
   }
 
+  let mobileFiltersOpen = false;
+
+  function updateMobileFilterDrawerUI() {
+    const drawer = document.getElementById('explore-advanced-filters');
+    const toggleBtn = document.getElementById('mobile-filter-toggle-btn');
+    const countPill = document.getElementById('mobile-filter-count');
+    const activeCount = (currentGradeFilter !== 'all' ? 1 : 0)
+      + (currentSort !== 'recommended' ? 1 : 0)
+      + (currentEmotion !== 'all' ? 1 : 0)
+      + (currentStatusFilter !== 'all' ? 1 : 0);
+    if (drawer) drawer.classList.toggle('is-open', mobileFiltersOpen);
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', mobileFiltersOpen ? 'true' : 'false');
+      toggleBtn.classList.toggle('is-open', mobileFiltersOpen);
+      toggleBtn.classList.toggle('has-selection', activeCount > 0);
+    }
+    if (countPill) {
+      countPill.textContent = String(activeCount);
+      countPill.classList.toggle('hidden', activeCount === 0);
+    }
+  }
+
   function updateStatusFilterUI() {
     document.querySelectorAll('.status-filter-btn').forEach(btn => {
       const active = btn.dataset.status === currentStatusFilter;
       btn.classList.toggle('active', active);
       btn.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    updateMobileFilterDrawerUI();
   }
 
   function updateEmotionToggleUI() {
@@ -242,6 +269,7 @@ export function createExploreController(ctx) {
       }
     }
     if (resetBtn) resetBtn.classList.toggle('hidden', currentEmotion === 'all');
+    updateMobileFilterDrawerUI();
   }
 
   function updateCollectionTabsUI() {
@@ -266,6 +294,7 @@ export function createExploreController(ctx) {
     currentSort = 'recommended';
     showingFavorites = false;
     showingReflections = false;
+    mobileFiltersOpen = false;
     searchQuery = '';
     displayLimit = 12;
 
@@ -329,6 +358,7 @@ export function createExploreController(ctx) {
     const openedSet = new Set(ctx.getOpened());
     const completedSet = new Set(ctx.getCompleted());
     const reflectionSet = new Set(ctx.getAllReflectionIds());
+    const taughtMap = (ctx.isTeacherMode && ctx.isTeacherMode() && ctx.getClassTaughtMap) ? ctx.getClassTaughtMap() : {};
     const metaMap = includeReflectionPreview ? ctx.getReflectionMetaMap() : {};
     const limited = items.slice(0, displayLimit);
     const memoryMode = ctx.isMemoryMode();
@@ -337,10 +367,12 @@ export function createExploreController(ctx) {
       const isCompleted = completedSet.has(s.id);
       const isOpened = openedSet.has(s.id);
       const hasRef = reflectionSet.has(s.id);
+      const isTaught = Boolean(taughtMap[s.id]);
       const emotion = s.teaching?.emotion
         ? `<span class="emotion-badge">#${escapeHtml(s.teaching.emotion)}</span>`
         : '';
       const customTag = s.isCustom ? '<span class="custom-badge">✨ 우리 반</span>' : '';
+      const taughtTag = isTaught ? '<span class="taught-badge">🏫 수업함</span>' : '';
 
       let statusBadge = '';
       if (isCompleted && hasRef) statusBadge = '<span class="done-badge">🏆 완료·성찰</span>';
@@ -368,6 +400,7 @@ export function createExploreController(ctx) {
             <span class="cat-badge" data-cat="${escapeHtml(s.category)}">${escapeHtml(s.category)}</span>
             ${customTag}
             ${emotion}
+            ${taughtTag}
             ${statusBadge}
           </div>
           <div class="item-title">${highlightMatchHtml(s.title, searchQuery)}${s.teaching?.recommended ? ' ⭐' : ''}</div>
@@ -569,6 +602,8 @@ export function createExploreController(ctx) {
     clearTimeout(searchDebounceTimer);
     activeMood = null;
     moodPickOffset = 0;
+    mobileFiltersOpen = false;
+    updateMobileFilterDrawerUI();
   }
 
   function bindEvents() {
@@ -611,6 +646,12 @@ export function createExploreController(ctx) {
       document.getElementById('explore-section')?.scrollIntoView({ behavior: 'smooth' });
     });
 
+    // 모바일 접이식 상세 필터 서랍 토글 (A2)
+    document.getElementById('mobile-filter-toggle-btn')?.addEventListener('click', () => {
+      mobileFiltersOpen = !mobileFiltersOpen;
+      updateMobileFilterDrawerUI();
+    });
+
     // 탐색 리스트 · 검색 · 필터 · 정렬 · 컬렉션
     document.getElementById('scenario-list')?.addEventListener('click', e => {
       const resetBtn = e.target.closest('[data-action="reset-filters"]');
@@ -633,12 +674,14 @@ export function createExploreController(ctx) {
     document.getElementById('grade-select')?.addEventListener('change', e => {
       currentGradeFilter = e.target.value || 'all';
       displayLimit = 12;
+      updateMobileFilterDrawerUI();
       refreshCurrentList();
     });
 
     document.getElementById('sort-select')?.addEventListener('change', e => {
       currentSort = e.target.value || 'recommended';
       displayLimit = 12;
+      updateMobileFilterDrawerUI();
       refreshCurrentList();
     });
 

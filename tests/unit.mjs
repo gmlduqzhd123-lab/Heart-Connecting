@@ -51,6 +51,26 @@ import {
   getBoardPollSummary,
 } from '../js/board-poll.js';
 import { buildFamilyGuideHtml } from '../js/family-guide.js';
+import {
+  STUDIO_FEELING_CHIPS,
+  STUDIO_QUICK_EXAMPLES,
+  composeStudioMessage,
+  analyzeStudioDraft,
+  buildStudioPrintNoteHtml,
+} from '../js/imessage-studio.js';
+import {
+  toLocalIsoDate,
+  loadActivityDates,
+  recordTodayActivity,
+  computeStreakSummary,
+} from '../js/streak.js';
+import {
+  loadClassTaughtMap,
+  toggleClassTaught,
+  resolveTaughtEntries,
+  buildClassTeachingLogText,
+  buildClassTeachingLogPrintHtml,
+} from '../js/class-log.js';
 
 let passed = 0;
 async function test(name, fn) {
@@ -112,7 +132,7 @@ await test('branch-sim: 내 말 초안 없을 때 기본 3개 옵션, 있을 때
 });
 
 // 3. challenge.js
-await test('challenge: 전체 및 특정 영역 필터(온라인·디지털) 5문제 생성 및 기록 저장', () => {
+await test('challenge: 전체 및 특정 영역 필터(온라인·디지털 / 가정·방과 후) 5문제 생성 및 기록 저장', () => {
   localStorage.clear();
   const allSess = createChallengeSession(scenarios, 5, 'all');
   assert.equal(allSess.questions.length, 5);
@@ -121,6 +141,10 @@ await test('challenge: 전체 및 특정 영역 필터(온라인·디지털) 5�
   const digSess = createChallengeSession(scenarios, 5, '온라인·디지털');
   assert.equal(digSess.questions.length, 5);
   assert.ok(digSess.questions.every(q => q.scenario.category === '온라인·디지털'));
+
+  const homeSess = createChallengeSession(scenarios, 5, '가정·방과 후');
+  assert.equal(homeSess.questions.length, 5);
+  assert.ok(homeSess.questions.every(q => q.scenario.category === '가정·방과 후'));
 
   assert.equal(getChallengeTitle(5, 5).icon, '👑');
   assert.equal(getChallengeTitle(3, 5).icon, '🌱');
@@ -136,8 +160,9 @@ await test('challenge: 전체 및 특정 영역 필터(온라인·디지털) 5�
 });
 
 // 4. garden.js
-await test('garden: 7개 영역 마음 정원 SVG · 다음 미개화 영역 코칭 · 주간 미션 멱등 완료 처리', () => {
+await test('garden: 8개 영역 마음 정원 SVG · 다음 미개화 영역 코칭 · 주간 미션 멱등 완료 처리', () => {
   localStorage.clear();
+  assert.equal(scenarios.length, 160);
   const emptyGarden = renderMindGarden(scenarios, [], []);
   assert.equal(emptyGarden.bloomCount, 0);
   assert.equal(emptyGarden.allBloomed, false);
@@ -153,7 +178,7 @@ await test('garden: 7개 영역 마음 정원 SVG · 다음 미개화 영역 코
     }
   }
   const fullGarden = renderMindGarden(scenarios, onePerCat, onePerCat);
-  assert.equal(fullGarden.bloomCount, 7);
+  assert.equal(fullGarden.bloomCount, 8);
   assert.equal(fullGarden.allBloomed, true);
   assert.equal(fullGarden.nextUnbloomedCat, null);
   assert.ok(fullGarden.caption.includes('무지개'));
@@ -171,8 +196,9 @@ await test('garden: 7개 영역 마음 정원 SVG · 다음 미개화 영역 코
 });
 
 // 5. courses.js
-await test('courses: 학사 일정별 6개 꾸러미(3x2) 모두 4개 유효 시나리오 연결 및 지도안 생성', () => {
-  assert.equal(SCHOOL_COURSES.length, 6);
+await test('courses: 학사 일정별 7개 꾸러미(가정·방과 후 포함) 모두 4개 유효 시나리오 연결 및 지도안 생성', () => {
+  assert.equal(SCHOOL_COURSES.length, 7);
+  assert.ok(SCHOOL_COURSES.some(c => c.id === 'home_harmony'));
   for (const c of SCHOOL_COURSES) {
     const { course, items } = resolveCourseScenarios(c.id, scenarios);
     assert.equal(course.id, c.id);
@@ -233,7 +259,7 @@ await test('qr: 짧은 URL 및 긴 #custom 공유 URL 오프라인 SVG 생성', 
 });
 
 // 9. growth-report.js
-await test('growth-report: 7개 영역 집계 및 A4 수료증 HTML 생성(XSS 이스케이프 포함)', () => {
+await test('growth-report: 8개 영역 집계 · 배지 힌트 · A4 수료증 HTML 생성(XSS 이스케이프 포함)', () => {
   const report = buildGrowthReportData({
     scenarios,
     opened: [scenarios[0].id, scenarios[20].id],
@@ -243,14 +269,17 @@ await test('growth-report: 7개 영역 집계 및 A4 수료증 HTML 생성(XSS �
     challengeStats: { plays: 2, bestScore: 5, bestCombo: 5 },
     unlockedBadges: ['first_step', 'reflector'],
   });
-  assert.equal(report.categories.length, 7);
+  assert.equal(report.categories.length, 8);
+  assert.equal(report.totalCategories, 8);
   assert.equal(report.completedCount, 1);
   assert.equal(report.bloomedCategories, 1);
   assert.equal(report.moodCounts.courage, 1);
   assert.equal(report.unlockedCount, 2);
+  assert.ok(report.badges.every(b => typeof b.hint === 'string' && b.hint.length > 0));
 
   const html = buildGrowthCertificateHtml(report, '<script>alert(1)</script>김마음');
   assert.ok(html.includes('cert-print-page'));
+  assert.ok(html.includes('8개 영역별'));
   assert.ok(!html.includes('<script>alert(1)</script>'));
   assert.ok(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;김마음'));
 });
@@ -337,6 +366,98 @@ await test('family-guide: A4 1페이지 가정 연계 대화 가이드 HTML · Q
   assert.ok(html.includes('마음잇기 AI 가정 연계 QR 코드'));
   assert.ok(!html.includes('<img src=x'));
   assert.ok(!html.includes('<script>bad()</script>'));
+});
+
+// 14. imessage-studio.js (v12 B1)
+await test('imessage-studio: 4종 예시 · 나-전달법 조합 · 온도계 분석 · A4 화해 쪽지 XSS 방어', () => {
+  assert.equal(STUDIO_FEELING_CHIPS.length, 6);
+  assert.equal(STUDIO_QUICK_EXAMPLES.length, 4);
+
+  const msg = composeStudioMessage({
+    fact: '내가 아끼는 연필을 허락 없이 가져갔을 때',
+    feeling: '속상했어',
+    request: '다음에는 먼저 물어보고 써 줬으면 좋겠어',
+  });
+  assert.ok(msg.includes('속상했어') && msg.includes('물어보고') && !msg.includes('다음에는 다음에는'));
+
+  const warm = analyzeStudioDraft({
+    rawDraft: '야 너 왜 맨날 내 거 맘대로 가져가!',
+    fact: '내 물건을 허락 없이 가져갔을 때',
+    feeling: '속상했어',
+    request: '먼저 물어보고 빌려 갔으면 좋겠어',
+  });
+  assert.equal(warm.coach.level, 'perfect');
+  assert.ok(warm.rawCoach.harshHits.length >= 1);
+
+  const printHtml = buildStudioPrintNoteHtml({
+    recipient: '<script>x</script>동생에게',
+    message: msg,
+    feeling: '속상했어',
+  });
+  assert.ok(printHtml.includes('studio-print-page'));
+  assert.ok(!printHtml.includes('<script>x</script>'));
+  assert.ok(printHtml.includes('&lt;script&gt;x&lt;/script&gt;동생에게'));
+});
+
+// 15. streak.js (v12 B2)
+await test('streak: 최근 14일 스티커 달력 · 연속일 계산 · 오늘 기록 멱등성', () => {
+  localStorage.clear();
+  const baseDate = new Date(2026, 11, 26); // 2026-12-26
+  assert.equal(toLocalIsoDate(baseDate), '2026-12-26');
+
+  const r1 = recordTodayActivity(baseDate);
+  assert.equal(r1.added, true);
+  const r2 = recordTodayActivity(baseDate);
+  assert.equal(r2.added, false);
+  assert.equal(loadActivityDates().length, 1);
+
+  const summary3 = computeStreakSummary(['2026-12-24', '2026-12-25', '2026-12-26'], baseDate);
+  assert.equal(summary3.current, 3);
+  assert.equal(summary3.best, 3);
+  assert.equal(summary3.practicedToday, true);
+  assert.equal(summary3.last14Days.length, 14);
+  assert.equal(summary3.last14Days[13].isToday, true);
+  assert.equal(summary3.last14Days[13].done, true);
+
+  const resumed = computeStreakSummary(['2026-12-20', '2026-12-21'], baseDate);
+  assert.equal(resumed.current, 0);
+  assert.equal(resumed.best, 2);
+  assert.ok(resumed.caption.includes('총 2일'));
+});
+
+// 16. class-log.js & backup.js v12 round-trip (v12 B3)
+await test('class-log & backup v12: 수업 체크 토글 · 창체 일지 텍스트/A4 HTML · activityDates/classTaught 백업 복원', () => {
+  localStorage.clear();
+  const t1 = toggleClassTaught('conflict_0701', '가정 대화 모둠 활동');
+  assert.equal(t1.taught, true);
+  assert.ok(loadClassTaughtMap().conflict_0701);
+
+  const entries = resolveTaughtEntries(scenarios, loadClassTaughtMap());
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].category, '가정·방과 후');
+
+  const logText = buildClassTeachingLogText(scenarios, loadClassTaughtMap(), '5학년 2반');
+  assert.ok(logText.includes('5학년 2반') && logText.includes(entries[0].title));
+
+  const logHtml = buildClassTeachingLogPrintHtml(scenarios, loadClassTaughtMap(), '<b>5-2</b>');
+  assert.ok(logHtml.includes('class-log-print-page'));
+  assert.ok(!logHtml.includes('<b>5-2</b>'));
+
+  recordTodayActivity(new Date(2026, 11, 26));
+  const validIds = new Set(scenarios.map(s => s.id));
+  const backup = buildBackupPayload({ validIds });
+  assert.ok(backup.data.activityDates.includes('2026-12-26'));
+  assert.ok(backup.data.classTaught.conflict_0701);
+
+  localStorage.clear();
+  const restored = validateAndApplyBackup(JSON.stringify(backup), validIds);
+  assert.equal(restored.ok, true);
+  assert.ok(loadActivityDates().includes('2026-12-26'));
+  assert.ok(loadClassTaughtMap().conflict_0701);
+
+  const t2 = toggleClassTaught('conflict_0701');
+  assert.equal(t2.taught, false);
+  assert.equal(Object.keys(loadClassTaughtMap()).length, 0);
 });
 
 console.log(`순수 단위 테스트 통과: ${passed}/${passed}개 항목 정상`);

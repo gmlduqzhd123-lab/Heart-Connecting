@@ -1,4 +1,4 @@
-// 마음잇기 AI — v9/v10 통합 기능 UI 컨트롤러 (사전 · 말 온도계 · 2턴 분기 · 3분 챌린지 · 수업 꾸러미 · 룰렛 · QR 포스터 · 짝꿍 2인 · 꾸러미 공유 · 성장 리포트/수료증 · 학급 약속판)
+// 마음잇기 AI — v9~v12 통합 기능 UI 컨트롤러 (사전 · 말 온도계 · 2턴 분기 · 3분/60초 챌린지 · 수업 꾸러미 · 룰렛 · QR 포스터 · 짝꿍 2인 · 꾸러미 공유 · 성장 리포트/수료증 · 학급 약속판 · 스튜디오 · 14일 스트릭 · 수업 진도 일지)
 import { GLOSSARY_TERMS, POST_MOOD_OPTIONS, escapeHtml, formatDateYmd, formatPreview } from './constants.js';
 import { saveCustomScenarios } from './storage.js';
 import { buildBundleWorksheetsHtml } from './bundle-print.js';
@@ -21,11 +21,29 @@ import {
 import { startBreathingCycle } from './breathing.js';
 import { createBoardPollState, voteBoardPoll, resetBoardPoll, getBoardPollSummary } from './board-poll.js';
 import { buildFamilyGuideHtml } from './family-guide.js';
+import {
+  STUDIO_FEELING_CHIPS,
+  STUDIO_QUICK_EXAMPLES,
+  analyzeStudioDraft,
+  renderStudioCardCanvas,
+  buildStudioPrintNoteHtml,
+} from './imessage-studio.js';
+import { loadActivityDates, computeStreakSummary } from './streak.js';
+import {
+  loadClassTaughtMap,
+  toggleClassTaught,
+  resolveTaughtEntries,
+  buildClassTeachingLogText,
+  buildClassTeachingLogPrintHtml,
+} from './class-log.js';
 
 export function createFeaturesController(ctx) {
   let activeGlossaryTerm = '';
   let challengeSession = null;
   let challengeCategory = 'all';
+  let challengeSpeedMode = false;
+  let challengeSecondsLeft = 60;
+  let challengeTimerId = null;
   let lastChallengeResult = null;
   let branchState = null;
   let activeCourseId = null;
@@ -38,6 +56,8 @@ export function createFeaturesController(ctx) {
   let speakRehearsalTimer = null;
   let boardPollState = createBoardPollState('compare');
   let boardPollOpen = false;
+  let studioFeeling = '';
+  let studioControlsReady = false;
 
   // ===== 1. 1탭 어려운 말 사전 (Step 2) =====
   function closeGlossaryTip() {
@@ -262,7 +282,83 @@ export function createFeaturesController(ctx) {
     }
   }
 
-  // ===== 4. 🎯 3분 스피드 좋은 말 챌린지 (영역별 도전 + 오답 복습) =====
+  // ===== 4. 🎯 3분/60초 스피드 좋은 말 챌린지 (영역별 도전 + 타임어택 + 문제 TTS + 단축키 + 오답 복습) =====
+  function stopChallengeTimer() {
+    if (challengeTimerId) {
+      clearInterval(challengeTimerId);
+      challengeTimerId = null;
+    }
+    document.getElementById('challenge-timer-pill')?.classList.remove('is-urgent');
+  }
+
+  function updateChallengeSpeedUI() {
+    const speedBtn = document.getElementById('challenge-speed-btn');
+    const timerPill = document.getElementById('challenge-timer-pill');
+    if (speedBtn) {
+      speedBtn.classList.toggle('active', challengeSpeedMode);
+      speedBtn.setAttribute('aria-pressed', challengeSpeedMode ? 'true' : 'false');
+      speedBtn.textContent = challengeSpeedMode ? '⏱ 60초 켜짐' : '⏱ 60초 모드';
+    }
+    if (timerPill) {
+      timerPill.classList.toggle('hidden', !challengeSpeedMode);
+      timerPill.textContent = `⏱ ${challengeSecondsLeft}초`;
+      timerPill.classList.toggle('is-urgent', challengeSpeedMode && challengeSecondsLeft <= 10);
+    }
+  }
+
+  function startChallengeTimer() {
+    stopChallengeTimer();
+    challengeSecondsLeft = 60;
+    updateChallengeSpeedUI();
+    if (!challengeSpeedMode) return;
+    challengeTimerId = setInterval(() => {
+      challengeSecondsLeft -= 1;
+      updateChallengeSpeedUI();
+      if (challengeSecondsLeft <= 0) {
+        stopChallengeTimer();
+        ctx.showToast('⏰ 60초 타임어택 종료! 지금까지 푼 결과를 확인해 봐요!');
+        showChallengeResult();
+      }
+    }, 1000);
+  }
+
+  function toggleChallengeSpeedMode() {
+    challengeSpeedMode = !challengeSpeedMode;
+    if (challengeSession && !challengeSession.finished) {
+      startChallengeRound(challengeCategory, false);
+    } else {
+      updateChallengeSpeedUI();
+    }
+    ctx.showToast(challengeSpeedMode ? '⏱ 60초 타임어택 모드를 시작했어요!' : '⏱ 시간 제한 없는 기본 모드로 바꿨어요.');
+  }
+
+  function speakChallengeQuestion() {
+    if (!challengeSession) return;
+    const q = challengeSession.questions[challengeSession.index];
+    if (!q) return;
+    const spoken = `${q.scenario.title}. ${q.scenario.situation}. 첫 번째. ${q.choices[0]?.text || ''}. 두 번째. ${q.choices[1]?.text || ''}.`;
+    ctx.speakText(spoken, 'challenge_q', { pitch: 1.02 });
+  }
+
+  function handleChallengeKeydown(e) {
+    if (!challengeSession || challengeSession.finished) return false;
+    const inField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+    if (inField) return false;
+    const q = challengeSession.questions[challengeSession.index];
+    if (!q) return false;
+    if (!q.answered && (e.key === '1' || e.key === '2')) {
+      e.preventDefault();
+      handleChallengePick(e.key === '1' ? 0 : 1);
+      return true;
+    }
+    if (q.answered && e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('challenge-next-btn')?.click();
+      return true;
+    }
+    return false;
+  }
+
   function startChallengeRound(category = challengeCategory, shouldOpenModal = false) {
     challengeCategory = category || 'all';
     const session = createChallengeSession(ctx.getScenarios(), 5, challengeCategory);
@@ -270,6 +366,7 @@ export function createFeaturesController(ctx) {
       ctx.showToast('선택한 영역에 챌린지 문제가 아직 없어요.');
       return;
     }
+    stopChallengeTimer();
     challengeSession = session;
     lastChallengeResult = null;
     const catSelect = document.getElementById('challenge-cat-select');
@@ -277,6 +374,7 @@ export function createFeaturesController(ctx) {
     document.getElementById('challenge-play-view')?.classList.remove('hidden');
     document.getElementById('challenge-result-view')?.classList.add('hidden');
     renderChallengeQuestion();
+    startChallengeTimer();
     if (shouldOpenModal) ctx.openModal('challenge-modal');
   }
 
@@ -293,6 +391,7 @@ export function createFeaturesController(ctx) {
     const progEl = document.getElementById('challenge-progress-pill');
     const comboEl = document.getElementById('challenge-combo-pill');
     const catEl = document.getElementById('challenge-cat-badge');
+    const ttsBtn = document.getElementById('challenge-tts-btn');
     const titleEl = document.getElementById('challenge-sc-title');
     const sitEl = document.getElementById('challenge-sc-sit');
     const choicesEl = document.getElementById('challenge-choices');
@@ -305,6 +404,7 @@ export function createFeaturesController(ctx) {
       catEl.textContent = q.scenario.category;
       catEl.dataset.cat = q.scenario.category;
     }
+    if (ttsBtn) ttsBtn.classList.toggle('hidden', !ctx.isTtsSupported());
     if (titleEl) titleEl.textContent = q.scenario.title;
     if (sitEl) sitEl.textContent = q.scenario.situation;
     if (fbEl) {
@@ -370,6 +470,8 @@ export function createFeaturesController(ctx) {
 
   function showChallengeResult() {
     if (!challengeSession) return;
+    stopChallengeTimer();
+    ctx.stopSpeaking?.();
     challengeSession.finished = true;
     const total = challengeSession.questions.length;
     const { score, maxCombo, questions } = challengeSession;
@@ -424,6 +526,7 @@ export function createFeaturesController(ctx) {
       }
     }
 
+    ctx.recordTodayActivity?.();
     ctx.celebrateSparkles();
     ctx.completeWeeklyMission('challenge_play');
   }
@@ -779,8 +882,9 @@ export function createFeaturesController(ctx) {
     return res;
   }
 
-  // ===== 10. 🏆 나의 성장 리포트 & A4 마음잇기 수료증 =====
+  // ===== 10. 🏆 나의 성장 리포트 & A4 마음잇기 수료증 (A6: 8영역 클릭 이동 · 스트릭 · 배지 도감 힌트) =====
   function openGrowthReportModal() {
+    const streakSummary = computeStreakSummary(loadActivityDates());
     const report = buildGrowthReportData({
       scenarios: ctx.getScenarios(),
       opened: ctx.getOpened(),
@@ -789,6 +893,7 @@ export function createFeaturesController(ctx) {
       moodShiftMap: ctx.getMoodShiftMap(),
       challengeStats: loadChallengeStats(),
       unlockedBadges: ctx.getUnlockedBadges(),
+      streak: streakSummary,
     });
     lastGrowthReport = report;
 
@@ -797,19 +902,35 @@ export function createFeaturesController(ctx) {
       kpiEl.innerHTML = `
         <div class="report-kpi-card"><span>연습 완료</span><strong>${report.completedCount}개</strong></div>
         <div class="report-kpi-card"><span>성찰 기록</span><strong>${report.reflectionCount}개</strong></div>
-        <div class="report-kpi-card"><span>꽃 피운 영역</span><strong>${report.bloomedCategories} / 7</strong></div>
+        <div class="report-kpi-card"><span>꽃 피운 영역</span><strong>${report.bloomedCategories} / ${report.totalCategories}</strong></div>
         <div class="report-kpi-card"><span>챌린지 최고</span><strong>${report.challengeStats.bestScore} / 5</strong></div>
       `;
+    }
+
+    const streakBox = document.getElementById('report-streak-box');
+    if (streakBox) {
+      if (ctx.isMemoryMode()) {
+        streakBox.innerHTML = '<span>🔒 공용 기기 모드에서는 연속 습관 기록이 저장되지 않아요.</span>';
+      } else {
+        streakBox.innerHTML = `
+          <div class="report-streak-stats">
+            <span>🔥 현재 <strong>${streakSummary.current}일 연속</strong></span>
+            <span>🏆 최고 <strong>${streakSummary.best}일</strong></span>
+            <span>📅 누적 연습일 <strong>${streakSummary.totalDays}일</strong></span>
+          </div>
+          <p class="report-streak-cap">${escapeHtml(streakSummary.caption)}</p>
+        `;
+      }
     }
 
     const barsEl = document.getElementById('report-category-bars');
     if (barsEl) {
       barsEl.innerHTML = report.categories.map(c => `
-        <div class="report-cat-row">
+        <button type="button" class="report-cat-row" data-report-cat="${escapeHtml(c.cat)}" title="${escapeHtml(c.cat)} 영역 바로 연습하기">
           <span class="report-cat-name">${escapeHtml(c.cat)}</span>
           <div class="report-cat-track"><div class="report-cat-fill" style="width:${c.pct}%"></div></div>
-          <span class="report-cat-val">${c.done}/${c.total}</span>
-        </div>
+          <span class="report-cat-val">${c.done}/${c.total} →</span>
+        </button>
       `).join('');
     }
 
@@ -827,8 +948,15 @@ export function createFeaturesController(ctx) {
     const badgeEl = document.getElementById('report-badge-grid');
     if (badgeEl) {
       badgeEl.innerHTML = report.badges.map(b => `
-        <span class="report-badge-chip ${b.unlocked ? 'is-unlocked' : 'is-locked'}">${b.icon} ${escapeHtml(b.label)}</span>
+        <button type="button" class="report-badge-chip ${b.unlocked ? 'is-unlocked' : 'is-locked'}" data-badge-id="${escapeHtml(b.id)}" aria-pressed="false">
+          ${b.icon} ${escapeHtml(b.label)}
+        </button>
       `).join('');
+    }
+    const badgeHintEl = document.getElementById('report-badge-hint');
+    if (badgeHintEl) {
+      badgeHintEl.innerHTML = '';
+      badgeHintEl.classList.add('hidden');
     }
 
     ctx.openModal('growth-report-modal');
@@ -1060,10 +1188,320 @@ export function createFeaturesController(ctx) {
     }
   }
 
+  // ===== 16. ✍️ 자유 입력 '내 고민 나-전달법 변환기(말 바꾸기 스튜디오)' (B1) =====
+  function ensureStudioControls() {
+    if (studioControlsReady) return;
+    studioControlsReady = true;
+    const presetBar = document.getElementById('studio-preset-bar');
+    if (presetBar) {
+      const labelHtml = '<span class="custom-template-label">⚡ 예시로 연습:</span>';
+      const btnsHtml = STUDIO_QUICK_EXAMPLES.map(ex => `
+        <button type="button" class="template-chip-btn" data-studio-preset="${escapeHtml(ex.id)}">${escapeHtml(ex.label)}</button>
+      `).join('');
+      presetBar.innerHTML = labelHtml + btnsHtml;
+    }
+    const chipsBox = document.getElementById('studio-feeling-chips');
+    if (chipsBox) {
+      chipsBox.innerHTML = STUDIO_FEELING_CHIPS.map(c => `
+        <button type="button" class="asm-chip" data-studio-feeling="${escapeHtml(c.phrase)}" aria-pressed="false">${escapeHtml(c.label)}</button>
+      `).join('');
+    }
+  }
+
+  function readStudioInputs() {
+    return {
+      recipient: (document.getElementById('studio-recipient-input')?.value || '').trim() || '친구에게',
+      rawDraft: (document.getElementById('studio-raw-input')?.value || '').trim(),
+      fact: (document.getElementById('studio-fact-input')?.value || '').trim(),
+      feeling: studioFeeling,
+      request: (document.getElementById('studio-request-input')?.value || '').trim(),
+    };
+  }
+
+  function syncStudioFeelingChipsUI() {
+    document.querySelectorAll('#studio-feeling-chips [data-studio-feeling]').forEach(btn => {
+      const active = btn.dataset.studioFeeling === studioFeeling;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+
+  function updateStudioPreview() {
+    const inputs = readStudioInputs();
+    const res = analyzeStudioDraft(inputs);
+    const card = document.getElementById('studio-coach-card');
+    const tempEl = document.getElementById('studio-coach-temp');
+    const outEl = document.getElementById('studio-output-text');
+    const tipEl = document.getElementById('studio-coach-tip');
+    const fixBtn = document.getElementById('studio-auto-fix-btn');
+    const ttsBtn = document.getElementById('studio-tts-btn');
+
+    if (card) card.className = `studio-coach-card is-${res.coach.level}`;
+    if (tempEl) tempEl.textContent = res.coach.label;
+    if (outEl) {
+      outEl.textContent = res.composed
+        ? `“${res.composed}”`
+        : (res.targetText ? `“${res.targetText}”` : '위 칸을 채우거나 예시를 누르면 나-전달법 문장이 완성돼요!');
+    }
+    if (tipEl) {
+      if (inputs.rawDraft && res.rawCoach?.harshHits?.length > 0 && res.composed && res.coach.harshHits.length === 0) {
+        tipEl.textContent = '✨ 처음 떠올린 속상한 말을 상처 주지 않는 따뜻한 나-전달법으로 멋지게 바꿨어요!';
+      } else {
+        tipEl.textContent = res.coach.feedback;
+      }
+    }
+    const needsFix = Boolean(res.coach.suggestedFix || (res.rawCoach?.harshHits?.length > 0 && !res.composed));
+    if (fixBtn) fixBtn.classList.toggle('hidden', !needsFix);
+    if (ttsBtn) {
+      ttsBtn.disabled = !res.recommendedText;
+      ttsBtn.classList.toggle('hidden', !ctx.isTtsSupported());
+    }
+    return { inputs, res };
+  }
+
+  function openStudioModal() {
+    ensureStudioControls();
+    updateStudioPreview();
+    ctx.openModal('studio-modal');
+  }
+
+  function applyStudioPreset(presetId) {
+    const preset = STUDIO_QUICK_EXAMPLES.find(ex => ex.id === presetId);
+    if (!preset) return;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+    setVal('studio-recipient-input', preset.recipient);
+    setVal('studio-raw-input', preset.rawDraft);
+    setVal('studio-fact-input', preset.fact);
+    setVal('studio-request-input', preset.request);
+    studioFeeling = preset.feeling;
+    syncStudioFeelingChipsUI();
+    updateStudioPreview();
+    ctx.showToast(`⚡ ‘${preset.label}’ 예시를 채웠어요! 내 이야기로 바꿔 보세요.`);
+  }
+
+  function applyStudioAutoFix() {
+    const factEl = document.getElementById('studio-fact-input');
+    const reqEl = document.getElementById('studio-request-input');
+    const inputs = readStudioInputs();
+    if (!studioFeeling) {
+      studioFeeling = '속상했어';
+      syncStudioFeelingChipsUI();
+    }
+    if (factEl) {
+      if (!inputs.fact) {
+        factEl.value = '방금 있었던 일 때문에';
+      } else if (analyzeSpeechWarmth(inputs.fact).harshHits.length > 0) {
+        factEl.value = '방금 있었던 일 때문에';
+      }
+    }
+    if (reqEl) {
+      if (!inputs.request || analyzeSpeechWarmth(inputs.request).harshHits.length > 0) {
+        reqEl.value = '서로 기분 상하지 않게 차분히 이야기해 줬으면 좋겠어';
+      }
+    }
+    updateStudioPreview();
+    ctx.celebrateSparkles();
+    ctx.showToast('✨ 상처 주는 말을 따뜻한 나-전달법으로 다듬었어요!');
+  }
+
+  function speakStudioMessage() {
+    const { res } = updateStudioPreview();
+    if (!res.recommendedText) {
+      ctx.showToast('먼저 전하고 싶은 마음을 적어 보세요!');
+      return;
+    }
+    ctx.speakText(res.recommendedText, 'studio_msg', { pitch: 1.04 });
+  }
+
+  async function copyStudioMessage() {
+    const { inputs, res } = updateStudioPreview();
+    if (!res.recommendedText) {
+      ctx.showToast('복사할 나-전달법 문장을 먼저 만들어 보세요!');
+      return;
+    }
+    const text = `To. ${inputs.recipient}\n${res.recommendedText}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      ctx.recordTodayActivity?.();
+      ctx.showToast('📋 나-전달법 마음 쪽지 문장을 복사했어요!');
+    } catch {
+      ctx.showToast('복사에 실패했어요. 직접 선택해 복사해 주세요.');
+    }
+  }
+
+  function downloadStudioPng() {
+    const { inputs, res } = updateStudioPreview();
+    if (!res.recommendedText) {
+      ctx.showToast('저장할 나-전달법 문장을 먼저 만들어 보세요!');
+      return;
+    }
+    const canvas = renderStudioCardCanvas({
+      recipient: inputs.recipient,
+      message: res.recommendedText,
+      feeling: inputs.feeling,
+      date: formatDateYmd(),
+    });
+    if (!canvas) {
+      ctx.showToast('⚠️ 이미지 저장에 실패했어요.');
+      return;
+    }
+    try {
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `마음잇기_마음쪽지_${formatDateYmd().replace(/\./g, '')}.png`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      ctx.recordTodayActivity?.();
+      ctx.celebrateSparkles();
+      ctx.showToast('🖼️ 따뜻한 마음 쪽지 PNG 이미지를 저장했어요!');
+    } catch {
+      ctx.showToast('⚠️ 이미지 저장에 실패했어요. A4 인쇄를 이용해 주세요.');
+    }
+  }
+
+  function printStudioNote() {
+    const { inputs, res } = updateStudioPreview();
+    if (!res.recommendedText) {
+      ctx.showToast('인쇄할 나-전달법 문장을 먼저 만들어 보세요!');
+      return;
+    }
+    const html = buildStudioPrintNoteHtml({
+      recipient: inputs.recipient,
+      message: res.recommendedText,
+      feeling: inputs.feeling,
+      date: formatDateYmd(),
+    });
+    ctx.closeModal('studio-modal');
+    ctx.recordTodayActivity?.();
+    ctx.triggerPortfolioPrintHtml(html);
+  }
+
+  // ===== 17. 🔥 최근 14일 스티커 달력 & 연속 마음 습관 위젯 (B2) =====
+  function renderStreakWidget() {
+    const widget = document.getElementById('streak-widget');
+    const badgeEl = document.getElementById('streak-badge');
+    const rowEl = document.getElementById('streak-calendar-row');
+    const capEl = document.getElementById('streak-caption');
+    if (!widget) return;
+    if (ctx.isMemoryMode()) {
+      widget.classList.add('hidden');
+      return;
+    }
+    widget.classList.remove('hidden');
+    const summary = computeStreakSummary(loadActivityDates());
+    if (badgeEl) {
+      badgeEl.textContent = summary.current > 0 ? `🔥 ${summary.current}일 연속` : '🌱 오늘 시작';
+    }
+    if (rowEl) {
+      rowEl.innerHTML = summary.last14Days.map(d => `
+        <div class="streak-day ${d.done ? 'is-done' : ''} ${d.isToday ? 'is-today' : ''}" title="${escapeHtml(d.iso)} (${escapeHtml(d.weekday)}) ${d.done ? '연습 완료' : '미실시'}">
+          <span class="streak-day-w">${escapeHtml(d.weekday)}</span>
+          <span class="streak-day-dot" aria-hidden="true">${d.done ? '💖' : d.dayNum}</span>
+        </div>
+      `).join('');
+    }
+    if (capEl) capEl.textContent = summary.caption;
+  }
+
+  // ===== 18. 🏫 교사용 '우리 반 수업 진도 체크 & 창체·인성 일지' (B3) =====
+  function updateClassTaughtBadge() {
+    const badge = document.getElementById('class-taught-badge');
+    if (!badge) return;
+    const count = Object.keys(loadClassTaughtMap()).length;
+    badge.textContent = String(count);
+  }
+
+  function updateClassTaughtButton() {
+    const btn = document.getElementById('class-taught-btn');
+    if (!btn) return;
+    const sc = ctx.getCurrentScenario();
+    const isTeacher = Boolean(document.getElementById('teacher-mode')?.checked);
+    btn.classList.toggle('hidden', !isTeacher || !sc);
+    if (!sc) return;
+    const taughtMap = loadClassTaughtMap();
+    const isTaught = Boolean(taughtMap[sc.id]);
+    btn.classList.toggle('active', isTaught);
+    btn.setAttribute('aria-pressed', isTaught ? 'true' : 'false');
+    btn.textContent = isTaught ? '🏫 수업 완료 ✓' : '🏫 수업 체크';
+  }
+
+  function toggleCurrentClassTaught() {
+    const sc = ctx.getCurrentScenario();
+    if (!sc) return;
+    if (ctx.isMemoryMode()) {
+      ctx.showToast('🔒 공용 기기(기록 안 함) 모드에서는 수업 진도가 저장되지 않아요.');
+      return;
+    }
+    const res = toggleClassTaught(sc.id);
+    updateClassTaughtButton();
+    updateClassTaughtBadge();
+    ctx.refreshCurrentList();
+    ctx.showToast(res.taught ? '🏫 이 상황을 우리 반 수업 완료로 체크했어요!' : '🏫 수업 완료 체크를 해제했어요.');
+  }
+
+  function renderClassLogModal() {
+    const summaryEl = document.getElementById('class-log-summary');
+    const listEl = document.getElementById('class-log-list');
+    const entries = resolveTaughtEntries(ctx.getScenarios(), loadClassTaughtMap());
+    if (summaryEl) {
+      summaryEl.textContent = entries.length > 0
+        ? `🏫 지금까지 우리 반과 함께 수업한 상황은 총 ${entries.length}개예요.`
+        : 'ℹ️ 아직 수업 완료로 체크한 상황이 없어요. 교사용 모드에서 상황을 열고 상단 [🏫 수업 체크]를 눌러 기록해 보세요!';
+    }
+    if (listEl) {
+      if (entries.length === 0) {
+        listEl.innerHTML = '';
+      } else {
+        listEl.innerHTML = entries.map(e => `
+          <div class="class-log-item">
+            <div class="class-log-item-main">
+              <div class="class-log-item-meta">
+                <span class="cat-badge" data-cat="${escapeHtml(e.category)}">${escapeHtml(e.category)}</span>
+                <span class="emotion-badge">#${escapeHtml(e.emotion)}</span>
+                <span class="class-log-date">${escapeHtml(e.date)}</span>
+              </div>
+              <strong class="class-log-item-title">${escapeHtml(e.title)}</strong>
+            </div>
+            <div class="class-log-item-actions">
+              <button type="button" class="mini-btn" data-log-open="${escapeHtml(e.id)}">열기</button>
+              <button type="button" class="mini-btn" data-log-uncheck="${escapeHtml(e.id)}">해제</button>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+  }
+
+  function openClassLogModal() {
+    renderClassLogModal();
+    ctx.openModal('class-log-modal');
+  }
+
+  async function copyClassLog() {
+    const className = (document.getElementById('class-log-name-input')?.value || '').trim() || '우리 반';
+    const text = buildClassTeachingLogText(ctx.getScenarios(), loadClassTaughtMap(), className);
+    try {
+      await navigator.clipboard.writeText(text);
+      ctx.showToast('📋 창체·인성 수업 일지 초안을 클립보드에 복사했어요!');
+    } catch {
+      ctx.showToast('복사에 실패했어요. 브라우저 권한을 확인해 주세요.');
+    }
+  }
+
+  function printClassLog() {
+    const className = (document.getElementById('class-log-name-input')?.value || '').trim() || '우리 반';
+    const html = buildClassTeachingLogPrintHtml(ctx.getScenarios(), loadClassTaughtMap(), className);
+    ctx.closeModal('class-log-modal');
+    ctx.triggerPortfolioPrintHtml(html);
+  }
+
   // ===== 통합 이벤트 바인딩 =====
   function bindEvents() {
     document.getElementById('welcome-challenge-btn')?.addEventListener('click', openChallengeModal);
     document.getElementById('dash-challenge-btn')?.addEventListener('click', openChallengeModal);
+    document.getElementById('welcome-studio-btn')?.addEventListener('click', openStudioModal);
+    document.getElementById('dash-studio-btn')?.addEventListener('click', openStudioModal);
     document.getElementById('dash-roulette-btn')?.addEventListener('click', openRouletteModal);
     document.getElementById('open-growth-report-btn')?.addEventListener('click', openGrowthReportModal);
 
@@ -1119,10 +1557,12 @@ export function createFeaturesController(ctx) {
       renderBoardPoll();
     });
 
-    // 챌린지 모달 (영역별 선택 + 오답 복습)
+    // 챌린지 모달 (영역별 선택 + 60초 타임어택 + TTS + 오답 복습)
     document.getElementById('challenge-cat-select')?.addEventListener('change', e => {
       startChallengeRound(e.target.value || 'all', false);
     });
+    document.getElementById('challenge-speed-btn')?.addEventListener('click', toggleChallengeSpeedMode);
+    document.getElementById('challenge-tts-btn')?.addEventListener('click', speakChallengeQuestion);
     document.getElementById('challenge-choices')?.addEventListener('click', e => {
       const btn = e.target.closest('[data-challenge-idx]');
       if (btn) handleChallengePick(parseInt(btn.dataset.challengeIdx, 10));
@@ -1229,7 +1669,34 @@ export function createFeaturesController(ctx) {
     });
     document.getElementById('close-pack-modal-btn')?.addEventListener('click', () => ctx.closeModal('custom-pack-modal'));
 
-    // 성장 리포트 & 수료증 모달
+    // 성장 리포트 & 수료증 모달 (A6: 클릭 이동 · 배지 힌트)
+    document.getElementById('report-category-bars')?.addEventListener('click', e => {
+      const row = e.target.closest('[data-report-cat]');
+      if (!row) return;
+      const cat = row.dataset.reportCat;
+      const targetId = ctx.pickMissionScenarioId(cat);
+      ctx.closeModal('growth-report-modal');
+      if (targetId) {
+        ctx.openScenario(targetId);
+        ctx.showToast(`🌸 [${cat}] 영역으로 바로 이동했어요!`);
+      }
+    });
+    document.getElementById('report-badge-grid')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-badge-id]');
+      if (!btn || !lastGrowthReport) return;
+      const badge = lastGrowthReport.badges.find(b => b.id === btn.dataset.badgeId);
+      if (!badge) return;
+      document.querySelectorAll('#report-badge-grid .report-badge-chip').forEach(c => {
+        const active = c === btn;
+        c.classList.toggle('is-selected', active);
+        c.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+      const hintEl = document.getElementById('report-badge-hint');
+      if (hintEl) {
+        hintEl.innerHTML = `${badge.icon} <strong>${escapeHtml(badge.label)}</strong>: ${escapeHtml(badge.hint)}${badge.progressText ? ` · <span class="badge-hint-progress">${escapeHtml(badge.progressText)}</span>` : ''}`;
+        hintEl.classList.remove('hidden');
+      }
+    });
     document.getElementById('print-certificate-btn')?.addEventListener('click', printGrowthCertificate);
     document.getElementById('close-growth-report-btn')?.addEventListener('click', () => ctx.closeModal('growth-report-modal'));
 
@@ -1241,24 +1708,75 @@ export function createFeaturesController(ctx) {
     document.getElementById('print-pledge-btn')?.addEventListener('click', handlePrintClassPledge);
     document.getElementById('download-pledge-png-btn')?.addEventListener('click', handleDownloadClassPledgePng);
     document.getElementById('close-pledge-modal-btn')?.addEventListener('click', () => ctx.closeModal('pledge-modal'));
+
+    // B1: 자유 입력 나-전달법 스튜디오 모달
+    document.getElementById('studio-preset-bar')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-studio-preset]');
+      if (btn) applyStudioPreset(btn.dataset.studioPreset);
+    });
+    document.getElementById('studio-feeling-chips')?.addEventListener('click', e => {
+      const btn = e.target.closest('[data-studio-feeling]');
+      if (!btn) return;
+      const val = btn.dataset.studioFeeling;
+      studioFeeling = studioFeeling === val ? '' : val;
+      syncStudioFeelingChipsUI();
+      updateStudioPreview();
+    });
+    ['studio-recipient-input', 'studio-raw-input', 'studio-fact-input', 'studio-request-input'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', updateStudioPreview);
+    });
+    document.getElementById('studio-auto-fix-btn')?.addEventListener('click', applyStudioAutoFix);
+    document.getElementById('studio-tts-btn')?.addEventListener('click', speakStudioMessage);
+    document.getElementById('studio-copy-btn')?.addEventListener('click', copyStudioMessage);
+    document.getElementById('studio-png-btn')?.addEventListener('click', downloadStudioPng);
+    document.getElementById('studio-print-btn')?.addEventListener('click', printStudioNote);
+    document.getElementById('close-studio-modal-btn')?.addEventListener('click', () => ctx.closeModal('studio-modal'));
+
+    // B3: 교사용 우리 반 수업 진도 체크 & 일지 모달
+    document.getElementById('class-taught-btn')?.addEventListener('click', toggleCurrentClassTaught);
+    document.getElementById('open-class-log-btn')?.addEventListener('click', openClassLogModal);
+    document.getElementById('class-log-list')?.addEventListener('click', e => {
+      const openBtn = e.target.closest('[data-log-open]');
+      if (openBtn) {
+        ctx.closeModal('class-log-modal');
+        ctx.openScenario(openBtn.dataset.logOpen);
+        return;
+      }
+      const uncheckBtn = e.target.closest('[data-log-uncheck]');
+      if (uncheckBtn) {
+        toggleClassTaught(uncheckBtn.dataset.logUncheck);
+        renderClassLogModal();
+        updateClassTaughtBadge();
+        updateClassTaughtButton();
+        ctx.refreshCurrentList();
+      }
+    });
+    document.getElementById('copy-class-log-btn')?.addEventListener('click', copyClassLog);
+    document.getElementById('print-class-log-btn')?.addEventListener('click', printClassLog);
+    document.getElementById('close-class-log-btn')?.addEventListener('click', () => ctx.closeModal('class-log-modal'));
   }
 
   function resetAllTransient() {
     cancelRoulette();
     cancelBreathing();
     cancelSpeakRehearsal();
+    stopChallengeTimer();
     closeBoardPollPanel();
     toggleBreathingBox(false);
     highlightBreathingOffer(false);
     rouletteSelectedScenario = null;
     challengeSession = null;
     challengeCategory = 'all';
+    challengeSpeedMode = false;
+    challengeSecondsLeft = 60;
     lastChallengeResult = null;
     branchState = null;
     activeCourseId = null;
     pairRoleplayState = null;
     lastSpeechCoach = null;
     lastGrowthReport = null;
+    studioFeeling = '';
+    syncStudioFeelingChipsUI();
     closeGlossaryTip();
   }
 
@@ -1276,6 +1794,12 @@ export function createFeaturesController(ctx) {
     highlightBreathingOffer,
     toggleBoardPollPanel,
     closeBoardPollPanel,
+    stopChallengeTimer,
+    handleChallengeKeydown,
+    renderStreakWidget,
+    updateClassTaughtBadge,
+    updateClassTaughtButton,
+    renderStudioCardCanvas,
     handleImportCustomPack,
     buildCustomPackPayload: (name) => buildCustomPackPayload(ctx.getCustomScenarios(), name),
     resetAllTransient,

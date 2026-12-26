@@ -1,0 +1,1436 @@
+/* 마음잇기 AI — 5. 모달 컴포넌트 (3초 수업 · 커스텀 상황 · 상황 QR · 묶음 인쇄 · 챌린지 · 수업 꾸러미 · 룰렛 · 포스터 · 짝꿍 2인 · 꾸러미 공유 · 성장 리포트 · 약속판 · 가정 가이드 · 스튜디오 · 수업 일지) */
+
+/* 모달 */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.48);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.modal-content {
+  background: white;
+  padding: 1.55rem 1.65rem;
+  border-radius: 20px;
+  max-width: 520px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.22);
+}
+
+.modal-content h3 { margin: 0 0 0.7rem; color: #1f2430; }
+.modal-content ul { padding-left: 1.2rem; margin: 0 0 1rem; }
+.modal-content li { margin-bottom: 0.42rem; }
+.modal-content .modal-primary-btn,
+.modal-content .modal-secondary-btn,
+.modal-content .modal-danger-btn {
+  margin-top: 0.55rem;
+  padding: 0.58rem 1.35rem;
+  border: none;
+  font-family: inherit;
+  font-weight: 700;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.modal-content .modal-primary-btn { background: var(--primary-dark); color: #ffffff; }
+.modal-content .modal-secondary-btn { background: #edf0f5; color: #323949; }
+.modal-content .modal-danger-btn { background: var(--danger); color: #ffffff; }
+
+.modal-btn-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+
+
+/* 선생님 3초 수업 시작 모달 */
+.modal-desc {
+  margin: 0 0 0.9rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.tqs-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.55rem;
+}
+
+.modal-content .tqs-card {
+  margin-top: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  border: 1.5px solid #bce2d7;
+  background: #f4fbf8;
+  color: #1a5448;
+  transition: all 0.15s ease;
+}
+
+.modal-content .tqs-card:hover {
+  background: #1f7a68;
+  border-color: #1f7a68;
+  color: #ffffff;
+}
+
+.modal-content .tqs-card strong {
+  font-size: 0.98rem;
+  margin-bottom: 0.15rem;
+}
+
+.modal-content .tqs-card span {
+  font-size: 0.82rem;
+  opacity: 0.88;
+  font-weight: 500;
+}
+
+
+.modal-wide {
+  max-width: 600px;
+}
+
+.modal-qr-content {
+  text-align: center;
+  max-width: 420px;
+}
+
+.modal-qr-content .modal-btn-row {
+  justify-content: center;
+}
+
+.scenario-qr-box {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem;
+  margin: 0.65rem auto;
+  background: #ffffff;
+  border: 2px solid var(--border);
+  border-radius: 18px;
+  max-width: 260px;
+}
+
+.scenario-qr-svg {
+  width: 220px;
+  height: 220px;
+  display: block;
+}
+
+.qr-sub-note {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin: 0.25rem 0 0;
+}
+
+.custom-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.form-field small {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.form-field input,
+.form-field select,
+.form-field textarea {
+  width: 100%;
+  padding: 0.6rem 0.78rem;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--text);
+  background: #ffffff;
+  min-height: 40px;
+}
+
+.form-field textarea {
+  min-height: 76px;
+}
+
+.bundle-presets-row {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.65rem;
+}
+
+.bundle-search-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.bundle-search-row input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.55rem 0.8rem;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  color: var(--text);
+  background: #ffffff;
+}
+
+.bundle-checklist {
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 0.45rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background: #fffcfd;
+}
+
+.bundle-check-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-size: 0.86rem;
+}
+
+.bundle-check-item:hover {
+  background: var(--primary-soft);
+}
+
+.bundle-check-item.is-checked {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+}
+
+.bundle-check-item input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--primary-dark);
+}
+
+.bundle-check-title {
+  flex: 1 1 auto;
+  font-weight: 700;
+  color: var(--text);
+}
+
+
+.course-modal-head {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.35rem;
+}
+
+.course-goal-box {
+  background: #f2fbf8;
+  border: 1px solid #bce4d8;
+  border-radius: 12px;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #155e4d;
+  margin-bottom: 0.8rem;
+}
+
+.course-section {
+  margin-bottom: 0.85rem;
+}
+
+.course-section-title {
+  display: block;
+  font-size: 0.86rem;
+  margin-bottom: 0.45rem;
+  color: var(--text);
+}
+
+.course-scenario-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.course-item-btn {
+  text-align: left;
+  padding: 0.6rem 0.72rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  line-height: 1.38;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.course-item-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.course-flow-list {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.86rem;
+  line-height: 1.62;
+  color: var(--text);
+}
+
+.course-modal-actions {
+  flex-wrap: wrap;
+}
+
+
+/* 🎯 3분 스피드 좋은 말 챌린지 모달 */
+.challenge-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.7rem;
+}
+
+.challenge-top-row h3 {
+  margin: 0;
+}
+
+.challenge-hud {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.challenge-combo-pill {
+  padding: 0.22rem 0.68rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.challenge-prompt-box {
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff4f8 0%, #f1f8ff 100%);
+  border: 1.5px solid #f4cad8;
+  margin-bottom: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.challenge-sc-title {
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.challenge-sc-sit {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #374151;
+}
+
+.challenge-question-label {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
+.challenge-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.challenge-choice-btn {
+  text-align: left;
+  padding: 0.82rem 1rem;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.challenge-choice-btn:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.challenge-choice-btn.is-correct {
+  background: #ecfdf5;
+  border-color: #10b981;
+  color: #065f46;
+}
+
+.challenge-choice-btn.is-wrong {
+  background: #fef2f2;
+  border-color: #ef4444;
+  color: #991b1b;
+}
+
+.challenge-feedback {
+  margin-top: 0.7rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.challenge-feedback.is-correct {
+  background: #ecfdf5;
+  border: 1.5px solid #6ee7b7;
+  color: #065f46;
+}
+
+.challenge-feedback.is-wrong {
+  background: #fffbeb;
+  border: 1.5px solid #fcd34d;
+  color: #78350f;
+}
+
+.challenge-result-view {
+  text-align: center;
+  padding: 0.4rem 0;
+}
+
+.challenge-result-icon {
+  font-size: 3.1rem;
+  line-height: 1.1;
+  margin-bottom: 0.25rem;
+}
+
+.challenge-result-eyebrow {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
+.challenge-result-title {
+  margin: 0.2rem 0 0.45rem;
+  font-size: 1.35rem;
+  color: var(--text);
+}
+
+.challenge-result-comment {
+  margin: 0 0 0.85rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.challenge-result-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.65rem;
+}
+
+.challenge-stat-card {
+  padding: 0.7rem;
+  border-radius: 14px;
+  background: #fff7fa;
+  border: 1.5px solid #f6cad9;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.challenge-stat-card span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.challenge-stat-card strong {
+  font-size: 1.25rem;
+  color: var(--primary-dark);
+}
+
+.challenge-best-note {
+  margin: 0 0 0.75rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.challenge-result-actions {
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* 🎰 룰렛 모달 */
+.roulette-pool-field {
+  margin-bottom: 0.75rem;
+}
+
+.roulette-display {
+  padding: 1.1rem 1rem;
+  border-radius: 16px;
+  border: 2px dashed #f3b5ca;
+  background: linear-gradient(135deg, #fff5f8 0%, #f0f9ff 100%);
+  text-align: center;
+  margin-bottom: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 132px;
+  justify-content: center;
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+
+.roulette-display.is-spinning {
+  border-style: solid;
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+
+.roulette-display.is-landed {
+  border-style: solid;
+  border-color: var(--primary-dark);
+  box-shadow: 0 0 0 4px rgba(217, 67, 120, 0.14);
+}
+
+.roulette-title {
+  font-size: 1.12rem;
+  color: var(--text);
+  line-height: 1.38;
+}
+
+.roulette-sit {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--muted);
+  line-height: 1.48;
+}
+
+.roulette-btn-row {
+  flex-wrap: wrap;
+}
+
+/* 🖼️ 교실 A4 QR 포스터 미리보기 & 인쇄 */
+.poster-preview-box {
+  margin: 0.75rem 0;
+  padding: 0.7rem;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1.5px solid var(--border);
+  max-height: 320px;
+  overflow: auto;
+}
+
+.poster-print-frame {
+  background: #ffffff;
+  color: #1f2430;
+  border: 3px solid #f472b6;
+  border-radius: 20px;
+  padding: 1.1rem;
+  text-align: center;
+}
+
+.poster-badge {
+  display: inline-block;
+  padding: 0.28rem 0.9rem;
+  border-radius: 999px;
+  background: #ffe4ee;
+  color: #be185d;
+  font-size: 0.85rem;
+  font-weight: 800;
+  margin-bottom: 0.5rem;
+}
+
+.poster-headline {
+  margin: 0 0 0.35rem;
+  font-size: 1.3rem;
+  line-height: 1.35;
+  color: #111827;
+  word-break: keep-all;
+}
+
+.poster-subtitle {
+  margin: 0 0 0.85rem;
+  font-size: 0.88rem;
+  color: #4b5563;
+  line-height: 1.5;
+}
+
+.poster-qr-card {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.8rem 1.2rem;
+  border-radius: 16px;
+  border: 2px solid #fbcfe8;
+  background: #fff9fb;
+  margin-bottom: 0.85rem;
+}
+
+.poster-qr-svg-wrap {
+  width: 150px;
+  height: 150px;
+  background: #ffffff;
+  padding: 6px;
+  border-radius: 10px;
+}
+
+.poster-qr-svg-wrap svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.poster-qr-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  font-size: 0.82rem;
+  color: #1f2937;
+}
+
+.poster-qr-caption span {
+  font-size: 0.72rem;
+  color: #6b7280;
+  word-break: break-all;
+}
+
+.poster-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+  margin-bottom: 0.8rem;
+  text-align: left;
+}
+
+.poster-step-item {
+  padding: 0.55rem 0.6rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.76rem;
+}
+
+.poster-step-num {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #be185d;
+  margin-bottom: 0.15rem;
+}
+
+.poster-step-item strong {
+  display: block;
+  font-size: 0.82rem;
+  color: #111827;
+  margin-bottom: 0.15rem;
+}
+
+.poster-step-item p {
+  margin: 0;
+  color: #475569;
+  line-height: 1.38;
+}
+
+.poster-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.6rem;
+  border-top: 1px dashed #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #4b5563;
+}
+
+/* 👥 짝꿍 2인 1태블릿 역할극 모달 */
+.pair-modal-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+}
+
+.pair-modal-top h3 {
+  margin: 0;
+}
+
+.pair-top-controls {
+  display: inline-flex;
+  gap: 0.38rem;
+  flex-wrap: wrap;
+}
+
+.pair-ctrl-btn.active {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+
+.pair-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin: 0.6rem 0 0.85rem;
+}
+
+.pair-role-card {
+  padding: 1rem 1.1rem;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  transition: transform 0.22s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  min-height: 108px;
+}
+
+.pair-role-card.is-slot-b {
+  background: #f0f7ff;
+  border-color: #bfdbfe;
+}
+
+.pair-role-card.is-slot-a {
+  background: #fff3f7;
+  border-color: #f6bfd2;
+}
+
+.pair-role-card.is-active-turn {
+  border-color: var(--primary-dark);
+  box-shadow: 0 0 0 4px rgba(217, 67, 120, 0.2);
+}
+
+.pair-role-card.is-flipped {
+  transform: rotate(180deg);
+}
+
+.pair-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+
+.pair-slot-tag {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.pair-card-line {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.55;
+  color: #1f2430;
+  word-break: keep-all;
+}
+
+.pair-turn-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.48rem 0.65rem;
+  border-radius: 999px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+}
+
+.pair-turn-status {
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
+/* 📦 우리 학교 상황 꾸러미 공유 모달 */
+.pack-summary-box {
+  padding: 0.72rem 0.9rem;
+  border-radius: 12px;
+  background: #f4fbf8;
+  border: 1px solid #bce4d8;
+  color: #145343;
+  font-size: 0.88rem;
+  font-weight: 700;
+  margin-bottom: 0.75rem;
+}
+
+.pack-status-note {
+  margin: 0.55rem 0 0;
+  padding: 0.65rem 0.85rem;
+  border-radius: 10px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.pack-status-note.is-error {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+
+/* 🎯 3분 챌린지 영역 선택 & 오답 복습 */
+.challenge-cat-select {
+  padding: 0.28rem 0.62rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.challenge-wrong-wrap {
+  margin: 0.9rem 0 0.2rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 14px;
+  background: #fff7ed;
+  border: 1.5px solid #fed7aa;
+  text-align: left;
+}
+.challenge-wrong-title {
+  display: block;
+  font-size: 0.88rem;
+  color: #9a3412;
+  margin-bottom: 0.5rem;
+}
+.challenge-wrong-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+.challenge-review-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+}
+.review-go-tag {
+  flex-shrink: 0;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  background: #fff0f5;
+  color: var(--primary-dark);
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+/* ⚡ 우리 반 상황 5초 빠른 템플릿 */
+.custom-template-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.65rem 0.8rem;
+  margin-bottom: 0.85rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1.5px dashed #cbd5e1;
+}
+.custom-template-label {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #334155;
+  margin-right: 0.2rem;
+}
+.template-chip-btn {
+  padding: 0.32rem 0.72rem;
+  border-radius: 999px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #1f2430;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.template-chip-btn:hover {
+  border-color: var(--primary);
+  background: #fff5f8;
+  color: var(--primary-dark);
+}
+
+/* 🏆 나의 성장 리포트 모달 */
+.report-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin-bottom: 0.95rem;
+}
+.report-kpi-card {
+  padding: 0.72rem 0.5rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+.report-kpi-card span {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-weight: 700;
+  margin-bottom: 0.2rem;
+}
+.report-kpi-card strong {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--primary-dark);
+}
+.report-section {
+  margin-bottom: 0.9rem;
+}
+.report-section-title {
+  display: block;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: var(--text);
+  margin-bottom: 0.45rem;
+}
+.report-category-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.42rem;
+}
+.report-cat-row {
+  display: grid;
+  grid-template-columns: 96px 1fr 44px;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.82rem;
+}
+.report-cat-name {
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+.report-cat-track {
+  height: 10px;
+  border-radius: 999px;
+  background: #edf0f5;
+  overflow: hidden;
+}
+.report-cat-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff7eb3, #d94378);
+  transition: width 0.25s ease;
+}
+.report-cat-val {
+  text-align: right;
+  font-weight: 800;
+  color: var(--muted);
+}
+.report-mood-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.report-empty-note {
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+.report-badge-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+}
+.report-badge-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.3rem 0.68rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid var(--border);
+}
+.report-badge-chip.is-unlocked {
+  background: #fff0f5;
+  border-color: #f3b5ca;
+  color: #9d174d;
+}
+.report-badge-chip.is-locked {
+  background: #f8fafc;
+  border-style: dashed;
+  color: #64748b;
+  opacity: 0.78;
+}
+.report-cert-field {
+  margin-top: 0.6rem;
+}
+
+/* 🕊️ 우리 반 좋은 말 약속판 모달 미리보기 */
+.pledge-preview-box {
+  margin-top: 0.85rem;
+  padding: 0.75rem;
+  border-radius: 14px;
+  background: #f1f5f9;
+  border: 1px solid var(--border);
+  max-height: 290px;
+  overflow-y: auto;
+}
+.pledge-print-frame {
+  background: #ffffff;
+  border: 2px solid #86efac;
+  border-radius: 16px;
+  padding: 1rem 1.15rem;
+  text-align: center;
+  color: #1f2430;
+}
+.pledge-print-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.85rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  text-align: left;
+}
+.pledge-print-item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  background: #f8fafc;
+  border: 1px solid #d1fae5;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1f2430;
+}
+.pledge-print-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #1f7a68;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pledge-print-text {
+  line-height: 1.4;
+  word-break: keep-all;
+}
+.pledge-sign-box {
+  margin-top: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  border: 1.5px dashed #cbd5e1;
+  background: #ffffff;
+  text-align: left;
+  font-size: 0.8rem;
+  color: #475569;
+}
+.pledge-sign-grid {
+  min-height: 44px;
+}
+.pledge-modal-actions {
+  flex-wrap: wrap;
+}
+
+
+/* 👨‍👩‍👧 가정 대화 가이드 모달 미리보기 */
+.family-print-frame {
+  background: #ffffff;
+  border: 2px solid #f9a8d4;
+  border-radius: 16px;
+  padding: 1rem 1.15rem;
+  color: #1f2430;
+  text-align: left;
+}
+.family-print-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.9rem;
+  margin-bottom: 0.85rem;
+  background: transparent !important;
+  background-image: none !important;
+  color: #1f2430;
+  padding: 0;
+  border-radius: 0;
+  box-shadow: none;
+  border-bottom: 1.5px solid #fce7f3;
+  padding-bottom: 0.75rem;
+}
+.family-header-copy { flex: 1; min-width: 0; }
+.family-headline {
+  margin: 0.35rem 0 0.3rem;
+  font-size: 1.12rem;
+  color: #1f2430;
+  text-shadow: none;
+}
+.family-print-header .family-headline::before {
+  content: none;
+}
+.family-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #475569;
+  line-height: 1.5;
+}
+.family-qr-box {
+  flex-shrink: 0;
+  text-align: center;
+  border: 1.5px solid #f3d7e1;
+  border-radius: 12px;
+  padding: 0.45rem;
+  background: #fff9fb;
+}
+.family-qr-svg-wrap { width: 78px; height: 78px; margin: 0 auto 0.25rem; }
+.family-qr-svg-wrap svg { width: 100%; height: 100%; display: block; }
+.family-qr-box span { display: block; font-size: 0.68rem; font-weight: 700; color: #5b4350; line-height: 1.25; }
+.family-formula-box {
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  margin-bottom: 0.75rem;
+}
+.family-formula-box > strong,
+.family-examples-sec > strong,
+.family-promise-box > strong {
+  display: block;
+  font-size: 0.85rem;
+  margin-bottom: 0.45rem;
+  color: #1f2430;
+}
+.family-formula-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+.family-formula-grid > div {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid #ccfbf1;
+  font-size: 0.76rem;
+}
+.family-formula-grid em {
+  display: block;
+  font-style: normal;
+  font-weight: 800;
+  color: #0f766e;
+  margin-bottom: 0.15rem;
+}
+.family-ex-row { margin-bottom: 0.5rem; }
+.family-ex-scene { font-size: 0.8rem; font-weight: 800; margin-bottom: 0.25rem; color: #334155; }
+.family-ex-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+.family-ex-box {
+  padding: 0.48rem 0.6rem;
+  border-radius: 9px;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+.family-ex-box span { display: block; font-weight: 800; margin-bottom: 0.15rem; }
+.family-ex-box p { margin: 0; }
+.family-ex-box.is-harsh { background: #fef2f2; border: 1px solid #fecaca; color: #7f1d1d; }
+.family-ex-box.is-kind { background: #ecfdf5; border: 1px solid #a7f3d0; color: #064e3b; }
+.family-promise-box {
+  margin-top: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  border: 1.5px dashed #cbd5e1;
+  background: #f8fafc;
+}
+.family-promise-lines p { margin: 0.35rem 0; font-size: 0.78rem; color: #64748b; overflow: hidden; }
+
+
+
+/* ===== v12 모달 컴포넌트 (A6 성장 리포트 클릭·배지 힌트 · B1 스튜디오 · B3 수업 진도 일지 · B4 60초 챌린지) ===== */
+.challenge-prompt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.45rem;
+}
+.challenge-q-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.4rem 0 0.55rem;
+}
+.challenge-q-row .challenge-question-label {
+  margin: 0;
+}
+.challenge-kbd-hint {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.14rem 0.52rem;
+  white-space: nowrap;
+}
+.challenge-timer-pill {
+  background: #fff7ed;
+  color: #b45309;
+  border: 1px solid #fdba74;
+  font-variant-numeric: tabular-nums;
+}
+.challenge-timer-pill.is-urgent {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #f87171;
+  animation: pulseUrgent 0.9s infinite alternate;
+}
+@keyframes pulseUrgent {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+/* A6: 성장 리포트 스트릭 박스 · 클릭 영역 바 · 배지 도감 힌트 */
+.report-streak-box {
+  margin: 0 0 0.9rem;
+  padding: 0.72rem 0.9rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #fff7ed 0%, #fff1f5 100%);
+  border: 1.5px solid #fed7aa;
+  font-size: 0.84rem;
+}
+.report-streak-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex-wrap: wrap;
+  color: #9a3412;
+  font-weight: 700;
+}
+.report-streak-cap {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+button.report-cat-row {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.34rem 0.46rem;
+  border-radius: 10px;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+button.report-cat-row:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  transform: translateX(2px);
+}
+button.report-badge-chip {
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+button.report-badge-chip:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+}
+button.report-badge-chip.is-selected {
+  box-shadow: 0 0 0 2.5px var(--primary-dark);
+}
+.report-badge-hint {
+  margin: 0.55rem 0 0;
+  padding: 0.58rem 0.78rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  font-size: 0.83rem;
+  color: var(--text);
+  line-height: 1.48;
+}
+.badge-hint-progress {
+  font-weight: 800;
+  color: var(--primary-dark);
+}
+
+/* B1: 자유 입력 나-전달법 스튜디오 모달 */
+.studio-coach-card {
+  margin: 0.85rem 0 0.75rem;
+  padding: 0.88rem 1rem;
+  border-radius: 14px;
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.studio-coach-card.is-high {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+.studio-coach-card.is-mid {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+.studio-coach-card.is-low {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+.studio-coach-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+}
+.studio-coach-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.36rem;
+  flex-wrap: wrap;
+}
+.studio-output-text {
+  margin: 0;
+  padding: 0.65rem 0.82rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text);
+  line-height: 1.55;
+}
+.studio-coach-tip {
+  margin: 0.45rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.studio-modal-actions {
+  flex-wrap: wrap;
+}
+
+/* B3: 교사용 우리 반 수업 진도 일지 모달 */
+.class-log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.48rem;
+  max-height: 270px;
+  overflow-y: auto;
+  margin-top: 0.6rem;
+}
+.class-log-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  padding: 0.62rem 0.78rem;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1.5px solid var(--border);
+}
+.class-log-item-main {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.class-log-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.22rem;
+}
+.class-log-date {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.class-log-item-title {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--text);
+  line-height: 1.38;
+}
+.class-log-item-actions {
+  display: inline-flex;
+  gap: 0.32rem;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .form-row-2 { grid-template-columns: 1fr; }
+  .course-scenario-list,
+  .poster-steps-grid {
+    grid-template-columns: 1fr;
+  }
+  .report-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .report-cat-row {
+    grid-template-columns: 82px 1fr 56px;
+  }
+  .challenge-kbd-hint { display: none; }
+  .class-log-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .class-log-item-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+

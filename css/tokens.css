@@ -79,7 +79,7 @@ body.teacher-mode {
   --shadow: 0 6px 20px rgba(31, 122, 104, 0.11);
 }
 
-/* 7개 카테고리 시그니처 컬러 시스템 */
+/* 8개 카테고리 시그니처 컬러 시스템 */
 [data-cat="친구 관계"] { --cat-bg: #ffeef4; --cat-fg: #b9285b; --cat-accent: #ff6b9d; }
 [data-cat="모둠 활동"] { --cat-bg: #e6f8f2; --cat-fg: #18755e; --cat-accent: #37b394; }
 [data-cat="수업 중"] { --cat-bg: #eaf4ff; --cat-fg: #2059a8; --cat-accent: #4b8df0; }
@@ -87,6 +87,7 @@ body.teacher-mode {
 [data-cat="급식시간"] { --cat-bg: #fff0e6; --cat-fg: #b54819; --cat-accent: #f27942; }
 [data-cat="쉬는 시간"] { --cat-bg: #f3eeff; --cat-fg: #5e3cb5; --cat-accent: #8a6be3; }
 [data-cat="온라인·디지털"] { --cat-bg: #edf0ff; --cat-fg: #3545b5; --cat-accent: #586be0; }
+[data-cat="가정·방과 후"] { --cat-bg: #ecf9ee; --cat-fg: #216b2d; --cat-accent: #3da654; }
 
 :focus-visible {
   outline: 3px solid var(--primary-dark);
