@@ -22,13 +22,14 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="마음잇기">
+  <link rel="preload" href="scenarios.json" as="fetch" crossorigin="anonymous">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
   <link rel="stylesheet" href="css/practice.css">
   <link rel="stylesheet" href="css/modals.css">
   <link rel="stylesheet" href="css/themes.css">
-  <link rel="stylesheet" href="css/print.css">
+  <link rel="stylesheet" href="css/print.css" media="print">
   <script src="ys-install.js" defer></script>
   <script src="ys-qr.js" defer></script>
 </head>
@@ -898,7 +899,7 @@
         <button type="button" class="template-chip-btn" data-custom-template="group">👥 모둠 역할 분담</button>
         <button type="button" class="template-chip-btn" data-custom-template="item">🎒 물건·자리 갈등</button>
       </div>
-      <form id="custom-scenario-form" class="custom-form">
+      <form id="custom-scenario-form" class="custom-form" novalidate>
         <div class="form-row-2">
           <label class="form-field">
             <span>영역</span>

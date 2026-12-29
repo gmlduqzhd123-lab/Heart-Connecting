@@ -360,14 +360,24 @@ export function createTeacherController(ctx) {
     ctx.showToast('📥 내 기기의 ✨ 우리 반 목록에 담았어요!');
   }
 
+  let lastCustomSubmitAt = 0;
+
   function handleCustomScenarioSubmit(e) {
     e.preventDefault();
+    if (document.getElementById('custom-scenario-modal')?.classList.contains('hidden')) return;
+    const now = Date.now();
+    if (now - lastCustomSubmitAt < 450) return;
     const isEditing = Boolean(editingCustomId);
     const built = readCustomScenarioForm(editingCustomId);
     if (!built) {
       ctx.showToast('제목과 상황 설명(5자 이상)을 입력해 주세요.');
+      const titleEl = document.getElementById('custom-title');
+      const sitEl = document.getElementById('custom-situation');
+      if (titleEl && !titleEl.value.trim()) titleEl.focus();
+      else sitEl?.focus();
       return;
     }
+    lastCustomSubmitAt = now;
 
     const customList = ctx.getCustomScenarios();
     const nextList = isEditing
