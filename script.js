@@ -92,6 +92,10 @@ let lastStorageWarnAt = 0;
 
 let lastFocusedBeforeModal = null;
 let openModalId = null;
+let studentSessionEpoch = 0;
+let isLoadingScenarios = false;
+let lastSaveClickAt = 0;
+let lastFinishClickAt = 0;
 
 // ===== 공통 UI 유틸 =====
 function reportStorageError(err) {
@@ -874,13 +878,17 @@ function triggerPortfolioPrintHtml(html) {
 }
 
 async function loadScenarios() {
+  if (isLoadingScenarios) return;
+  isLoadingScenarios = true;
   const listEl = document.getElementById('scenario-list');
   if (listEl) {
     listEl.setAttribute('aria-busy', 'true');
     listEl.innerHTML = '<div class="loading-skeleton" role="status">상황 카드를 불러오는 중이에요...</div>';
   }
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), 10000) : null;
   try {
-    const res = await fetch('scenarios.json');
+    const res = await fetch('scenarios.json', controller ? { signal: controller.signal } : undefined);
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const data = await res.json();
     if (!data.scenarios || !Array.isArray(data.scenarios) || data.scenarios.length === 0) {
@@ -898,12 +906,16 @@ async function loadScenarios() {
     updateHomeExperience();
     explore.renderScenarioList('all');
     handleHashRoute();
-  } catch {
+  } catch (err) {
+    const isTimeout = err && err.name === 'AbortError';
     if (listEl) {
       listEl.setAttribute('aria-busy', 'false');
+      const errMsg = isTimeout
+        ? '인터넷 응답이 너무 늦어 상황 자료를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+        : '상황 자료를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
       listEl.innerHTML = `
         <div class="empty-state-box" role="alert">
-          <p>상황 자료를 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.</p>
+          <p>${errMsg}</p>
           <button type="button" id="retry-scenarios-btn" class="empty-reset-btn">🔄 다시 불러오기</button>
         </div>
       `;
@@ -911,6 +923,9 @@ async function loadScenarios() {
     }
     const statsEl = document.getElementById('stats');
     if (statsEl) statsEl.textContent = '자료를 불러오지 못했습니다.';
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
+    isLoadingScenarios = false;
   }
 }
 
@@ -995,7 +1010,12 @@ function openScenario(id) {
   }
   const targetHash = `#scenario=${encodeURIComponent(id)}`;
   if (location.hash !== targetHash) {
-    location.hash = targetHash;
+    try {
+      history.pushState({ hcEpoch: studentSessionEpoch }, '', `${location.pathname}${location.search}${targetHash}`);
+      showScenario(id);
+    } catch {
+      location.hash = targetHash;
+    }
   } else {
     showScenario(id);
   }
@@ -1112,7 +1132,9 @@ function showIntro(skipHashUpdate = false, options = {}) {
   roleSwapped = false;
   swappedInCurrentScenario = false;
   if (!skipHashUpdate && (location.hash.startsWith('#scenario=') || location.hash.startsWith('#custom='))) {
-    history.pushState(null, '', `${location.pathname}${location.search}`);
+    try {
+      history.pushState({ hcEpoch: studentSessionEpoch }, '', `${location.pathname}${location.search}`);
+    } catch {}
   }
   updateHomeExperience();
   explore.refreshCurrentList();
@@ -1123,6 +1145,20 @@ function showIntro(skipHashUpdate = false, options = {}) {
 }
 
 function handleHashRoute() {
+  // 공용 기기에서 '다음 학생 시작' 이후 브라우저 뒤로 가기로 이전 학생의 시나리오/공유 이력이 다시 열리는 것을 차단한다.
+  if (
+    studentSessionEpoch > 0
+    && history.state
+    && typeof history.state.hcEpoch === 'number'
+    && history.state.hcEpoch < studentSessionEpoch
+  ) {
+    try {
+      history.replaceState({ hcEpoch: studentSessionEpoch }, '', `${location.pathname}${location.search}`);
+    } catch {}
+    if (currentScenario) showIntro(true, { skipSave: true, scrollToTop: true });
+    return;
+  }
+
   const customMatch = location.hash.match(/^#custom=([^&]+)/);
   if (customMatch) {
     const decoded = decodeCustomScenarioShare(customMatch[1]);
@@ -1131,7 +1167,7 @@ function handleHashRoute() {
       showToast('✨ 공유받은 우리 반 상황을 열었어요!');
       return;
     }
-    try { history.replaceState(null, '', `${location.pathname}${location.search}`); } catch {}
+    try { history.replaceState({ hcEpoch: studentSessionEpoch }, '', `${location.pathname}${location.search}`); } catch {}
     showToast('공유 링크가 손상되어 전체 목록으로 이동했어요.');
     return;
   }
@@ -1145,7 +1181,7 @@ function handleHashRoute() {
       return;
     }
     if (scenarios.length > 0) {
-      try { history.replaceState(null, '', `${location.pathname}${location.search}`); } catch {}
+      try { history.replaceState({ hcEpoch: studentSessionEpoch }, '', `${location.pathname}${location.search}`); } catch {}
       if (currentScenario) showIntro(true);
       showToast('요청하신 상황을 찾지 못해 전체 목록으로 이동했어요.');
       return;
@@ -1361,8 +1397,9 @@ function switchToNextStudent() {
     checkinFb.classList.add('hidden');
   }
 
+  studentSessionEpoch += 1;
   try {
-    history.replaceState(null, '', `${location.pathname}${location.search}`);
+    history.replaceState({ hcEpoch: studentSessionEpoch }, '', `${location.pathname}${location.search}`);
   } catch {}
 
   showIntro(true, { skipSave: true, scrollToTop: true });
@@ -1811,6 +1848,8 @@ function bindPracticeEvents() {
 
   document.getElementById('save-reflection')?.addEventListener('click', () => {
     if (!currentScenario) return;
+    const now = Date.now();
+    if (now - lastSaveClickAt < 350) return;
     if (memoryMode) {
       showToast('🔒 공용 기기(기록 안 함) 모드에서는 저장되지 않아요.');
       return;
@@ -1822,6 +1861,7 @@ function bindPracticeEvents() {
       refEl?.focus();
       return;
     }
+    lastSaveClickAt = now;
     clearTimeout(reflectionAutosaveTimer);
     const ok = persistReflectionNow(false);
     if (!ok) return;
@@ -1862,6 +1902,9 @@ function bindPracticeEvents() {
 
   document.getElementById('finish-practice-btn')?.addEventListener('click', () => {
     if (!currentScenario) return;
+    const now = Date.now();
+    if (now - lastFinishClickAt < 350) return;
+    lastFinishClickAt = now;
     practice.saveCurrentStepInput();
     const refEl = document.getElementById('reflection');
     if (refEl && !refEl.value.trim()) {
@@ -1960,10 +2003,16 @@ function bindGlobalKeyboardAndLifecycle() {
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && settingsOpen) {
       setSettingsOpen(false);
+      document.getElementById('settings-btn')?.focus();
       return;
     }
     if (e.key === 'Escape' && document.getElementById('practice-more-menu')?.classList.contains('is-open')) {
       setPracticeMoreOpen(false);
+      document.getElementById('practice-more-btn')?.focus();
+      return;
+    }
+    if (e.key === 'Escape' && explore.closeMobileFilterDrawer()) {
+      document.getElementById('mobile-filter-toggle-btn')?.focus();
       return;
     }
 
@@ -1990,6 +2039,27 @@ function bindGlobalKeyboardAndLifecycle() {
           }
         }
         return;
+      }
+    }
+
+    // WAI-ARIA role="tablist" 좌우/Home/End 키보드 탐색 지원
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      const tablist = document.activeElement?.closest('[role="tablist"]');
+      if (tablist) {
+        const tabs = [...tablist.querySelectorAll('[role="tab"]:not([disabled])')]
+          .filter(el => el.offsetParent !== null);
+        const idx = tabs.indexOf(document.activeElement);
+        if (idx >= 0 && tabs.length > 1) {
+          e.preventDefault();
+          let nextIdx = idx;
+          if (e.key === 'ArrowRight') nextIdx = (idx + 1) % tabs.length;
+          else if (e.key === 'ArrowLeft') nextIdx = (idx - 1 + tabs.length) % tabs.length;
+          else if (e.key === 'Home') nextIdx = 0;
+          else if (e.key === 'End') nextIdx = tabs.length - 1;
+          tabs[nextIdx].focus();
+          tabs[nextIdx].click();
+          return;
+        }
       }
     }
 
@@ -2060,6 +2130,7 @@ function bindGlobalKeyboardAndLifecycle() {
     }
   });
 
+  window.addEventListener('popstate', handleHashRoute);
   window.addEventListener('hashchange', handleHashRoute);
 }
 
@@ -2095,6 +2166,9 @@ window.HeartConnecting = {
 };
 
 // 초기 실행
+try {
+  history.replaceState({ hcEpoch: studentSessionEpoch }, '', location.href);
+} catch {}
 migrateLegacyStorage();
 loadSettings();
 setupEventHandlers();

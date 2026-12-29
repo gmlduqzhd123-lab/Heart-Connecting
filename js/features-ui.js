@@ -469,7 +469,7 @@ export function createFeaturesController(ctx) {
   }
 
   function showChallengeResult() {
-    if (!challengeSession) return;
+    if (!challengeSession || challengeSession.finished) return;
     stopChallengeTimer();
     ctx.stopSpeaking?.();
     challengeSession.finished = true;
@@ -1443,14 +1443,19 @@ export function createFeaturesController(ctx) {
   function renderClassLogModal() {
     const summaryEl = document.getElementById('class-log-summary');
     const listEl = document.getElementById('class-log-list');
+    const copyBtn = document.getElementById('copy-class-log-btn');
+    const printBtn = document.getElementById('print-class-log-btn');
     const entries = resolveTaughtEntries(ctx.getScenarios(), loadClassTaughtMap());
+    const hasEntries = entries.length > 0;
+    if (copyBtn) copyBtn.disabled = !hasEntries;
+    if (printBtn) printBtn.disabled = !hasEntries;
     if (summaryEl) {
-      summaryEl.textContent = entries.length > 0
+      summaryEl.textContent = hasEntries
         ? `🏫 지금까지 우리 반과 함께 수업한 상황은 총 ${entries.length}개예요.`
         : 'ℹ️ 아직 수업 완료로 체크한 상황이 없어요. 교사용 모드에서 상황을 열고 상단 [🏫 수업 체크]를 눌러 기록해 보세요!';
     }
     if (listEl) {
-      if (entries.length === 0) {
+      if (!hasEntries) {
         listEl.innerHTML = '';
       } else {
         listEl.innerHTML = entries.map(e => `
@@ -1479,8 +1484,13 @@ export function createFeaturesController(ctx) {
   }
 
   async function copyClassLog() {
+    const taughtMap = loadClassTaughtMap();
+    if (resolveTaughtEntries(ctx.getScenarios(), taughtMap).length === 0) {
+      ctx.showToast('아직 수업 완료로 체크한 상황이 없어 복사할 일지가 없어요.');
+      return;
+    }
     const className = (document.getElementById('class-log-name-input')?.value || '').trim() || '우리 반';
-    const text = buildClassTeachingLogText(ctx.getScenarios(), loadClassTaughtMap(), className);
+    const text = buildClassTeachingLogText(ctx.getScenarios(), taughtMap, className);
     try {
       await navigator.clipboard.writeText(text);
       ctx.showToast('📋 창체·인성 수업 일지 초안을 클립보드에 복사했어요!');
@@ -1490,8 +1500,13 @@ export function createFeaturesController(ctx) {
   }
 
   function printClassLog() {
+    const taughtMap = loadClassTaughtMap();
+    if (resolveTaughtEntries(ctx.getScenarios(), taughtMap).length === 0) {
+      ctx.showToast('아직 수업 완료로 체크한 상황이 없어 인쇄할 일지가 없어요.');
+      return;
+    }
     const className = (document.getElementById('class-log-name-input')?.value || '').trim() || '우리 반';
-    const html = buildClassTeachingLogPrintHtml(ctx.getScenarios(), loadClassTaughtMap(), className);
+    const html = buildClassTeachingLogPrintHtml(ctx.getScenarios(), taughtMap, className);
     ctx.closeModal('class-log-modal');
     ctx.triggerPortfolioPrintHtml(html);
   }
@@ -1806,8 +1821,11 @@ export function createFeaturesController(ctx) {
     });
     const branchLog = document.getElementById('branch-sim-log');
     if (branchLog) branchLog.innerHTML = '';
-    const branchOpts = document.getElementById('branch-sim-options');
-    if (branchOpts) branchOpts.innerHTML = '';
+    const branchChoices = document.getElementById('branch-sim-choices');
+    if (branchChoices) branchChoices.innerHTML = '';
+    const branchStage = document.getElementById('branch-sim-stage-badge');
+    if (branchStage) branchStage.textContent = '1턴 · 첫 마디 선택';
+    document.getElementById('branch-sim-reset-btn')?.classList.add('hidden');
     const branchCoach = document.getElementById('branch-sim-coach');
     if (branchCoach) {
       branchCoach.textContent = '';

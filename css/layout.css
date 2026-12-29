@@ -1908,4 +1908,21 @@ footer p:first-child::before { content: "🔒 "; }
   }
 }
 
+#scenario-list .scenario-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 136px;
+}
+
+@media (max-width: 360px) {
+  .welcome-steps-preview {
+    gap: 0.16rem;
+    padding: 0.36rem 0.28rem;
+  }
+  .mini-step-pill {
+    padding: 0.26rem 0.08rem;
+    font-size: 0.66rem;
+    letter-spacing: -0.04em;
+  }
+}
+
 

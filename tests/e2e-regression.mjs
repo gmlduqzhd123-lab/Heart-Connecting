@@ -1272,6 +1272,50 @@ async function runSuite() {
     '공용 기기(기록 안 함) 모드 배너 전환 후에도 고민 입력 재오픈 시 0건·새로고침 후 교사 자료 3종 100% 유지',
   );
 
+  // v13-1) 🔒 학생 전환 후 브라우저 '뒤로 가기' 2회 연타해도 이전 학생 시나리오 미재오픈 + #branch-sim-choices 비움 검증
+  await page.locator('#scenario-list .scenario-item').nth(0).click();
+  await page.waitForSelector('#practice:not(.hidden)');
+  await page.click('.wiz-step-btn[data-wiz-target="4"]');
+  await page.click('#next-random-btn');
+  await page.waitForTimeout(80);
+  await page.click('#banner-next-student-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+  await page.goBack().catch(() => {});
+  await page.waitForTimeout(100);
+  await page.goBack().catch(() => {});
+  await page.waitForTimeout(100);
+  const backBlockedState = await page.evaluate(() => ({
+    hash: location.hash,
+    inPractice: !document.getElementById('practice')?.classList.contains('hidden'),
+    branchChoicesEmpty: (document.getElementById('branch-sim-choices')?.innerHTML || '').trim() === '',
+  }));
+  check(
+    backBlockedState.hash === '' && !backBlockedState.inPractice && backBlockedState.branchChoicesEmpty,
+    '학생 전환 후 브라우저 뒤로 가기 연타 시 이전 학생 시나리오 차단 및 분기 선택지 DOM 완전 비움',
+  );
+
+  // v13-2) ⌨️ WAI-ARIA role="tablist" ArrowRight / Home 키보드 탐색 검증
+  await page.locator('#category-filter .filter-btn[data-category="all"]').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.waitForTimeout(60);
+  const tabAfterArrowRight = await page.evaluate(() => document.activeElement?.dataset?.category || '');
+  await page.keyboard.press('Home');
+  await page.waitForTimeout(60);
+  const tabAfterHome = await page.evaluate(() => document.activeElement?.dataset?.category || '');
+  check(tabAfterArrowRight === 'recommended' && tabAfterHome === 'all', `WAI-ARIA tablist ArrowRight/Home 키보드 탐색 (${tabAfterArrowRight} → ${tabAfterHome})`);
+
+  // v13-3) 📋 수업 체크 0건 빈 상태에서 수업 일지 복사·인쇄 버튼 비활성화 검증
+  await page.evaluate(() => localStorage.removeItem('hc_class_taught'));
+  if (!(await page.isChecked('#teacher-mode'))) await page.click('.switch-pill');
+  await page.click('#open-class-log-btn');
+  await page.waitForSelector('#class-log-modal:not(.hidden)');
+  const emptyLogDisabled = await page.evaluate(() => ({
+    copyDisabled: Boolean(document.getElementById('copy-class-log-btn')?.disabled),
+    printDisabled: Boolean(document.getElementById('print-class-log-btn')?.disabled),
+  }));
+  await page.click('#close-class-log-btn');
+  check(emptyLogDisabled.copyDisabled && emptyLogDisabled.printDisabled, '수업 일지 0건 빈 상태에서 복사·인쇄 버튼 비활성화');
+
   check(pageErrors.length === 0, `메인 시나리오 JS 오류 없음 (${pageErrors.join(' | ')})`);
   await ctx.close();
 

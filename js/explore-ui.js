@@ -821,6 +821,13 @@ export function createExploreController(ctx) {
     resetAllFilters,
     updateEmotionToggleUI,
     getCurrentFilter: () => currentFilter,
+    isMobileFilterDrawerOpen: () => mobileFiltersOpen,
+    closeMobileFilterDrawer: () => {
+      if (!mobileFiltersOpen) return false;
+      mobileFiltersOpen = false;
+      updateMobileFilterDrawerUI();
+      return true;
+    },
     resetTransient,
   };
 }
