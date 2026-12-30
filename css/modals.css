@@ -1411,10 +1411,250 @@ button.report-badge-chip.is-selected {
   flex-shrink: 0;
 }
 
+/* ===== v14 모달 컴포넌트 (공용 태블릿 QR 토글 · 스튜디오 상대 반응 비교 · 수업 일지 1줄 메모 · 10가지 감정 돋보기) ===== */
+.qr-shared-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.58rem 0.78rem;
+  margin: 0.45rem 0 0.7rem;
+  border-radius: 12px;
+  background: #f0fdfa;
+  border: 1.5px solid #99f6e4;
+  color: #115e59;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  line-height: 1.4;
+}
+.qr-shared-toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #0f766e;
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.studio-reaction-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.52rem;
+  margin-top: 0.52rem;
+}
+.reaction-col {
+  padding: 0.58rem 0.75rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--border);
+  text-align: left;
+}
+#class-log-modal .modal-btn-row {
+  flex-wrap: wrap;
+}
+#class-log-modal .modal-btn-row button,
+#studio-modal .modal-btn-row button {
+  white-space: nowrap;
+}
+.reaction-col.is-harsh {
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+.reaction-col.is-warm {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
+.reaction-col-tag {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 800;
+  margin-bottom: 0.3rem;
+}
+.reaction-col.is-harsh .reaction-col-tag { color: #991b1b; }
+.reaction-col.is-warm .reaction-col-tag { color: #065f46; }
+.reaction-col-quote {
+  margin: 0 0 0.25rem;
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.48;
+  color: #1f2430;
+}
+.reaction-col-note {
+  display: block;
+  font-size: 0.76rem;
+  line-height: 1.42;
+  color: #475569;
+}
+
+.class-log-note-input {
+  display: block;
+  width: 100%;
+  margin-top: 0.42rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 9px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #1f2430;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  box-sizing: border-box;
+}
+.class-log-note-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(217, 67, 120, 0.14);
+}
+.class-log-note-input:disabled {
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.emotion-guide-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  margin-bottom: 0.85rem;
+}
+.emotion-guide-tab {
+  padding: 0.42rem 0.78rem;
+  border-radius: 999px;
+  border: 1.5px solid var(--border);
+  background: #ffffff;
+  color: #2f3646;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+.emotion-guide-tab:hover {
+  border-color: var(--primary);
+  background: #fff5f8;
+  color: var(--primary-dark);
+}
+.emotion-guide-tab.active {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+  color: #ffffff;
+}
+.emotion-guide-card {
+  padding: 1rem 1.05rem;
+  border-radius: 16px;
+  background: #fffafd;
+  border: 1.5px solid var(--border);
+}
+.emotion-guide-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.82rem;
+}
+.emotion-guide-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.emotion-guide-icon {
+  font-size: 2rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.emotion-guide-name {
+  margin: 0 0 0.2rem;
+  font-size: 1.12rem;
+  color: #1f2430;
+}
+.emotion-guide-summary {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #475569;
+  line-height: 1.5;
+}
+.emotion-guide-count {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: #fff0f5;
+  color: var(--primary-dark);
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.emotion-guide-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 0.72rem;
+}
+.emotion-guide-block {
+  padding: 0.72rem 0.85rem;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+}
+.emotion-guide-block strong {
+  display: block;
+  font-size: 0.82rem;
+  color: var(--primary-dark);
+  margin-bottom: 0.26rem;
+}
+.emotion-guide-block p {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #334155;
+  line-height: 1.52;
+}
+.emotion-guide-starter {
+  padding: 0.78rem 0.9rem;
+  border-radius: 12px;
+  background: #ecfdf5;
+  border: 1.5px solid #a7f3d0;
+  margin-bottom: 0.68rem;
+}
+.emotion-guide-starter strong {
+  display: block;
+  font-size: 0.8rem;
+  color: #065f46;
+  margin-bottom: 0.25rem;
+}
+.emotion-guide-starter p {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #064e3b;
+  line-height: 1.55;
+}
+.emotion-guide-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.82rem;
+}
+.emotion-guide-word {
+  padding: 0.2rem 0.58rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.emotion-guide-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
 @media (max-width: 640px) {
   .form-row-2 { grid-template-columns: 1fr; }
   .course-scenario-list,
-  .poster-steps-grid {
+  .poster-steps-grid,
+  .studio-reaction-compare,
+  .emotion-guide-grid {
     grid-template-columns: 1fr;
   }
   .report-kpi-grid {
@@ -1428,9 +1668,15 @@ button.report-badge-chip.is-selected {
     flex-direction: column;
     align-items: flex-start;
   }
+  .class-log-item-main {
+    width: 100%;
+  }
   .class-log-item-actions {
     width: 100%;
     justify-content: flex-end;
+  }
+  .emotion-guide-foot .modal-primary-btn {
+    width: 100%;
   }
 }
 

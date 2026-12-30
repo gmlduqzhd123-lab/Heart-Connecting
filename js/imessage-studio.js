@@ -85,6 +85,50 @@ export function analyzeStudioDraft({ rawDraft = '', fact = '', feeling = '', req
   };
 }
 
+export function buildStudioReactionComparison({ recipient = '친구에게', rawDraft = '', composed = '', feeling = '' } = {}) {
+  const raw = String(rawDraft || '').trim();
+  const warm = String(composed || '').trim();
+  if (!raw || !warm) return null;
+
+  const target = String(recipient || '친구에게').replace(/(에게|께)$/, '').trim() || '상대방';
+  const rawCoach = analyzeSpeechWarmth(raw, feeling || '속상함');
+  const warmCoach = analyzeSpeechWarmth(warm, feeling || '속상함');
+  const isApology = String(feeling || '').includes('미안');
+
+  const harshReaction = rawCoach.harshHits.length > 0
+    ? {
+        badge: '⚡ 방어·다툼 가능성 높음',
+        feeling: `${target}의 예상 마음: 억울함 · 화남`,
+        reply: `“왜 나만 탓해? 너도 그렇잖아!”처럼 말이 거칠어지거나 대화가 끊기기 쉬워요.`,
+      }
+    : {
+        badge: '🌥️ 오해가 남을 수 있어요',
+        feeling: `${target}의 예상 마음: 당황함 · 어색함`,
+        reply: `내 진짜 감정이나 바라는 점이 또렷하지 않아 ${target}가 어떻게 해야 할지 헷갈릴 수 있어요.`,
+      };
+
+  const warmReaction = warmCoach.harshHits.length === 0 && warmCoach.temp >= 72
+    ? {
+        badge: '💖 이해·화해 가능성 높음',
+        feeling: `${target}의 예상 마음: 공감 · 안심`,
+        reply: isApology
+          ? `“진심으로 말해 줘서 고마워. 다음에는 서로 조심하자!”처럼 마음이 풀리기 쉬워요.`
+          : `“네가 그렇게 느꼈구나, 몰랐어. 다음엔 내가 더 신경 쓸게!”처럼 귀 기울여 줄 가능성이 커져요.`,
+      }
+    : {
+        badge: '🌤️ 조금만 더 다듬어 봐요',
+        feeling: `${target}의 예상 마음: 조심스러움`,
+        reply: `비난하는 표현을 빼고 내 마음과 바라는 점을 한 줄 더하면 훨씬 따뜻하게 전해져요.`,
+      };
+
+  return {
+    rawQuote: raw,
+    warmQuote: warm,
+    harshCard: harshReaction,
+    warmCard: warmReaction,
+  };
+}
+
 function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);

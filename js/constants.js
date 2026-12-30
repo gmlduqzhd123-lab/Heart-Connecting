@@ -227,6 +227,16 @@ export const CATEGORY_REQUEST_CHIPS = {
   ],
 };
 
+// Step 3 문장 조립기 — '배려·사과' 영역 맞춤형 사과·약속 칩
+export const APOLOGY_REQUEST_CHIPS = [
+  { label: '다음엔 꼭 먼저 물어볼게', text: '다음에는 꼭 먼저 물어보고 조심할게' },
+  { label: '약속 시간 잘 지킬게', text: '앞으로는 약속 시간을 꼭 지키고 미리 연락할게' },
+  { label: '네 입장 먼저 생각할게', text: '앞으로는 내 생각만 하지 않고 네 입장도 먼저 생각할게' },
+  { label: '장난 멈추고 배려할게', text: '네가 싫어하는 장난은 바로 멈추고 더 배려할게' },
+  { label: '함께 해결해 볼게', text: '내 실수를 숨기지 않고 같이 고치고 해결할게' },
+  { label: '속상하게 해서 미안해', text: '네 마음을 속상하게 해서 정말 미안하고 다시는 안 그럴게' },
+];
+
 export const stepPrompts = {
   1: {
     title: '1. 내 마음 말하기',

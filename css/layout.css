@@ -1459,10 +1459,16 @@ footer p:first-child::before { content: "🔒 "; }
 .mood-picker-head {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.55rem;
   flex-wrap: wrap;
   margin-bottom: 0.7rem;
+}
+
+.mood-picker-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
 }
 
 .mood-picker-head strong {

@@ -91,6 +91,44 @@ export function buildClassTeachingLogText(scenarios, taughtMap, className = '우
   ].join('\n');
 }
 
+export function updateClassTaughtNote(scenarioId, note = '', date = new Date()) {
+  if (!scenarioId) return { ok: false, map: loadClassTaughtMap() };
+  if (isMemoryMode()) return { ok: false, reason: 'memory_mode', map: loadClassTaughtMap() };
+  const map = loadClassTaughtMap();
+  const formattedDate = typeof date === 'string' && date.trim() ? date.trim() : formatDateYmd(date);
+  const prevDate = map[scenarioId]?.date || formattedDate;
+  map[scenarioId] = {
+    date: prevDate,
+    note: String(note || '').trim().slice(0, 120),
+  };
+  const saved = saveClassTaughtMap(map);
+  return { ok: true, map: saved };
+}
+
+function escapeCsvCell(value) {
+  const raw = String(value ?? '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+  // 엑셀 수식 인젝션 방어 (=, +, -, @ 시작 셀 앞 공백 부여)
+  const safe = /^[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+export function buildClassTeachingLogCsv(scenarios, taughtMap, className = '우리 반') {
+  const safeClass = String(className || '').trim() || '우리 반';
+  const entries = resolveTaughtEntries(scenarios, taughtMap);
+  const header = ['번호', '학급', '실시일', '영역', '감정', '수업 주제', '학급 메모'];
+  const rows = entries.map((e, i) => [
+    i + 1,
+    safeClass,
+    e.date,
+    e.category,
+    e.emotion,
+    e.title,
+    e.note || '완료',
+  ]);
+  const lines = [header, ...rows].map(cols => cols.map(escapeCsvCell).join(','));
+  return `\uFEFF${lines.join('\r\n')}\r\n`;
+}
+
 export function buildClassTeachingLogPrintHtml(scenarios, taughtMap, className = '우리 반') {
   const safeClass = String(className || '').trim() || '우리 반';
   const entries = resolveTaughtEntries(scenarios, taughtMap);

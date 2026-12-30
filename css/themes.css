@@ -973,4 +973,99 @@ body.theme-contrast .category-rail-wrap::after {
   display: none;
 }
 
+/* ===== v14 신규 컴포넌트 다크·고대비 테마 오버라이드 ===== */
+body.theme-dark .board-memo-panel {
+  background: #132824;
+  border-color: #2c7a62;
+  color: #e2e8f0;
+}
+body.theme-dark .board-memo-input,
+body.theme-dark .class-log-note-input {
+  background: #0f172a;
+  color: #f8fafc;
+  border-color: #475569;
+}
+body.theme-dark .class-log-note-input:disabled {
+  background: #1e293b;
+  color: #94a3b8;
+}
+body.theme-dark .qr-shared-toggle {
+  background: #132824;
+  border-color: #2c7a62;
+  color: #99f6e4;
+}
+body.theme-dark .reaction-col.is-harsh {
+  background: #351a20;
+  border-color: #b91c1c;
+}
+body.theme-dark .reaction-col.is-harsh .reaction-col-tag { color: #fecaca; }
+body.theme-dark .reaction-col.is-warm {
+  background: #122a23;
+  border-color: #2f7d63;
+}
+body.theme-dark .reaction-col.is-warm .reaction-col-tag { color: #a7f3d0; }
+body.theme-dark .reaction-col-quote { color: #f8fafc; }
+body.theme-dark .reaction-col-note { color: #cbd5e1; }
+
+body.theme-dark .emotion-guide-tab {
+  background: #1e293b;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+body.theme-dark .emotion-guide-tab:hover {
+  background: #33192b;
+  border-color: #f472b6;
+  color: #fbcfe8;
+}
+body.theme-dark .emotion-guide-tab.active {
+  background: #b9285b;
+  border-color: #f472b6;
+  color: #ffffff;
+}
+body.theme-dark .emotion-guide-card {
+  background: #172033;
+  border-color: #374151;
+}
+body.theme-dark .emotion-guide-name { color: #f8fafc; }
+body.theme-dark .emotion-guide-summary { color: #cbd5e1; }
+body.theme-dark .emotion-guide-count {
+  background: #3b1d2e;
+  color: #fbcfe8;
+}
+body.theme-dark .emotion-guide-block {
+  background: #0f172a;
+  border-color: #334155;
+}
+body.theme-dark .emotion-guide-block strong { color: #f9a8d4; }
+body.theme-dark .emotion-guide-block p { color: #e2e8f0; }
+body.theme-dark .emotion-guide-starter {
+  background: #122a23;
+  border-color: #2f7d63;
+}
+body.theme-dark .emotion-guide-starter strong { color: #99f6e4; }
+body.theme-dark .emotion-guide-starter p { color: #ecfdf5; }
+body.theme-dark .emotion-guide-word {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #475569;
+}
+
+body.theme-contrast .board-memo-panel,
+body.theme-contrast .qr-shared-toggle,
+body.theme-contrast .reaction-col,
+body.theme-contrast .emotion-guide-card,
+body.theme-contrast .emotion-guide-block,
+body.theme-contrast .emotion-guide-starter {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #facc15 !important;
+}
+body.theme-contrast .emotion-guide-count,
+body.theme-contrast .emotion-guide-word,
+body.theme-contrast .reaction-col-tag {
+  background: #000000 !important;
+  color: #facc15 !important;
+  border: 1.5px solid #facc15 !important;
+}
+
 
