@@ -1304,20 +1304,208 @@ async function runSuite() {
   const tabAfterHome = await page.evaluate(() => document.activeElement?.dataset?.category || '');
   check(tabAfterArrowRight === 'recommended' && tabAfterHome === 'all', `WAI-ARIA tablist ArrowRight/Home 키보드 탐색 (${tabAfterArrowRight} → ${tabAfterHome})`);
 
-  // v13-3) 📋 수업 체크 0건 빈 상태에서 수업 일지 복사·인쇄 버튼 비활성화 검증
+  // v13-3) 📋 수업 체크 0건 빈 상태에서 수업 일지 복사·CSV·인쇄 버튼 비활성화 검증
   await page.evaluate(() => localStorage.removeItem('hc_class_taught'));
   if (!(await page.isChecked('#teacher-mode'))) await page.click('.switch-pill');
   await page.click('#open-class-log-btn');
   await page.waitForSelector('#class-log-modal:not(.hidden)');
   const emptyLogDisabled = await page.evaluate(() => ({
     copyDisabled: Boolean(document.getElementById('copy-class-log-btn')?.disabled),
+    csvDisabled: Boolean(document.getElementById('csv-class-log-btn')?.disabled),
     printDisabled: Boolean(document.getElementById('print-class-log-btn')?.disabled),
   }));
   await page.click('#close-class-log-btn');
-  check(emptyLogDisabled.copyDisabled && emptyLogDisabled.printDisabled, '수업 일지 0건 빈 상태에서 복사·인쇄 버튼 비활성화');
+  check(emptyLogDisabled.copyDisabled && emptyLogDisabled.csvDisabled && emptyLogDisabled.printDisabled, '수업 일지 0건 빈 상태에서 복사·CSV·인쇄 버튼 비활성화');
+
+  // ===== v14 종합 E2E 회귀 검증 (v14-1 ~ v14-7) =====
+  // 앞선 공용 기기 모드 검증에서 켜둔 memoryMode를 해제해 교사·일반 학생 기기 상태로 전환
+  await page.click('#settings-btn');
+  if (await page.isChecked('#memory-mode')) {
+    await page.click('label:has(#memory-mode)');
+  }
+  await page.click('#settings-btn');
+
+  // v14-2) 🖼️ 포스터 QR & 상황 QR '?shared=1' 공용 태블릿 안전 링크 토글
+  await page.click('#open-poster-modal-btn');
+  await page.waitForSelector('#poster-modal:not(.hidden)');
+  const posterQrBefore = await page.evaluate(() => document.querySelector('#poster-preview-box svg')?.outerHTML || '');
+  await page.check('#poster-shared-toggle');
+  const posterQrAfter = await page.evaluate(() => document.querySelector('#poster-preview-box svg')?.outerHTML || '');
+  await page.uncheck('#poster-shared-toggle');
+  await page.click('#close-poster-modal-btn');
+  check(Boolean(posterQrBefore) && Boolean(posterQrAfter) && posterQrBefore !== posterQrAfter, 'v14-2A 포스터 QR 공용 태블릿 안전 링크(?shared=1) 토글 시 SVG 실시간 갱신');
+
+  // v14-3) 🖥️ 16:9 전자칠판 ↔ 수업 체크 + 3줄 판서 메모 → 수업 일지 1줄 메모 편집 & CSV 활성화
+  await page.locator('#scenario-list .scenario-item').first().click();
+  await page.waitForSelector('#practice:not(.hidden)');
+  await page.click('#scenario-qr-btn');
+  await page.waitForSelector('#scenario-qr-modal:not(.hidden)');
+  const scQrBefore = await page.evaluate(() => document.querySelector('#scenario-qr-box svg')?.outerHTML || '');
+  await page.check('#scenario-qr-shared-toggle');
+  const scQrAfter = await page.evaluate(() => ({
+    svg: document.querySelector('#scenario-qr-box svg')?.outerHTML || '',
+    note: document.getElementById('scenario-qr-note')?.textContent || '',
+  }));
+  await page.click('#close-scenario-qr-btn');
+  check(Boolean(scQrBefore) && scQrAfter.svg !== scQrBefore && scQrAfter.note.includes('?shared=1'), 'v14-2B 상황 QR 공용 태블릿 안전 링크(?shared=1) 토글 시 QR·안내 실시간 갱신');
+
+  await page.click('#board-mode-btn');
+  await page.waitForSelector('#board-step-bar:not(.hidden)');
+  await page.click('#board-memo-toggle-btn');
+  await page.waitForSelector('#board-memo-panel:not(.hidden)');
+  await page.fill('#board-memo-input', '5학년 2반 판서: 상대 입장 먼저 듣기');
+  await page.click('#board-memo-save-btn');
+  const boardTaughtAfterMemo = await page.evaluate(() => ({
+    text: document.getElementById('board-taught-btn')?.textContent || '',
+    active: Boolean(document.getElementById('board-taught-btn')?.classList.contains('active')),
+  }));
+  await page.click('#board-exit-btn');
+  await page.click('#back-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+
+  await page.click('#open-class-log-btn');
+  await page.waitForSelector('#class-log-modal:not(.hidden)');
+  const logMemoInit = await page.evaluate(() => ({
+    noteVal: document.querySelector('#class-log-list .class-log-note-input')?.value || '',
+    csvEnabled: !document.getElementById('csv-class-log-btn')?.disabled,
+  }));
+  await page.fill('#class-log-list .class-log-note-input', '수정된 1줄 관찰 메모 테스트');
+  await page.dispatchEvent('#class-log-list .class-log-note-input', 'change');
+  await page.click('#close-class-log-btn');
+  await page.click('#open-class-log-btn');
+  await page.waitForSelector('#class-log-modal:not(.hidden)');
+  const logMemoPersisted = await page.evaluate(() => document.querySelector('#class-log-list .class-log-note-input')?.value || '');
+  await page.click('#close-class-log-btn');
+  check(
+    boardTaughtAfterMemo.active && boardTaughtAfterMemo.text.includes('수업 완료')
+      && logMemoInit.noteVal === '5학년 2반 판서: 상대 입장 먼저 듣기'
+      && logMemoInit.csvEnabled
+      && logMemoPersisted === '수정된 1줄 관찰 메모 테스트',
+    'v14-3 전자칠판 3줄 판서 메모→수업 일지 반영·1줄 메모 편집 영속·CSV 활성화'
+  );
+
+  // v14-4) 💬 Step 3 🙏 미안했어 / 😟 당황했어 감정 칩 & 배려·사과 사과 문장 조립
+  const apologyScenarioId = await page.evaluate(() => {
+    const found = window.HeartConnecting.getScenarios().find(s => s.teaching?.emotion === '배려·사과');
+    return found ? found.id : '';
+  });
+  check(Boolean(apologyScenarioId), `v14-4 배려·사과 시나리오 존재 (${apologyScenarioId})`);
+  await page.evaluate((id) => { location.hash = `#scenario=${id}`; }, apologyScenarioId);
+  await page.waitForSelector('#practice:not(.hidden)');
+  await page.click('.wiz-step-btn[data-wiz-target="3"]');
+  const step3ApologyCheck = await page.evaluate(() => ({
+    feelingChipCount: document.querySelectorAll('#asm-feeling-chips .asm-chip').length,
+    hasSorryChip: Boolean(document.querySelector('[data-asm-feeling="미안했어"]')),
+    hasFlusteredChip: Boolean(document.querySelector('[data-asm-feeling="당황했어"]')),
+    reqLabel: document.getElementById('asm-request-label')?.textContent || '',
+  }));
+  await page.click('[data-asm-feeling="미안했어"]');
+  await page.locator('#asm-request-chips .asm-chip').first().click();
+  const assembledApology = await page.textContent('#assembler-preview');
+  check(
+    step3ApologyCheck.feelingChipCount === 8
+      && step3ApologyCheck.hasSorryChip
+      && step3ApologyCheck.hasFlusteredChip
+      && step3ApologyCheck.reqLabel.includes('사과')
+      && (assembledApology || '').includes('미안했어')
+      && !(assembledApology || '').includes('앞으로는 앞으로는'),
+    `v14-4 Step 3 사과·당황 칩(8종) 및 배려·사과 자연 문장 조립`
+  );
+  await page.click('#back-btn');
+  await page.waitForSelector('#intro:not(.hidden)');
+
+  // v14-5) ✍️ 스튜디오 상대 예상 반응 비교 카드 & ↺ 입력 비우기
+  await page.click('#dash-studio-btn');
+  await page.waitForSelector('#studio-modal:not(.hidden)');
+  await page.locator('#studio-preset-bar [data-studio-preset]').first().click();
+  const studioCompareVisible = await page.evaluate(() => ({
+    visible: !document.getElementById('studio-reaction-compare')?.classList.contains('hidden'),
+    hasHarsh: Boolean(document.querySelector('#studio-reaction-compare .reaction-col.is-harsh')),
+    hasWarm: Boolean(document.querySelector('#studio-reaction-compare .reaction-col.is-warm')),
+  }));
+  await page.click('#studio-clear-btn');
+  const studioAfterClear = await page.evaluate(() => ({
+    rawVal: document.getElementById('studio-raw-input')?.value || '',
+    factVal: document.getElementById('studio-fact-input')?.value || '',
+    compareHidden: Boolean(document.getElementById('studio-reaction-compare')?.classList.contains('hidden')),
+  }));
+  await page.click('#close-studio-modal-btn');
+  check(
+    studioCompareVisible.visible && studioCompareVisible.hasHarsh && studioCompareVisible.hasWarm
+      && studioAfterClear.rawVal === '' && studioAfterClear.factVal === '' && studioAfterClear.compareHidden,
+    'v14-5 스튜디오 상대 예상 반응 비교 카드 표시 및 ↺ 입력 비우기 완전 초기화'
+  );
+
+  // v14-6) 🔍 오프라인 10가지 감정 돋보기 모달 & 감정 필터 1클릭 이동
+  await page.click('#open-emotion-guide-btn');
+  await page.waitForSelector('#emotion-guide-modal:not(.hidden)');
+  const guideTabCount = await page.locator('#emotion-guide-tabs .emotion-guide-tab').count();
+  await page.click('#emotion-guide-tabs [data-guide-tab="억울함"]');
+  const guideSelectedName = await page.textContent('#emotion-guide-card .emotion-guide-name');
+  await page.click('#emotion-guide-jump-btn');
+  await page.waitForSelector('#emotion-guide-modal', { state: 'hidden' });
+  const jumpedEmotionPill = await page.textContent('#active-emotion-pill');
+  check(
+    guideTabCount === 10 && guideSelectedName?.trim() === '억울함' && jumpedEmotionPill?.trim() === '억울함',
+    'v14-6 오프라인 10가지 감정 돋보기 10탭 전환 및 #억울함 상황 필터 바로 이동'
+  );
 
   check(pageErrors.length === 0, `메인 시나리오 JS 오류 없음 (${pageErrors.join(' | ')})`);
   await ctx.close();
+
+  // v14-1) 🔒 ?shared=1 공용 태블릿 자동 안전 링크 (세션 전용 기록 안 함 + 기존 hc_settings 미덮어쓰기)
+  const sharedCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const sharedPage = await sharedCtx.newPage();
+  await sharedPage.addInitScript(() => {
+    if (!localStorage.getItem('hc_settings')) {
+      localStorage.setItem('hc_settings', JSON.stringify({ memoryMode: false, themeIndex: 0 }));
+    }
+  });
+  await sharedPage.goto(`${url}?shared=1`, { waitUntil: 'load' });
+  await sharedPage.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
+  const sharedInitState = await sharedPage.evaluate(() => ({
+    bannerVisible: !document.getElementById('shared-device-banner')?.classList.contains('hidden'),
+    bannerText: document.getElementById('shared-device-banner')?.textContent || '',
+    memChecked: Boolean(document.getElementById('memory-mode')?.checked),
+    savedSettingMem: JSON.parse(localStorage.getItem('hc_settings') || '{}').memoryMode,
+  }));
+  await sharedPage.click('#scenario-list .scenario-item');
+  await sharedPage.waitForSelector('#practice:not(.hidden)');
+  await sharedPage.click('.wiz-step-btn[data-wiz-target="4"]');
+  await sharedPage.fill('#reflection', '공용 링크에서는 저장되지 않아야 합니다');
+  await sharedPage.waitForTimeout(500);
+  const sharedStorageClean = await sharedPage.evaluate(() => {
+    const keys = Object.keys(localStorage).filter(k => k.startsWith('hc_reflection_') || k === 'hc_opened');
+    const savedMemAfter = JSON.parse(localStorage.getItem('hc_settings') || '{}').memoryMode;
+    return { leakedKeys: keys, savedMemAfter };
+  });
+  check(
+    sharedInitState.bannerVisible && sharedInitState.bannerText.includes('?shared=1')
+      && sharedInitState.memChecked && sharedInitState.savedSettingMem === false
+      && sharedStorageClean.leakedKeys.length === 0 && sharedStorageClean.savedMemAfter === false,
+    'v14-1 ?shared=1 접속 시 세션 전용 공용 기기 안전 모드 자동 활성화 & 기존 설정 보존'
+  );
+  await sharedCtx.close();
+
+  // v14-7) 📲 PWA shortcuts 딥링크 (#studio · #challenge · #emotions)
+  const linkCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const linkPage = await linkCtx.newPage();
+  await linkPage.goto(`${url}#studio`, { waitUntil: 'load' });
+  await linkPage.waitForSelector('#studio-modal:not(.hidden)', { timeout: 8000 });
+  const studioDeepOk = await linkPage.isVisible('#studio-modal');
+  await linkPage.click('#close-studio-modal-btn');
+
+  await linkPage.evaluate(() => { location.hash = '#challenge'; });
+  await linkPage.waitForSelector('#challenge-modal:not(.hidden)', { timeout: 5000 });
+  const challengeDeepOk = await linkPage.isVisible('#challenge-modal');
+  await linkPage.click('#close-challenge-btn');
+
+  await linkPage.evaluate(() => { location.hash = '#emotions'; });
+  await linkPage.waitForSelector('#emotion-guide-modal:not(.hidden)', { timeout: 5000 });
+  const emotionsDeepOk = await linkPage.isVisible('#emotion-guide-modal');
+  await linkPage.click('#close-emotion-guide-btn');
+  check(studioDeepOk && challengeDeepOk && emotionsDeepOk, 'v14-7 PWA 딥링크 (#studio · #challenge · #emotions) 즉시 모달 실행');
+  await linkCtx.close();
 
   // 2. 네트워크 실패 → 재시도 복구 & 오프라인/온라인 배너 검증
   const netCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -1448,4 +1636,4 @@ if (failures.length > 0) {
   console.error('E2E 회귀 테스트 실패:\n- ' + failures.join('\n- '));
   process.exit(1);
 }
-console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/편집/공유저장/QR · 1인 역할극 · 마음 변화 · 마음 카드 PNG · 이어서하기/상태필터/하이라이트 · 묶음 인쇄 · 테마/TTS · WAI-ARIA · v9 10종 · v10 11종 · v11 12종 · v12 13종[가정·방과후 20종·자유 나-전달법 스튜디오·14일 스트릭·교사 수업진도/일지·챌린지 60초/키보드·Step3 초기화/컴팩트·Step4 퀵점프·모바일 필터 서랍·닫기 토스트] · 320~1440px · 태블릿 회전)');
+console.log('E2E 회귀 테스트 전체 통과 (핵심 5작업 · 경계값 · Undo · 학생전환 · JSON 백업/복원 · 완료 연동 · 우리 반 상황/편집/공유저장/QR · 1인 역할극 · 마음 변화 · 마음 카드 PNG · 이어서하기/상태필터/하이라이트 · 묶음 인쇄 · 테마/TTS · WAI-ARIA · v9~v13 · v14 7종[?shared=1 자동 안전 링크·QR 안전 토글·전자칠판 판서 메모/수업 일지 1줄 메모/CSV·Step3 사과/당황 칩·스튜디오 반응 비교/비우기·10가지 감정 돋보기·PWA 딥링크] · 320~1440px · 태블릿 회전)');

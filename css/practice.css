@@ -1894,6 +1894,37 @@ body.guided-mode .full-view-only {
   color: var(--primary-dark);
 }
 
+/* ===== v14 전자칠판 3줄 판서 메모 패널 ===== */
+.board-memo-panel {
+  margin-bottom: 0.95rem;
+  background: #f0fdfa;
+  border: 2px solid #5eead4;
+}
+.board-memo-input {
+  width: 100%;
+  margin-top: 0.55rem;
+  padding: 0.72rem 0.9rem;
+  border-radius: 12px;
+  border: 1.5px solid #99f6e4;
+  background: #ffffff;
+  color: #1f2430;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.55;
+  resize: vertical;
+  min-height: 82px;
+  box-sizing: border-box;
+}
+.board-memo-input:focus {
+  outline: none;
+  border-color: #0f766e;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+}
+body.board-mode .board-memo-input {
+  font-size: 1.15rem;
+}
+
 @media (max-width: 640px) {
   .complete-actions { grid-template-columns: 1fr; }
   .wizard-stepper {

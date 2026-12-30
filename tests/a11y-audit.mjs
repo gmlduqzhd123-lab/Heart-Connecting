@@ -19,7 +19,7 @@ const coreMatch = swText.match(/const\s+CORE\s*=\s*\[([^\]]+)\]/);
 const coreAssets = coreMatch
   ? [...coreMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1])
   : [];
-check(coreAssets.length >= 50, `sw.js CORE 자산 수 확인 (${coreAssets.length}개)`);
+check(coreAssets.length >= 54, `sw.js CORE 자산 수 확인 (${coreAssets.length}개)`);
 
 const failedAssets = [];
 for (const asset of coreAssets) {
@@ -43,6 +43,13 @@ for (const cssFile of ['css/tokens.css', 'css/layout.css', 'css/components.css',
   }
   check(depth === 0 && minDepth === 0, `CSS 중괄호 균형 오류 (${cssFile}: depth=${depth}, min=${minDepth})`);
 }
+
+// 1-C. PWA manifest.webmanifest shortcuts 검증
+const manifest = JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.webmanifest'), 'utf8'));
+const validShortcuts = Array.isArray(manifest.shortcuts)
+  && manifest.shortcuts.length >= 3
+  && manifest.shortcuts.every(s => typeof s.name === 'string' && s.name.length > 0 && typeof s.url === 'string' && s.url.startsWith('./'));
+check(validShortcuts, `manifest.webmanifest PWA shortcuts 3종 이상 유효 (${manifest.shortcuts?.length || 0}개)`);
 
 const browser = await chromium.launch();
 
@@ -164,6 +171,7 @@ try {
     '#streak-caption',
     '.weekly-mission-chip',
     '#open-growth-report-btn',
+    '#open-emotion-guide-btn',
     '#dash-studio-btn',
     '.today-title',
     '.today-preview',

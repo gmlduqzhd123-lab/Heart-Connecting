@@ -183,8 +183,11 @@
         <!-- 1탭 기분별 상황 추천기 -->
         <div id="mood-picker" class="mood-picker">
           <div class="mood-picker-head">
-            <strong>지금 어떤 기분이거나 어떤 일이 있었나요?</strong>
-            <span>하나만 누르면 딱 맞는 3개 상황을 골라 줄게요</span>
+            <div>
+              <strong>지금 어떤 기분이거나 어떤 일이 있었나요?</strong>
+              <span>하나만 누르면 딱 맞는 3개 상황을 골라 줄게요</span>
+            </div>
+            <button type="button" id="welcome-emotion-guide-btn" class="mini-btn">🔍 10가지 감정 돋보기</button>
           </div>
           <div class="mood-grid" role="group" aria-label="지금 기분 선택">
             <button type="button" class="mood-btn" data-mood-type="emotion" data-mood-value="서운함"><span class="mood-emoji">😢</span><span>서운해요</span></button>
@@ -267,6 +270,7 @@
           <div class="dashboard-actions">
             <button type="button" id="dash-challenge-btn" class="primary-cta-btn">🎯 3분 챌린지</button>
             <button type="button" id="dash-studio-btn" class="ghost-cta-btn is-studio">✍️ 내 고민 말 바꾸기</button>
+            <button type="button" id="open-emotion-guide-btn" class="ghost-cta-btn">🔍 감정 돋보기</button>
             <button type="button" id="open-growth-report-btn" class="ghost-cta-btn">📊 성장 리포트</button>
             <button type="button" id="random-btn" class="ghost-cta-btn">🎲 랜덤 상황</button>
             <button type="button" id="dash-roulette-btn" class="ghost-cta-btn">🎰 상황 뽑기</button>
@@ -278,7 +282,7 @@
       <div id="lesson-preset-card" class="card teacher-panel" style="display:none;">
         <div class="card-head-row">
           <h3>📚 교사용 수업 프리셋 &amp; 타이머</h3>
-          <span class="subtle-tag">단축키: 칠판 Space 듣기 · T 5분 · P 투표</span>
+          <span class="subtle-tag">단축키: 칠판 Space 듣기 · T 5분 · P 투표 · M 판서</span>
         </div>
         <div class="teacher-tool-groups" role="group" aria-label="교사용 도구 모음">
           <div class="teacher-tool-group">
@@ -491,6 +495,8 @@
         <div class="board-bar-utils">
           <button type="button" id="board-tts-btn" class="board-step-btn board-util-btn" aria-label="상황 소리 내어 듣기">🔊 듣기</button>
           <button type="button" id="board-poll-toggle-btn" class="board-step-btn board-util-btn" aria-pressed="false" aria-label="우리 반 손들기 투표 열기">📊 투표</button>
+          <button type="button" id="board-memo-toggle-btn" class="board-step-btn board-util-btn" aria-expanded="false" aria-controls="board-memo-panel" aria-label="전자칠판 판서 메모 열기">📝 판서</button>
+          <button type="button" id="board-taught-btn" class="board-step-btn board-util-btn" aria-pressed="false" aria-label="우리 반 수업 완료로 체크">🏫 수업 체크</button>
           <button type="button" id="board-roulette-btn" class="board-step-btn board-util-btn" aria-label="다음 상황 룰렛 뽑기">🎰 뽑기</button>
           <button type="button" id="board-timer5-btn" class="board-step-btn board-util-btn" aria-label="5분 수업 타이머 시작">⏱ 5분</button>
           <button type="button" id="board-timer10-btn" class="board-step-btn board-util-btn" aria-label="10분 수업 타이머 시작">⏱ 10분</button>
@@ -515,6 +521,22 @@
           </div>
         </div>
         <div id="board-poll-rows" class="board-poll-rows"></div>
+      </div>
+
+      <!-- 📝 16:9 전자칠판 3줄 판서 메모 & 수업 일지 연동 패널 -->
+      <div id="board-memo-panel" class="card board-memo-panel hidden" role="region" aria-label="전자칠판 판서 메모">
+        <div class="board-poll-head">
+          <div>
+            <strong class="board-poll-title">📝 우리 반 판서 메모</strong>
+            <span class="subtle-tag">수업 중 나온 좋은 표현을 적어 바로 수업 일지에 저장해요</span>
+          </div>
+          <div class="board-poll-controls">
+            <button type="button" id="board-memo-save-btn" class="mini-btn primary">💾 수업 일지 메모에 저장</button>
+            <button type="button" id="board-memo-clear-btn" class="mini-btn">🧹 비우기</button>
+            <button type="button" id="board-memo-close-btn" class="mini-btn">✕ 닫기</button>
+          </div>
+        </div>
+        <textarea id="board-memo-input" class="board-memo-input" rows="3" maxlength="120" placeholder="예: 5학년 2반 친구들과 ‘서운했어’ 대신 구체적 이유를 먼저 말하기로 약속함 (최대 120자)" aria-label="우리 반 판서 메모 입력"></textarea>
       </div>
 
       <!-- STEP 1: 상황 알아보기 + 1탭 기분 체크인 + 10초 숨 고르기 -->
@@ -649,6 +671,8 @@
               <button type="button" class="asm-chip" data-asm-feeling="화가 났어">화가 났어</button>
               <button type="button" class="asm-chip" data-asm-feeling="불편했어">불편했어</button>
               <button type="button" class="asm-chip" data-asm-feeling="창피했어">창피했어</button>
+              <button type="button" class="asm-chip" data-asm-feeling="미안했어">🙏 미안했어</button>
+              <button type="button" class="asm-chip" data-asm-feeling="당황했어">😟 당황했어</button>
             </div>
           </div>
           <div class="assembler-group">
@@ -965,6 +989,10 @@
     <div class="modal-content modal-qr-content">
       <h3 id="scenario-qr-title">📱 이 상황 바로 열기 QR</h3>
       <p id="scenario-qr-caption" class="modal-desc"></p>
+      <label class="qr-shared-toggle">
+        <input type="checkbox" id="scenario-qr-shared-toggle">
+        <span>🔒 공용 태블릿 안전 링크로 만들기 (기록 안 함 자동 켜짐)</span>
+      </label>
       <div id="scenario-qr-box" class="scenario-qr-box"></div>
       <p id="scenario-qr-note" class="qr-sub-note">학생 태블릿 카메라로 스캔하면 이 연습 화면으로 바로 들어옵니다.</p>
       <div class="modal-btn-row">
@@ -1149,6 +1177,10 @@
         <label class="form-field">
           <span>안내 문구</span>
           <input type="text" id="poster-subtitle-input" maxlength="120" value="스마트폰·태블릿 카메라로 QR을 비추면 로그인 없이 바로 나-전달법을 연습할 수 있어요.">
+        </label>
+        <label class="qr-shared-toggle">
+          <input type="checkbox" id="poster-shared-toggle">
+          <span>🔒 공용 태블릿 안전 링크로 만들기 (?shared=1 · 기록 안 함 자동 켜짐)</span>
         </label>
       </div>
       <div id="poster-preview-box" class="poster-preview-box" aria-label="포스터 미리보기"></div>
@@ -1338,11 +1370,13 @@
           <div class="studio-coach-btns">
             <button type="button" id="studio-auto-fix-btn" class="mini-btn primary hidden">✨ 부드러운 말로 다듬기</button>
             <button type="button" id="studio-tts-btn" class="mini-btn" disabled>🔊 들어보기</button>
+            <button type="button" id="studio-clear-btn" class="mini-btn" title="입력한 고민과 문장을 모두 비웁니다">↺ 입력 비우기</button>
           </div>
         </div>
         <p id="studio-output-text" class="studio-output-text">위 칸을 채우거나 예시를 누르면 나-전달법 문장이 완성돼요!</p>
         <p id="studio-coach-tip" class="studio-coach-tip"></p>
       </div>
+      <div id="studio-reaction-compare" class="studio-reaction-compare hidden" aria-live="polite"></div>
       <div class="modal-btn-row studio-modal-actions">
         <button type="button" id="studio-copy-btn" class="modal-secondary-btn">📋 문장 복사</button>
         <button type="button" id="studio-png-btn" class="modal-secondary-btn">🖼️ 마음 쪽지 PNG</button>
@@ -1356,7 +1390,7 @@
   <div id="class-log-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="class-log-title">
     <div class="modal-content modal-wide">
       <h3 id="class-log-title">🏫 우리 반 수업 진도 &amp; 창체·인성 일지</h3>
-      <p class="modal-desc">교사용 모드에서 ‘수업 완료 ✓’로 표시한 상황을 날짜·영역별로 모아 창체·인성교육 누가 기록 초안으로 복사하거나 A4로 인쇄할 수 있어요.</p>
+      <p class="modal-desc">교사용 모드에서 ‘수업 완료 ✓’로 표시한 상황을 날짜·영역별로 모아 1줄 관찰 메모를 적고, 창체·인성 초안 복사·엑셀(CSV) 저장·A4 인쇄로 바로 활용할 수 있어요.</p>
       <label class="form-field">
         <span>학급명 <small>(예: 5학년 2반)</small></span>
         <input type="text" id="class-log-name-input" maxlength="30" value="우리 반">
@@ -1365,8 +1399,22 @@
       <div id="class-log-list" class="class-log-list"></div>
       <div class="modal-btn-row">
         <button type="button" id="copy-class-log-btn" class="modal-secondary-btn">📋 창체·인성 일지 복사</button>
+        <button type="button" id="csv-class-log-btn" class="modal-secondary-btn">📊 엑셀(CSV) 저장</button>
         <button type="button" id="print-class-log-btn" class="modal-primary-btn">🖨️ A4 수업 일지 인쇄</button>
         <button type="button" id="close-class-log-btn" class="modal-secondary-btn">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 🔍 오프라인 10가지 감정 돋보기 사전 모달 -->
+  <div id="emotion-guide-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="emotion-guide-title">
+    <div class="modal-content modal-wide">
+      <h3 id="emotion-guide-title">🔍 10가지 감정 돋보기</h3>
+      <p class="modal-desc">지금 내 마음이 어떤 이름인지 헷갈릴 때 눌러 보세요. 감정의 몸 신호와 10초 진정 팁, 첫 마디 예시를 확인하고 관련 상황으로 바로 이동할 수 있어요.</p>
+      <div id="emotion-guide-tabs" class="emotion-guide-tabs" role="tablist" aria-label="10가지 감정 선택"></div>
+      <div id="emotion-guide-card" class="emotion-guide-card" role="tabpanel" aria-live="polite"></div>
+      <div class="modal-btn-row">
+        <button type="button" id="close-emotion-guide-btn" class="modal-secondary-btn">닫기</button>
       </div>
     </div>
   </div>

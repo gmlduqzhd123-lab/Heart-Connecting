@@ -56,6 +56,7 @@ import {
   STUDIO_QUICK_EXAMPLES,
   composeStudioMessage,
   analyzeStudioDraft,
+  buildStudioReactionComparison,
   buildStudioPrintNoteHtml,
 } from '../js/imessage-studio.js';
 import {
@@ -67,11 +68,14 @@ import {
 import {
   loadClassTaughtMap,
   toggleClassTaught,
+  updateClassTaughtNote,
   resolveTaughtEntries,
   buildClassTeachingLogText,
+  buildClassTeachingLogCsv,
   buildClassTeachingLogPrintHtml,
 } from '../js/class-log.js';
-import { STORAGE_KEYS, TEACHER_CLASSROOM_KEYS } from '../js/constants.js';
+import { STORAGE_KEYS, TEACHER_CLASSROOM_KEYS, APOLOGY_REQUEST_CHIPS } from '../js/constants.js';
+import { EMOTION_GUIDE_LIST, getEmotionGuide, getAllEmotionGuides } from '../js/emotion-guide.js';
 import {
   setMemoryModeFlag,
   getStorage,
@@ -530,6 +534,73 @@ await test('storage: 학생 기록만 삭제(교사 상황·수업 체크·학�
   } finally {
     setMemoryModeFlag(false);
   }
+});
+
+// 18. emotion-guide.js 오프라인 10가지 감정 돋보기 데이터 완결성
+await test('emotion-guide: 10가지 핵심 감정 완결성 · 몸 신호 · 10초 팁 · 나-전달법 첫 마디', () => {
+  const all = getAllEmotionGuides();
+  assert.equal(all.length, 10);
+  assert.equal(EMOTION_GUIDE_LIST.length, 10);
+  const scenarioEmotions = [...new Set(scenarios.map(s => s.teaching?.emotion).filter(Boolean))].sort();
+  const actual = all.map(g => g.emotion).slice().sort();
+  assert.deepEqual(actual, scenarioEmotions);
+  for (const g of all) {
+    assert.ok(g.icon && g.summary.length >= 10);
+    assert.ok(g.bodySignal.length >= 10 && g.calmTip.length >= 10 && g.starterPhrase.length >= 10);
+    assert.ok(Array.isArray(g.sampleWords) && g.sampleWords.length >= 3);
+    assert.equal(getEmotionGuide(g.emotion).emotion, g.emotion);
+  }
+  // 미등록 감정 키 폴백
+  assert.equal(getEmotionGuide('알수없음').emotion, EMOTION_GUIDE_LIST[0].emotion);
+});
+
+// 19. class-log.js 1줄 관찰 메모 편집 · 공용 기기 읽기 전용 · UTF-8 BOM CSV & 수식 인젝션 방어
+await test('class-log v14: 1줄 메모 저장/공용 기기 차단 · UTF-8 BOM CSV 수식 방어', () => {
+  localStorage.clear();
+  setMemoryModeFlag(false);
+
+  const r1 = updateClassTaughtNote('conflict_0001', '  =CMD("evil"), "따뜻한" 발언 많음  ', '2026.12.30');
+  assert.equal(r1.ok, true);
+  const map = loadClassTaughtMap();
+  assert.equal(map.conflict_0001.date, '2026.12.30');
+  assert.equal(map.conflict_0001.note, '=CMD("evil"), "따뜻한" 발언 많음');
+
+  const csv = buildClassTeachingLogCsv(scenarios, map, '+5학년 2반');
+  assert.ok(csv.startsWith('\uFEFF'), 'UTF-8 BOM 포함');
+  assert.ok(csv.includes('"번호","학급","실시일","영역","감정","수업 주제","학급 메모"'));
+  assert.ok(csv.includes('"\'+5학년 2반"'), '선행 + 기호 엑셀 수식 인젝션 무력화');
+  assert.ok(csv.includes('"\'=CMD(""evil""), ""따뜻한"" 발언 많음"'), '선행 = 기호 무력화 및 RFC-4180 따옴표 이스케이프');
+
+  // 공용 기기 모드에서는 메모 수정 차단
+  setMemoryModeFlag(true);
+  try {
+    const blocked = updateClassTaughtNote('conflict_0001', '덮어쓰기 시도');
+    assert.equal(blocked.ok, false);
+    assert.equal(loadClassTaughtMap().conflict_0001.note, '=CMD("evil"), "따뜻한" 발언 많음');
+  } finally {
+    setMemoryModeFlag(false);
+  }
+});
+
+// 20. imessage-studio.js 상대 예상 반응 비교 & constants.js 사과 요청 칩
+await test('imessage-studio & constants v14: 상대 예상 반응 비교 · 사과 요청 칩 6종', () => {
+  assert.equal(buildStudioReactionComparison({ recipient: '친구에게', rawDraft: '', composed: '' }), null);
+  assert.equal(buildStudioReactionComparison({ recipient: '친구에게', rawDraft: '짜증 나!', composed: '' }), null);
+
+  const cmp = buildStudioReactionComparison({
+    recipient: '동생에게',
+    rawDraft: '너 왜 맨날 내 물건 허락 없이 써! 진짜 짜증 나!',
+    composed: '허락 없이 내 필통을 가져갔을 때 속상했어. 앞으로는 먼저 물어보고 빌려주면 좋겠어.',
+    feeling: '속상했어',
+  });
+  assert.ok(cmp);
+  assert.ok(cmp.harshCard.feeling.includes('동생'));
+  assert.ok(cmp.warmCard.feeling.includes('동생'));
+  assert.ok(cmp.harshCard.reply.length >= 10 && cmp.warmCard.reply.length >= 10);
+  assert.ok(cmp.harshCard.badge.length >= 4 && cmp.warmCard.badge.length >= 4);
+
+  assert.equal(APOLOGY_REQUEST_CHIPS.length, 6);
+  assert.ok(APOLOGY_REQUEST_CHIPS.every(c => c.label && c.text && c.text.length >= 8));
 });
 
 console.log(`순수 단위 테스트 통과: ${passed}/${passed}개 항목 정상`);

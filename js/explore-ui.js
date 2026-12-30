@@ -810,6 +810,31 @@ export function createExploreController(ctx) {
     document.getElementById('print-portfolio-btn')?.addEventListener('click', printPortfolio);
   }
 
+  function filterByEmotionFromGuide(emotion) {
+    if (!emotion) return;
+    currentFilter = 'all';
+    currentEmotion = emotion;
+    currentGradeFilter = 'all';
+    currentStatusFilter = 'all';
+    showingFavorites = false;
+    showingReflections = false;
+    emotionPanelOpen = true;
+    searchQuery = '';
+    displayLimit = 12;
+    const searchEl = document.getElementById('search-input');
+    if (searchEl) searchEl.value = '';
+    document.getElementById('search-clear-btn')?.classList.add('hidden');
+    ctx.syncTabSelection('.filter-btn', b => b.dataset.category === 'all');
+    ctx.syncTabSelection('.emotion-filter-btn', b => b.dataset.emotion === emotion);
+    updateStatusFilterUI();
+    updateEmotionToggleUI();
+    updateCollectionTabsUI();
+    renderScenarioList('all');
+    const exploreEl = document.getElementById('explore-section');
+    if (exploreEl) exploreEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    ctx.showToast(`🔍 ‘#${emotion}’ 관련 상황을 모아서 보여드려요!`);
+  }
+
   return {
     bindEvents,
     invalidateOrderCache,
@@ -819,6 +844,7 @@ export function createExploreController(ctx) {
     renderScenarioList,
     refreshCurrentList,
     resetAllFilters,
+    filterByEmotionFromGuide,
     updateEmotionToggleUI,
     getCurrentFilter: () => currentFilter,
     isMobileFilterDrawerOpen: () => mobileFiltersOpen,

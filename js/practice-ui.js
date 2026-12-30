@@ -3,6 +3,7 @@ import {
   MAX_REFLECTION_LEN,
   MAX_STEP_LEN,
   CATEGORY_REQUEST_CHIPS,
+  APOLOGY_REQUEST_CHIPS,
   EMOTION_CHIPS,
   stepPrompts,
   escapeHtml,
@@ -207,12 +208,19 @@ export function createPracticeController(ctx) {
   }
 
   // ===== Step 3: 영역 맞춤 문장 조립 도우미 & 3단계 말하기 =====
-  function renderAssemblerRequestChips(category) {
+  function renderAssemblerRequestChips(category, emotion = '') {
     const wrap = document.getElementById('asm-request-chips');
     const labelEl = document.getElementById('asm-request-label');
     if (!wrap) return;
-    const chips = CATEGORY_REQUEST_CHIPS[category] || CATEGORY_REQUEST_CHIPS['친구 관계'];
-    if (labelEl) labelEl.textContent = `3) 바라는 점 고르기 (${category || '기본'} 맞춤):`;
+    const isApology = emotion === '배려·사과';
+    const chips = isApology
+      ? APOLOGY_REQUEST_CHIPS
+      : (CATEGORY_REQUEST_CHIPS[category] || CATEGORY_REQUEST_CHIPS['친구 관계']);
+    if (labelEl) {
+      labelEl.textContent = isApology
+        ? '3) 사과·약속 고르기 (배려·사과 맞춤):'
+        : `3) 바라는 점 고르기 (${category || '기본'} 맞춤):`;
+    }
     wrap.innerHTML = chips.map(c => `
       <button type="button" class="asm-chip" data-asm-request="${escapeHtml(c.text)}">${escapeHtml(c.label)}</button>
     `).join('');
@@ -332,9 +340,13 @@ export function createPracticeController(ctx) {
       ctx.onSyncBranchDraft();
       return;
     }
-    const sentence1 = asmFeeling ? `나는 이 상황에서 정말 ${asmFeeling}.` : '';
+    const isApology = asmFeeling === '미안했어';
+    const sentence1 = asmFeeling
+      ? (isApology ? '내가 먼저 배려하지 못해서 정말 미안했어.' : `나는 이 상황에서 정말 ${asmFeeling}.`)
+      : '';
     const sentence2 = asmPeer || '';
-    const sentence3 = asmRequest ? `다음에는 ${asmRequest}.` : '';
+    const hasLeadingCue = /^(다음에는|다음엔|앞으로는|이제는|네 마음을|내 실수를)/.test(asmRequest);
+    const sentence3 = asmRequest ? (hasLeadingCue ? `${asmRequest}.` : `다음에는 ${asmRequest}.`) : '';
     const combined = [sentence1, sentence2, sentence3].filter(Boolean).join(' ');
 
     if (prev) {
@@ -489,7 +501,8 @@ export function createPracticeController(ctx) {
       3: String(saved?.[3] || '').slice(0, MAX_STEP_LEN),
     };
     currentStep = 1;
-    renderAssemblerRequestChips(ctx.getCurrentScenario()?.category);
+    const sc = ctx.getCurrentScenario();
+    renderAssemblerRequestChips(sc?.category, sc?.teaching?.emotion || '');
     resetSentenceAssembler();
     showStepContent(1);
     renderDialogueSummary();

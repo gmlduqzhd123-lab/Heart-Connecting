@@ -93,8 +93,10 @@ export function createTeacherController(ctx) {
     ctx.applyPracticeViewMode();
     if (boardMode) {
       setBoardStep('1');
+      ctx.updateClassTaughtButton?.();
     } else {
       ctx.closeBoardPollPanel();
+      ctx.closeBoardMemoPanel?.();
       document.querySelectorAll('.board-section').forEach(sec => sec.classList.remove('board-hidden'));
       if (document.fullscreenElement && document.exitFullscreen) {
         document.exitFullscreen().catch(() => {});
