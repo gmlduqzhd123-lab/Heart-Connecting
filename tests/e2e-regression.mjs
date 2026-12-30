@@ -76,13 +76,21 @@ async function runSuite() {
   check(await page.isVisible('#welcome-card'), '첫 방문 시 웰컴 카드가 보여야 함');
   check(await page.isHidden('#returning-overview'), '첫 방문 시 재방문 대시보드는 숨겨져야 함');
 
-  // 스크롤 후 진입 → 뒤로 가기 시 스크롤 복원 확인
-  await page.evaluate(() => window.scrollTo({ top: 620, behavior: 'auto' }));
+  // 스크롤 후 진입 → 뒤로 가기 시 스크롤 복원 확인 (뷰포트 안쪽 카드 클릭으로 클릭 전 자동 스크롤 간섭 차단)
+  await page.evaluate(() => window.scrollTo({ top: 520, behavior: 'auto' }));
   await page.waitForTimeout(120);
+  const inViewIdx = await page.evaluate(() => {
+    const items = [...document.querySelectorAll('#scenario-list .scenario-item')];
+    const idx = items.findIndex(el => {
+      const r = el.getBoundingClientRect();
+      return r.top >= 40 && r.bottom <= window.innerHeight - 40;
+    });
+    return idx >= 0 ? idx : 0;
+  });
   const beforeScroll = await page.evaluate(() => window.scrollY);
   check(beforeScroll >= 400, `스크롤 이동 확인 (${beforeScroll})`);
 
-  await page.click('#scenario-list .scenario-item');
+  await page.locator('#scenario-list .scenario-item').nth(inViewIdx).click();
   await page.waitForSelector('#practice:not(.hidden)');
   await page.click('#back-btn');
   await page.waitForSelector('#intro:not(.hidden)');
