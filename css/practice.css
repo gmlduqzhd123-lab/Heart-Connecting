@@ -699,7 +699,7 @@ button#save-reflection {
 
 /* 전자칠판(발표) 모드 — 16:9 대형 화면 최적화 & 보조 헤더 접기 */
 body.board-mode header { display: none; }
-body.board-mode main { max-width: 1180px; padding-top: 0.7rem; }
+body.board-mode main { max-width: 1600px; width: 100%; padding-top: 0.7rem; }
 body.board-mode #scenario-title { font-size: 2.05rem; }
 body.board-mode .situation { font-size: 1.38rem; padding: 1.55rem 1.7rem; line-height: 1.75; }
 body.board-mode .compare-box p { font-size: 1.26rem; }
