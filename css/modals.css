@@ -212,7 +212,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  background: #fffcfd;
+  background: #fafdfb;
 }
 
 .bundle-check-item {
@@ -349,8 +349,8 @@
 .challenge-prompt-box {
   padding: 0.85rem 1rem;
   border-radius: 14px;
-  background: linear-gradient(135deg, #fff4f8 0%, #f1f8ff 100%);
-  border: 1.5px solid #f4cad8;
+  background: linear-gradient(135deg, #eef7f3 0%, #fafdfb 55%, #fdf5ee 100%);
+  border: 1.5px solid #c6e0d4;
   margin-bottom: 0.75rem;
   display: flex;
   flex-direction: column;
@@ -475,8 +475,8 @@
 .challenge-stat-card {
   padding: 0.7rem;
   border-radius: 14px;
-  background: #fff7fa;
-  border: 1.5px solid #f6cad9;
+  background: #f2faf6;
+  border: 1.5px solid #c6e0d4;
   display: flex;
   flex-direction: column;
   gap: 0.18rem;
@@ -513,8 +513,8 @@
 .roulette-display {
   padding: 1.1rem 1rem;
   border-radius: 16px;
-  border: 2px dashed #f3b5ca;
-  background: linear-gradient(135deg, #fff5f8 0%, #f0f9ff 100%);
+  border: 2px dashed #a9d4c4;
+  background: linear-gradient(135deg, #eef7f3 0%, #fafdfb 58%, #fdf5ee 100%);
   text-align: center;
   margin-bottom: 0.85rem;
   display: flex;
@@ -535,7 +535,7 @@
 .roulette-display.is-landed {
   border-style: solid;
   border-color: var(--primary-dark);
-  box-shadow: 0 0 0 4px rgba(217, 67, 120, 0.14);
+  box-shadow: 0 0 0 4px rgba(46, 139, 116, 0.16);
 }
 
 .roulette-title {
@@ -560,7 +560,7 @@
   margin: 0.75rem 0;
   padding: 0.7rem;
   border-radius: 14px;
-  background: #f8fafc;
+  background: #f5faf7;
   border: 1.5px solid var(--border);
   max-height: 320px;
   overflow: auto;
@@ -568,8 +568,8 @@
 
 .poster-print-frame {
   background: #ffffff;
-  color: #1f2430;
-  border: 3px solid #f472b6;
+  color: #1b312b;
+  border: 3px solid #2e8b74;
   border-radius: 20px;
   padding: 1.1rem;
   text-align: center;
@@ -579,8 +579,8 @@
   display: inline-block;
   padding: 0.28rem 0.9rem;
   border-radius: 999px;
-  background: #ffe4ee;
-  color: #be185d;
+  background: #ebf6f1;
+  color: #1d5b4e;
   font-size: 0.85rem;
   font-weight: 800;
   margin-bottom: 0.5rem;
@@ -590,7 +590,7 @@
   margin: 0 0 0.35rem;
   font-size: 1.3rem;
   line-height: 1.35;
-  color: #111827;
+  color: #163029;
   word-break: keep-all;
 }
 
@@ -608,8 +608,8 @@
   gap: 0.45rem;
   padding: 0.8rem 1.2rem;
   border-radius: 16px;
-  border: 2px solid #fbcfe8;
-  background: #fff9fb;
+  border: 2px solid #c6e0d4;
+  background: #f4faf7;
   margin-bottom: 0.85rem;
 }
 
@@ -652,8 +652,8 @@
 .poster-step-item {
   padding: 0.55rem 0.6rem;
   border-radius: 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: #f5faf7;
+  border: 1px solid #d6e6de;
   font-size: 0.76rem;
 }
 
@@ -661,7 +661,7 @@
   display: inline-block;
   font-size: 0.7rem;
   font-weight: 800;
-  color: #be185d;
+  color: #1d5b4e;
   margin-bottom: 0.15rem;
 }
 
@@ -738,13 +738,13 @@
 }
 
 .pair-role-card.is-slot-a {
-  background: #fff3f7;
-  border-color: #f6bfd2;
+  background: #eef7f3;
+  border-color: #b7dccd;
 }
 
 .pair-role-card.is-active-turn {
   border-color: var(--primary-dark);
-  box-shadow: 0 0 0 4px rgba(217, 67, 120, 0.2);
+  box-shadow: 0 0 0 4px rgba(46, 139, 116, 0.2);
 }
 
 .pair-role-card.is-flipped {
@@ -781,7 +781,7 @@
   gap: 0.5rem;
   padding: 0.48rem 0.65rem;
   border-radius: 999px;
-  background: #f8fafc;
+  background: #f5faf7;
   border: 1px solid var(--border);
 }
 
@@ -862,7 +862,7 @@
   flex-shrink: 0;
   padding: 0.16rem 0.55rem;
   border-radius: 999px;
-  background: #fff0f5;
+  background: #ebf6f1;
   color: var(--primary-dark);
   font-size: 0.76rem;
   font-weight: 800;
@@ -877,21 +877,21 @@
   padding: 0.65rem 0.8rem;
   margin-bottom: 0.85rem;
   border-radius: 12px;
-  background: #f8fafc;
-  border: 1.5px dashed #cbd5e1;
+  background: #f5faf7;
+  border: 1.5px dashed #bfd9cd;
 }
 .custom-template-label {
   font-size: 0.8rem;
   font-weight: 800;
-  color: #334155;
+  color: #2c4a41;
   margin-right: 0.2rem;
 }
 .template-chip-btn {
   padding: 0.32rem 0.72rem;
   border-radius: 999px;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid #c6ddd2;
   background: #ffffff;
-  color: #1f2430;
+  color: #1b312b;
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 700;
@@ -900,7 +900,7 @@
 }
 .template-chip-btn:hover {
   border-color: var(--primary);
-  background: #fff5f8;
+  background: #ebf6f1;
   color: var(--primary-dark);
 }
 
@@ -914,7 +914,7 @@
 .report-kpi-card {
   padding: 0.72rem 0.5rem;
   border-radius: 12px;
-  background: #f8fafc;
+  background: #f5faf7;
   border: 1px solid var(--border);
   text-align: center;
 }
@@ -960,13 +960,13 @@
 .report-cat-track {
   height: 10px;
   border-radius: 999px;
-  background: #edf0f5;
+  background: #e5efe9;
   overflow: hidden;
 }
 .report-cat-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #ff7eb3, #d94378);
+  background: linear-gradient(90deg, #4db69b, #1d5b4e);
   transition: width 0.25s ease;
 }
 .report-cat-val {
@@ -999,9 +999,9 @@
   border: 1px solid var(--border);
 }
 .report-badge-chip.is-unlocked {
-  background: #fff0f5;
-  border-color: #f3b5ca;
-  color: #9d174d;
+  background: #ebf6f1;
+  border-color: #9ed0be;
+  color: #1d5b4e;
 }
 .report-badge-chip.is-locked {
   background: #f8fafc;
@@ -1090,10 +1090,10 @@
 /* 👨‍👩‍👧 가정 대화 가이드 모달 미리보기 */
 .family-print-frame {
   background: #ffffff;
-  border: 2px solid #f9a8d4;
+  border: 2px solid #7ec7b2;
   border-radius: 16px;
   padding: 1rem 1.15rem;
-  color: #1f2430;
+  color: #1b312b;
   text-align: left;
 }
 .family-print-header {
@@ -1104,18 +1104,18 @@
   margin-bottom: 0.85rem;
   background: transparent !important;
   background-image: none !important;
-  color: #1f2430;
+  color: #1b312b;
   padding: 0;
   border-radius: 0;
   box-shadow: none;
-  border-bottom: 1.5px solid #fce7f3;
+  border-bottom: 1.5px solid #dceae3;
   padding-bottom: 0.75rem;
 }
 .family-header-copy { flex: 1; min-width: 0; }
 .family-headline {
   margin: 0.35rem 0 0.3rem;
   font-size: 1.12rem;
-  color: #1f2430;
+  color: #163029;
   text-shadow: none;
 }
 .family-print-header .family-headline::before {
@@ -1130,14 +1130,14 @@
 .family-qr-box {
   flex-shrink: 0;
   text-align: center;
-  border: 1.5px solid #f3d7e1;
+  border: 1.5px solid #c6e0d4;
   border-radius: 12px;
   padding: 0.45rem;
-  background: #fff9fb;
+  background: #f4faf7;
 }
 .family-qr-svg-wrap { width: 78px; height: 78px; margin: 0 auto 0.25rem; }
 .family-qr-svg-wrap svg { width: 100%; height: 100%; display: block; }
-.family-qr-box span { display: block; font-size: 0.68rem; font-weight: 700; color: #5b4350; line-height: 1.25; }
+.family-qr-box span { display: block; font-size: 0.68rem; font-weight: 700; color: #355047; line-height: 1.25; }
 .family-formula-box {
   padding: 0.7rem 0.85rem;
   border-radius: 12px;
@@ -1247,8 +1247,8 @@
   margin: 0 0 0.9rem;
   padding: 0.72rem 0.9rem;
   border-radius: 14px;
-  background: linear-gradient(135deg, #fff7ed 0%, #fff1f5 100%);
-  border: 1.5px solid #fed7aa;
+  background: linear-gradient(135deg, #fef7ee 0%, #f1faf5 100%);
+  border: 1.5px solid #edd2b4;
   font-size: 0.84rem;
 }
 .report-streak-stats {
@@ -1256,7 +1256,7 @@
   align-items: center;
   gap: 0.85rem;
   flex-wrap: wrap;
-  color: #9a3412;
+  color: #8c4514;
   font-weight: 700;
 }
 .report-streak-cap {
@@ -1297,8 +1297,8 @@ button.report-badge-chip.is-selected {
   margin: 0.55rem 0 0;
   padding: 0.58rem 0.78rem;
   border-radius: 12px;
-  background: #f8fafc;
-  border: 1.5px solid #cbd5e1;
+  background: #f5faf7;
+  border: 1.5px solid var(--border);
   font-size: 0.83rem;
   color: var(--text);
   line-height: 1.48;
@@ -1380,7 +1380,7 @@ button.report-badge-chip.is-selected {
   gap: 0.65rem;
   padding: 0.62rem 0.78rem;
   border-radius: 12px;
-  background: #f8fafc;
+  background: #f5faf7;
   border: 1.5px solid var(--border);
 }
 .class-log-item-main {
@@ -1491,9 +1491,9 @@ button.report-badge-chip.is-selected {
   margin-top: 0.42rem;
   padding: 0.42rem 0.65rem;
   border-radius: 9px;
-  border: 1.5px solid #cbd5e1;
+  border: 1.5px solid #c6ddd2;
   background: #ffffff;
-  color: #1f2430;
+  color: #1b312b;
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 600;
@@ -1502,7 +1502,7 @@ button.report-badge-chip.is-selected {
 .class-log-note-input:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(217, 67, 120, 0.14);
+  box-shadow: 0 0 0 3px rgba(46, 139, 116, 0.16);
 }
 .class-log-note-input:disabled {
   background: #f1f5f9;
@@ -1521,7 +1521,7 @@ button.report-badge-chip.is-selected {
   border-radius: 999px;
   border: 1.5px solid var(--border);
   background: #ffffff;
-  color: #2f3646;
+  color: #254038;
   font-family: inherit;
   font-size: 0.84rem;
   font-weight: 700;
@@ -1530,7 +1530,7 @@ button.report-badge-chip.is-selected {
 }
 .emotion-guide-tab:hover {
   border-color: var(--primary);
-  background: #fff5f8;
+  background: #ebf6f1;
   color: var(--primary-dark);
 }
 .emotion-guide-tab.active {
@@ -1541,7 +1541,7 @@ button.report-badge-chip.is-selected {
 .emotion-guide-card {
   padding: 1rem 1.05rem;
   border-radius: 16px;
-  background: #fffafd;
+  background: #f8fbf9;
   border: 1.5px solid var(--border);
 }
 .emotion-guide-head {
@@ -1567,12 +1567,12 @@ button.report-badge-chip.is-selected {
 .emotion-guide-name {
   margin: 0 0 0.2rem;
   font-size: 1.12rem;
-  color: #1f2430;
+  color: #163029;
 }
 .emotion-guide-summary {
   margin: 0;
   font-size: 0.88rem;
-  color: #475569;
+  color: #4c6960;
   line-height: 1.5;
 }
 .emotion-guide-count {
@@ -1580,7 +1580,7 @@ button.report-badge-chip.is-selected {
   align-items: center;
   padding: 0.22rem 0.65rem;
   border-radius: 999px;
-  background: #fff0f5;
+  background: #ebf6f1;
   color: var(--primary-dark);
   font-size: 0.78rem;
   font-weight: 800;

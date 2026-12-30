@@ -13,11 +13,11 @@
   background: rgba(255, 255, 255, 0.92);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(243, 215, 225, 0.9);
+  border: 1px solid rgba(214, 230, 222, 0.95);
   border-radius: 999px;
   padding: 0.38rem 0.48rem;
   margin-bottom: 0.7rem;
-  box-shadow: 0 6px 18px rgba(31, 41, 55, 0.08);
+  box-shadow: 0 6px 18px rgba(29, 91, 78, 0.08);
 }
 
 .practice-toolbar-right {
@@ -212,13 +212,13 @@
 }
 
 .situation {
-  background: linear-gradient(135deg, #fff2f6 0%, #f1f8ff 100%);
+  background: linear-gradient(135deg, #eef7f3 0%, #fafdfb 58%, #fdf5ee 100%);
   padding: 1.15rem 1.25rem;
   border-radius: var(--radius-md);
   font-style: normal;
   font-size: 1.03rem;
   line-height: 1.72;
-  color: #212633;
+  color: #1b312b;
   border-left: 5px solid var(--primary);
   margin: 0.6rem 0 1.1rem;
 }
@@ -338,7 +338,7 @@
 }
 
 .step-content {
-  background: #fffcfd;
+  background: #fafdfb;
   padding: 1rem;
   border-radius: var(--radius-md);
   margin-bottom: 0.95rem;
@@ -376,9 +376,9 @@
 .emotion-chip-btn {
   padding: 0.28rem 0.66rem;
   border-radius: 999px;
-  border: 1px solid #f2cad8;
-  background: #fff5f8;
-  color: #b83364;
+  border: 1px solid #c3dfd3;
+  background: #eff8f4;
+  color: #1d5b4e;
   font-family: inherit;
   font-size: 0.82rem;
   font-weight: 700;
@@ -535,15 +535,15 @@
 
 .script-bubble.is-mine {
   align-self: flex-start;
-  background: #fff2f6;
-  border: 1px solid #f8cede;
+  background: #eef7f3;
+  border: 1px solid #c3dfd3;
   border-bottom-left-radius: 6px;
 }
 
 .script-bubble.is-peer {
   align-self: flex-end;
-  background: #eef7ff;
-  border: 1px solid #cde4fa;
+  background: #eef6fc;
+  border: 1px solid #cde1f6;
   border-bottom-right-radius: 6px;
 }
 
@@ -614,14 +614,14 @@ textarea {
   font-size: 0.96rem;
   line-height: 1.6;
   resize: vertical;
-  background: #fffefc;
+  background: #fcfefd;
   color: var(--text);
 }
 
 textarea:focus {
   outline: none;
   border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(255, 122, 162, 0.2);
+  box-shadow: 0 0 0 3px rgba(46, 139, 116, 0.2);
 }
 
 .btn-group {
@@ -775,7 +775,7 @@ body.board-mode .manual-steps-details {
   background: var(--primary-dark);
   border-color: var(--primary-dark);
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(217, 67, 120, 0.22);
+  box-shadow: 0 4px 12px rgba(29, 91, 78, 0.22);
 }
 .wiz-step-btn.active .wiz-num {
   background: #ffffff;
@@ -834,14 +834,14 @@ body.guided-mode .full-view-only {
   background: linear-gradient(135deg, var(--primary-dark), var(--primary));
   border: none;
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(217, 67, 120, 0.24);
+  box-shadow: 0 4px 12px rgba(29, 91, 78, 0.24);
 }
 
 .wiz-next-btn:hover { transform: translateY(-1px); }
 
 /* Step 1: 1탭 기분 체크인 */
 .checkin-card {
-  background: #fffbfd;
+  background: #f9fcfb;
   border: 1.5px solid var(--border);
 }
 
@@ -862,7 +862,7 @@ body.guided-mode .full-view-only {
   border-radius: 999px;
   border: 1.5px solid var(--border);
   background: #ffffff;
-  color: #2f3646;
+  color: #254038;
   font-family: inherit;
   font-size: 0.9rem;
   font-weight: 700;
@@ -943,9 +943,9 @@ body.guided-mode .full-view-only {
   text-align: left;
   padding: 0.95rem 1.05rem;
   border-radius: 16px;
-  border: 2px solid #e4e9f2;
+  border: 2px solid #dcebe4;
   background: #ffffff;
-  color: #212633;
+  color: #1b312b;
   font-family: inherit;
   font-size: 0.96rem;
   line-height: 1.58;
@@ -955,7 +955,7 @@ body.guided-mode .full-view-only {
 
 .quiz-choice-btn:hover {
   border-color: var(--primary);
-  background: #fff9fb;
+  background: #f2faf6;
   transform: translateY(-1px);
 }
 
@@ -1014,7 +1014,7 @@ body.guided-mode .full-view-only {
 
 /* Step 3: 문장 조립 도우미 */
 .sentence-assembler {
-  background: #fffafd;
+  background: #f9fcfb;
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
   padding: 0.95rem 1.05rem;
@@ -1025,7 +1025,7 @@ body.guided-mode .full-view-only {
   margin: 0 0 0.7rem;
   font-size: 0.9rem;
   font-weight: 700;
-  color: #2b3242;
+  color: #1b312b;
 }
 
 .assembler-group {
@@ -1049,9 +1049,9 @@ body.guided-mode .full-view-only {
 .asm-chip {
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
-  border: 1.5px solid #e6d7e0;
+  border: 1.5px solid #cfe3d9;
   background: #ffffff;
-  color: #363d4d;
+  color: #254038;
   font-family: inherit;
   font-size: 0.84rem;
   font-weight: 700;
@@ -1136,8 +1136,8 @@ body.guided-mode .full-view-only {
   padding: 0.36rem 0.78rem;
   border-radius: 999px;
   border: 1.5px solid var(--border);
-  background: #fff8fb;
-  color: #8c2c52;
+  background: #eff8f4;
+  color: #1d5b4e;
   font-family: inherit;
   font-size: 0.84rem;
   font-weight: 700;
@@ -1165,7 +1165,7 @@ body.guided-mode .full-view-only {
   margin-top: 1rem;
   padding: 1.25rem 1.15rem;
   border-radius: 18px;
-  background: linear-gradient(145deg, #f0fbf5 0%, #fff8fa 100%);
+  background: linear-gradient(145deg, #eef9f3 0%, #fef7f2 100%);
   border: 2px solid #7fd1a2;
   text-align: center;
 }
@@ -1223,8 +1223,8 @@ body.guided-mode .full-view-only {
 .glossary-term-btn {
   padding: 0.26rem 0.68rem;
   border-radius: 999px;
-  border: 1.5px dashed #f0b8cb;
-  background: #fff6f9;
+  border: 1.5px dashed #a9d4c4;
+  background: #f0f9f5;
   color: var(--primary-dark);
   font-family: inherit;
   font-size: 0.8rem;
@@ -1260,7 +1260,7 @@ body.guided-mode .full-view-only {
 
 /* 🔀 2턴 분기 대화 체험 (Step 4) */
 .branch-sim-card {
-  border-left: 4px solid #8b5cf6;
+  border-left: 4px solid #6b5bd6;
 }
 
 .branch-sim-head-right {
@@ -1288,9 +1288,9 @@ body.guided-mode .full-view-only {
 
 .branch-msg.is-me {
   align-self: flex-end;
-  background: #fff2f6;
-  border-color: #f6bfd2;
-  color: #242936;
+  background: #eef7f3;
+  border-color: #b7dccd;
+  color: #1b312b;
 }
 
 .branch-msg.is-peer {
@@ -1345,7 +1345,7 @@ body.guided-mode .full-view-only {
 }
 
 .branch-choice-btn:hover {
-  border-color: #7c3aed;
+  border-color: #6b5bd6;
   background: #f5f3ff;
   transform: translateY(-1px);
 }
@@ -1353,7 +1353,7 @@ body.guided-mode .full-view-only {
 .branch-choice-badge {
   font-size: 0.76rem;
   font-weight: 800;
-  color: #6d28d9;
+  color: #5b43c4;
 }
 
 .branch-sim-coach {
@@ -1439,15 +1439,15 @@ body.guided-mode .full-view-only {
 .speech-coach-box.is-warm .speech-coach-label { color: #065f46; }
 .speech-coach-box.is-warm .speech-coach-fill { background: linear-gradient(90deg, #10b981, #34d399); }
 .speech-coach-box.is-perfect {
-  background: #fdf2f8;
-  border-color: #f472b6;
+  background: #fdf2f6;
+  border-color: #ee7a9b;
 }
-.speech-coach-box.is-perfect .speech-coach-label { color: #9d174d; }
-.speech-coach-box.is-perfect .speech-coach-fill { background: linear-gradient(90deg, #ec4899, #f43f5e); }
+.speech-coach-box.is-perfect .speech-coach-label { color: #9c2d54; }
+.speech-coach-box.is-perfect .speech-coach-fill { background: linear-gradient(90deg, #2e8b74, #ee7a9b); }
 
 /* 🔗 Step 4 내가 만든 말로 분기 실험 강조 */
 .branch-choice-btn.is-user-draft {
-  background: linear-gradient(135deg, #fff5f8 0%, #fff0f6 100%);
+  background: linear-gradient(135deg, #eef7f3 0%, #f5fbf8 100%);
   border: 2px solid var(--primary);
 }
 
@@ -1496,7 +1496,7 @@ body.guided-mode .full-view-only {
 }
 
 .script-bubble.is-speaking {
-  box-shadow: 0 0 0 3px rgba(217, 67, 120, 0.35);
+  box-shadow: 0 0 0 3px rgba(46, 139, 116, 0.35);
   transform: translateY(-1px);
   transition: box-shadow 0.16s ease, transform 0.16s ease;
 }

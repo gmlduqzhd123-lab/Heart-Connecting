@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>마음잇기 AI - 갈등 해결 연습</title>
   <meta name="description" content="초등 고학년을 위한 감정·갈등 해결 연습 도구">
-  <meta name="theme-color" content="#ff7aa2">
+  <meta name="theme-color" content="#1d5b4e">
   <meta property="og:type" content="website">
   <meta property="og:title" content="마음잇기 AI - 갈등 해결 연습">
   <meta property="og:description" content="초등 고학년을 위한 감정·갈등 해결 연습 도구">
@@ -33,7 +33,7 @@
   <script src="ys-install.js" defer></script>
   <script src="ys-qr.js" defer></script>
 </head>
-<body>
+<body class="in-cover">
   <a href="#main-content" class="skip-link">본문으로 바로가기</a>
   <header>
     <div class="header-inner">
@@ -95,6 +95,13 @@
               </div>
               <div class="settings-row">
                 <div>
+                  <strong>정원 첫 화면</strong>
+                  <p>포근한 마음 정원 표지를 다시 열어요</p>
+                </div>
+                <button type="button" id="open-cover-btn" class="settings-action-btn">🌱 첫 화면</button>
+              </div>
+              <div class="settings-row">
+                <div>
                   <strong>기록 백업 · 복원</strong>
                   <p>JSON 파일로 안전하게 옮겨요</p>
                 </div>
@@ -121,7 +128,7 @@
         </div>
       </div>
       <div class="header-hero">
-        <h1>마음잇기 AI</h1>
+        <h1 id="header-home-title" class="header-home-title" role="button" tabindex="0" title="포근한 마음 정원 첫 화면으로 돌아가기">마음잇기 AI</h1>
         <p>상처 주지 않고 내 마음을 말하는 1분 갈등 해결 연습</p>
       </div>
     </div>
@@ -142,18 +149,161 @@
   </div>
 
   <main id="main-content" tabindex="-1">
-    <section id="intro">
+    <!-- v15 포근한 마음 정원 메인 커버 화면 (Concept B · Botanical Porcelain) -->
+    <section id="garden-cover" class="garden-cover" aria-label="포근한 마음 정원 첫 화면">
+      <div class="cover-stage">
+        <span class="cover-brand-pill">🌱 마음잇기 AI · 초등 사회정서 갈등 해결 정원</span>
+        <h2 class="cover-title">
+          오늘 내 마음은 어떤 빛깔인가요?<br>
+          천천히 돌보고 예쁘게 전해 봐요
+        </h2>
+        <p class="cover-sub">
+          서운함·화남·미안함까지, 160가지 학교와 집 이야기로 따뜻한 말 습관을 키워요.
+        </p>
+
+        <!-- 도자기 화분 새싹 친구들 SVG 일러스트 -->
+        <div class="cover-art-wrap">
+          <svg viewBox="0 0 520 190" class="cover-art-svg" role="img" aria-label="도자기 화분 속 귀여운 새싹 캐릭터 3총사 일러스트">
+            <defs>
+              <linearGradient id="coverHill" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#E3F3EB"/>
+                <stop offset="100%" stop-color="#F4FAF7"/>
+              </linearGradient>
+              <linearGradient id="coverPotCenter" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFF5EC"/>
+                <stop offset="100%" stop-color="#F4D8C4"/>
+              </linearGradient>
+              <linearGradient id="coverPotLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FDF0F5"/>
+                <stop offset="100%" stop-color="#F4C9DA"/>
+              </linearGradient>
+              <linearGradient id="coverPotRight" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#EEF5FD"/>
+                <stop offset="100%" stop-color="#C9DFF6"/>
+              </linearGradient>
+            </defs>
+
+            <ellipse class="cover-hill-ellipse" cx="260" cy="170" rx="225" ry="20" fill="url(#coverHill)"/>
+
+            <!-- 왼쪽 작은 화분 캐릭터 -->
+            <g transform="translate(86,68)">
+              <g class="cover-float-delay">
+                <path d="M44 50 C44 26 24 22 20 34 C17 44 33 48 44 50 Z" fill="#82C9AC"/>
+                <path d="M44 50 C44 24 66 20 68 34 C70 44 55 48 44 50 Z" fill="#5CB593"/>
+                <rect x="16" y="48" width="56" height="48" rx="18" fill="url(#coverPotLeft)" stroke="#E3AFC2" stroke-width="1.5"/>
+                <circle cx="35" cy="70" r="2.8" fill="#412B33"/>
+                <circle cx="53" cy="70" r="2.8" fill="#412B33"/>
+                <ellipse cx="28" cy="76" rx="4.5" ry="2.6" fill="#F28EB1" opacity="0.55"/>
+                <ellipse cx="60" cy="76" rx="4.5" ry="2.6" fill="#F28EB1" opacity="0.55"/>
+                <path d="M40 77 Q44 81 48 77" fill="none" stroke="#412B33" stroke-width="2" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <!-- 중앙 주인공 도자기 화분 & 하트 꽃 캐릭터 -->
+            <g transform="translate(202,22)">
+              <g class="cover-float">
+                <path d="M58 84 L58 48" stroke="#3D9A7C" stroke-width="4" stroke-linecap="round"/>
+                <path d="M58 72 C36 66 30 52 40 48 C48 45 55 58 58 72 Z" fill="#77C7A8"/>
+                <path d="M58 68 C80 62 86 48 76 44 C68 41 61 54 58 68 Z" fill="#54B08D"/>
+                <path id="cover-flower-heart" d="M58 50 C41 38 36 22 44 13 C50 6 56 10 58 16 C60 10 66 6 72 13 C80 22 75 38 58 50 Z" fill="#EE7A9B" stroke="#D85B80" stroke-width="1.5"/>
+                <ellipse cx="49" cy="21" rx="4" ry="2.5" transform="rotate(-25 49 21)" fill="#FFFFFF" opacity="0.5"/>
+                <rect x="20" y="80" width="76" height="62" rx="24" fill="url(#coverPotCenter)" stroke="#E3C0A8" stroke-width="1.6"/>
+                <ellipse cx="37" cy="94" rx="10" ry="4" fill="#FFFFFF" opacity="0.55"/>
+                <circle cx="45" cy="108" r="3.4" fill="#352823"/>
+                <circle cx="71" cy="108" r="3.4" fill="#352823"/>
+                <circle cx="46" cy="107" r="1.1" fill="#FFFFFF"/>
+                <circle cx="72" cy="107" r="1.1" fill="#FFFFFF"/>
+                <ellipse cx="36" cy="115" rx="6" ry="3.4" fill="#F29886" opacity="0.6"/>
+                <ellipse cx="80" cy="115" rx="6" ry="3.4" fill="#F29886" opacity="0.6"/>
+                <path id="cover-pot-mouth" d="M52 117 Q58 123 64 117" fill="none" stroke="#352823" stroke-width="2.4" stroke-linecap="round"/>
+              </g>
+            </g>
+
+            <!-- 오른쪽 작은 화분 캐릭터 -->
+            <g transform="translate(346,68)">
+              <g class="cover-float-delay">
+                <path d="M44 50 C44 26 24 22 20 34 C17 44 33 48 44 50 Z" fill="#82C9AC"/>
+                <path d="M44 50 C44 24 66 20 68 34 C70 44 55 48 44 50 Z" fill="#5CB593"/>
+                <rect x="16" y="48" width="56" height="48" rx="18" fill="url(#coverPotRight)" stroke="#AFC9E3" stroke-width="1.5"/>
+                <circle cx="35" cy="70" r="2.8" fill="#243342"/>
+                <circle cx="53" cy="70" r="2.8" fill="#243342"/>
+                <ellipse cx="28" cy="76" rx="4.5" ry="2.6" fill="#F2A4B5" opacity="0.5"/>
+                <ellipse cx="60" cy="76" rx="4.5" ry="2.6" fill="#F2A4B5" opacity="0.5"/>
+                <path d="M40 77 Q44 81 48 77" fill="none" stroke="#243342" stroke-width="2" stroke-linecap="round"/>
+              </g>
+            </g>
+          </svg>
+          <p id="cover-whisper" class="cover-whisper" aria-live="polite">
+            🌿 “지금 어떤 마음이라도 괜찮아. 함께 차분히 정리해 보자!”
+          </p>
+        </div>
+
+        <!-- 감정 조약돌 3개 -->
+        <div class="cover-pebble-grid" role="group" aria-label="지금 내 마음 고르기">
+          <button type="button" class="cover-pebble" data-cover-pebble="sad" data-cover-emotion="서운함" aria-pressed="false">
+            <span class="cover-pebble-title is-sad">😢 서운·속상할 때</span>
+            <span class="cover-pebble-sub">친구에게 내 마음 전하기</span>
+          </button>
+          <button type="button" class="cover-pebble" data-cover-pebble="angry" data-cover-emotion="화남" aria-pressed="false">
+            <span class="cover-pebble-title is-angry">😠 화나고 억울할 때</span>
+            <span class="cover-pebble-sub">10초 숨 고르고 말하기</span>
+          </button>
+          <button type="button" class="cover-pebble" data-cover-pebble="sorry" data-cover-emotion="배려·사과" aria-pressed="false">
+            <span class="cover-pebble-title is-sorry">🤝 사과하고 싶을 때</span>
+            <span class="cover-pebble-sub">진심 담긴 사과 연습</span>
+          </button>
+        </div>
+
+        <!-- 진입 버튼 & 바로가기 -->
+        <div class="cover-cta-row">
+          <button type="button" id="cover-enter-btn" class="cover-primary-btn">🌱 정원 문 열고 시작하기 →</button>
+          <div class="cover-secondary-group">
+            <button type="button" id="cover-challenge-btn" class="cover-secondary-btn">🎯 3분 챌린지</button>
+            <button type="button" id="cover-studio-btn" class="cover-secondary-btn">✍️ 내 고민 말 바꾸기</button>
+            <button type="button" id="cover-emotion-btn" class="cover-secondary-btn">🔍 감정 돋보기</button>
+            <button type="button" id="cover-teacher-btn" class="cover-secondary-btn">👩‍🏫 교사 3초 수업</button>
+          </div>
+        </div>
+
+        <div class="cover-footer-meta">
+          <label class="cover-skip-toggle">
+            <input type="checkbox" id="cover-skip-checkbox">
+            <span>다음부터 바로 연습실로 열기</span>
+          </label>
+          <div class="cover-trust-row">
+            <span>✦ 실생활 160개 상황</span>
+            <span>✦ 로그인·개인정보 0%</span>
+            <span>✦ 오프라인 무료 지원</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="intro" class="hidden">
       <!-- 첫 방문자 전용 웰컴 시작 카드 (재방문자도 '❓ 처음이라면'으로 언제든 열 수 있음) -->
       <div id="welcome-card" class="card welcome-card">
         <div class="welcome-top">
-          <div class="welcome-avatar" aria-hidden="true">💖</div>
+          <div class="welcome-avatar" aria-hidden="true">
+            <svg viewBox="0 0 64 64" role="presentation" aria-hidden="true">
+              <path d="M32 36 L32 23" stroke="#2E8B74" stroke-width="3" stroke-linecap="round"/>
+              <path d="M32 32 C22 29 19 23 24 21 C28 19.5 31 26 32 32 Z" fill="#77C7A8"/>
+              <path d="M32 30 C42 27 45 21 40 19 C36 17.5 33 24 32 30 Z" fill="#54B08D"/>
+              <path d="M32 23 C25 18 23 11 26.5 7.5 C29 5 31.2 6.8 32 9.2 C32.8 6.8 35 5 37.5 7.5 C41 11 39 18 32 23 Z" fill="#EE7A9B" stroke="#D85B80" stroke-width="1.2"/>
+              <rect x="16" y="34" width="32" height="25" rx="10" fill="#FFF4EA" stroke="#DCBA9F" stroke-width="1.4"/>
+              <circle cx="26.5" cy="45.5" r="1.9" fill="#352823"/>
+              <circle cx="37.5" cy="45.5" r="1.9" fill="#352823"/>
+              <ellipse cx="22.5" cy="49" rx="2.8" ry="1.6" fill="#F29886" opacity="0.6"/>
+              <ellipse cx="41.5" cy="49" rx="2.8" ry="1.6" fill="#F29886" opacity="0.6"/>
+              <path d="M29.2 49.5 Q32 52.3 34.8 49.5" fill="none" stroke="#352823" stroke-width="1.6" stroke-linecap="round"/>
+            </svg>
+          </div>
           <div class="welcome-copy">
             <div class="welcome-badge-row">
               <span class="welcome-badge">처음 오셨나요? 1분이면 충분해요</span>
               <button type="button" id="welcome-close-btn" class="welcome-close-btn hidden" aria-label="시작 가이드 닫기">닫기 ✕</button>
             </div>
-            <h2>안녕! 나는 마음잇기 도우미야</h2>
-            <p>친구와 속상한 일이 생겼을 때, <strong>화내지 않고 내 마음을 전하는 말</strong>을 4단계로 쉽고 재미있게 연습해 보자!</p>
+            <h2>안녕! 나는 마음 정원 도우미야</h2>
+            <p>친구와 속상한 일이 생겼을 때, <strong>화내지 않고 내 마음을 전하는 말</strong>을 4단계로 차근차근 연습해 보자!</p>
           </div>
         </div>
 
@@ -169,7 +319,7 @@
 
         <div class="welcome-cta-stack">
           <button type="button" id="quick-start-btn" class="welcome-primary-btn">
-            💖 1분 첫 연습 바로 시작하기
+            🌱 1분 첫 연습 바로 시작하기
             <span class="welcome-btn-sub">대표 상황 “친구가 내 말을 끊었어”로 바로 체험해요</span>
           </button>
           <div class="welcome-secondary-row">
