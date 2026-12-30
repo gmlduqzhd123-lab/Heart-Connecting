@@ -1072,11 +1072,18 @@ body.theme-contrast .reaction-col-tag {
   border: 1.5px solid #facc15 !important;
 }
 
-/* ===== v15 포근한 마음 정원 커버 (다크 · 고대비 오버라이드) ===== */
+/* ===== v15 포근한 마음 정원 커버 (다크 · 고대비 풀스크린 오버라이드) ===== */
+body.theme-dark.in-cover {
+  background-color: #0f1a18;
+  background-image:
+    radial-gradient(ellipse 56% 52% at 10% 14%, rgba(46, 139, 116, 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 52% 48% at 90% 16%, rgba(238, 122, 155, 0.14) 0%, transparent 60%),
+    radial-gradient(ellipse 62% 54% at 50% 96%, rgba(56, 134, 178, 0.14) 0%, transparent 64%);
+}
 body.theme-dark.in-cover header {
-  background-color: rgba(15, 26, 24, 0.94);
+  background-color: rgba(15, 26, 24, 0.78);
   background-image: none;
-  border-bottom-color: #2c443e;
+  border-bottom-color: #243b35;
   color: #f1f7f5;
 }
 body.theme-dark .cover-hill-ellipse {
@@ -1084,6 +1091,11 @@ body.theme-dark .cover-hill-ellipse {
 }
 body.theme-dark .cover-footer-meta {
   border-top-color: #2c443e;
+}
+body.theme-dark.in-cover footer {
+  background: rgba(15, 26, 24, 0.78);
+  border-top-color: #243b35;
+  color: #b9d1c9;
 }
 body.theme-dark.in-cover .switch-pill,
 body.theme-dark.in-cover .small-btn {
@@ -1102,12 +1114,10 @@ body.theme-dark.in-cover .ys-chip {
   border-color: #2f7d63;
 }
 body.theme-dark .cover-stage {
-  background-color: #14221f;
-  background-image:
-    radial-gradient(circle at 14% 12%, rgba(46, 139, 116, 0.16) 0%, transparent 45%),
-    radial-gradient(circle at 86% 18%, rgba(238, 122, 155, 0.12) 0%, transparent 42%);
-  border-color: #2c443e;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.44);
+  background: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
 }
 body.theme-dark .cover-brand-pill {
   background: #17342c;
@@ -1126,7 +1136,7 @@ body.theme-dark .cover-whisper {
   color: #a7f3d0;
 }
 body.theme-dark .cover-pebble {
-  background: #172623;
+  background: rgba(23, 38, 35, 0.88);
   border-color: #2c443e;
   color: #f1f7f5;
 }
@@ -1163,11 +1173,48 @@ body.theme-dark .cover-trust-row {
   color: #b9d1c9;
 }
 
+body.theme-contrast.in-cover {
+  background-color: #000000 !important;
+  background-image: none !important;
+}
 body.theme-contrast.in-cover header {
   background: #000000 !important;
   border-bottom: 3px solid #facc15 !important;
 }
-body.theme-contrast .cover-stage,
+body.theme-contrast.in-cover .switch-pill,
+body.theme-contrast.in-cover .small-btn,
+body.theme-contrast.in-cover .ys-chip {
+  background: #000000 !important;
+  color: #facc15 !important;
+  border: 2px solid #facc15 !important;
+}
+body.theme-contrast.in-cover .switch-pill span {
+  color: #facc15 !important;
+}
+body.theme-contrast.in-cover .switch-track {
+  background: #1a1a1a !important;
+  border: 1px solid #facc15 !important;
+}
+body.theme-contrast.in-cover .switch-track::after {
+  background: #facc15 !important;
+}
+body.theme-contrast .cover-hill-ellipse {
+  fill: #141414 !important;
+  stroke: #facc15 !important;
+  stroke-width: 1.5 !important;
+}
+body.theme-contrast .cover-stage {
+  background: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+body.theme-contrast.in-cover footer {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-top: 2px solid #facc15 !important;
+}
 body.theme-contrast .cover-whisper,
 body.theme-contrast .cover-pebble,
 body.theme-contrast .cover-brand-pill {
@@ -1193,6 +1240,7 @@ body.theme-contrast .cover-pebble.active *,
 body.theme-contrast .cover-primary-btn * {
   color: #000000 !important;
 }
+
 
 
 

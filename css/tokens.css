@@ -53,6 +53,9 @@ body {
   margin: 0;
   line-height: 1.62;
   min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   font-size: calc(1rem * var(--font-scale));
   word-break: keep-all;
   overflow-wrap: anywhere;
