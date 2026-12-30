@@ -77,8 +77,8 @@ async function runSuite() {
   check(await page.isHidden('#returning-overview'), '첫 방문 시 재방문 대시보드는 숨겨져야 함');
 
   // 스크롤 후 진입 → 뒤로 가기 시 스크롤 복원 확인
-  await page.evaluate(() => window.scrollTo(0, 620));
-  await page.waitForTimeout(100);
+  await page.evaluate(() => window.scrollTo({ top: 620, behavior: 'auto' }));
+  await page.waitForTimeout(120);
   const beforeScroll = await page.evaluate(() => window.scrollY);
   check(beforeScroll >= 400, `스크롤 이동 확인 (${beforeScroll})`);
 

@@ -1246,6 +1246,7 @@ function showIntro(skipHashUpdate = false, options = {}) {
   updateHomeExperience();
   explore.refreshCurrentList();
   const targetY = options.scrollToTop ? 0 : savedIntroScrollY;
+  window.scrollTo({ top: targetY, behavior: 'auto' });
   requestAnimationFrame(() => {
     window.scrollTo({ top: targetY, behavior: 'auto' });
   });
@@ -2360,6 +2361,7 @@ window.HeartConnecting = {
 
 // 초기 실행
 try {
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   history.replaceState({ hcEpoch: studentSessionEpoch }, '', location.href);
 } catch {}
 migrateLegacyStorage();
