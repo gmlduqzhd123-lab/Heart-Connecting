@@ -1,35 +1,38 @@
-/* 마음잇기 AI — 1. 디자인 토큰 · 리셋 · 기본 타이포그래피 */
+/* 마음잇기 AI — 1. 디자인 토큰 · 리셋 · 기본 타이포그래피 (v15 포근한 마음 정원 · Botanical Porcelain) */
 :root {
-  --primary: #ff7aa2;
-  --primary-dark: #c42f66;
-  --primary-soft: #fff0f5;
-  --secondary: #4db6ac;
-  --secondary-dark: #1f7a68;
-  --accent: #ffd166;
-  --bg: #fff8fa;
+  --primary: #2e8b74;
+  --primary-dark: #1d5b4e;
+  --primary-soft: #ebf6f1;
+  --blossom: #ee7a9b;
+  --blossom-dark: #a8345c;
+  --blossom-soft: #fdf1f5;
+  --secondary: #337ea0;
+  --secondary-dark: #184e63;
+  --accent: #f4c89a;
+  --bg: #fafbf9;
   --card-bg: #ffffff;
-  --text: #272c36;
-  --muted: #616977;
-  --border: #f3d7e1;
+  --text: #1b312b;
+  --muted: #4e6960;
+  --border: #d6e6de;
   --success: #258d50;
   --danger: #d93848;
-  --shadow: 0 6px 20px rgba(217, 67, 120, 0.09);
-  --shadow-sm: 0 2px 8px rgba(31, 41, 55, 0.06);
-  --radius-lg: 20px;
+  --shadow: 0 12px 32px rgba(29, 91, 78, 0.08), 0 2px 8px rgba(29, 91, 78, 0.04);
+  --shadow-sm: 0 3px 10px rgba(29, 91, 78, 0.06);
+  --radius-lg: 22px;
   --radius-md: 14px;
   --font-scale: 1;
-  --cat-bg: #fff0f5;
-  --cat-fg: #c42f66;
-  --cat-accent: #ff7aa2;
-  /* v11 시맨틱 디자인 토큰 */
+  --cat-bg: #ebf6f1;
+  --cat-fg: #1d5b4e;
+  --cat-accent: #2e8b74;
+  /* 시맨틱 디자인 토큰 */
   --surface-1: #ffffff;
-  --surface-2: #f8fafc;
-  --surface-tint: #fff7fa;
-  --text-primary: #272c36;
-  --text-secondary: #586274;
-  --border-default: #e6dce3;
+  --surface-2: #f3f8f5;
+  --surface-tint: #eef7f2;
+  --text-primary: #1b312b;
+  --text-secondary: #4e6960;
+  --border-default: #d6e6de;
   --btn-ghost-bg: #ffffff;
-  --btn-ghost-fg: #323949;
+  --btn-ghost-fg: #1b312b;
 }
 
 * { box-sizing: border-box; }
@@ -40,7 +43,12 @@ html, body {
 
 body {
   font-family: "Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", -apple-system, BlinkMacSystemFont, sans-serif;
-  background: linear-gradient(160deg, #fff6f9 0%, #f4f9ff 55%, #f7fffb 100%);
+  background-color: #fafbf9;
+  background-image:
+    radial-gradient(circle at 12% 10%, rgba(167, 219, 195, 0.30) 0%, transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(247, 200, 174, 0.28) 0%, transparent 40%),
+    radial-gradient(circle at 75% 88%, rgba(214, 232, 248, 0.28) 0%, transparent 42%);
+  background-attachment: fixed;
   color: var(--text);
   margin: 0;
   line-height: 1.62;
@@ -72,22 +80,22 @@ body {
 body.large-font { --font-scale: 1.15; }
 body.xlarge-font { --font-scale: 1.3; }
 body.teacher-mode {
-  --primary: #39a98b;
-  --primary-dark: #1f7a68;
-  --primary-soft: #e9f8f4;
-  --border: #bce2d7;
-  --shadow: 0 6px 20px rgba(31, 122, 104, 0.11);
+  --primary: #256e87;
+  --primary-dark: #184e63;
+  --primary-soft: #eaf5f9;
+  --border: #bfd9e3;
+  --shadow: 0 12px 32px rgba(24, 78, 99, 0.10), 0 2px 8px rgba(24, 78, 99, 0.05);
 }
 
-/* 8개 카테고리 시그니처 컬러 시스템 */
-[data-cat="친구 관계"] { --cat-bg: #ffeef4; --cat-fg: #b9285b; --cat-accent: #ff6b9d; }
-[data-cat="모둠 활동"] { --cat-bg: #e6f8f2; --cat-fg: #18755e; --cat-accent: #37b394; }
-[data-cat="수업 중"] { --cat-bg: #eaf4ff; --cat-fg: #2059a8; --cat-accent: #4b8df0; }
-[data-cat="놀이터"] { --cat-bg: #fff5de; --cat-fg: #995900; --cat-accent: #f0a51e; }
-[data-cat="급식시간"] { --cat-bg: #fff0e6; --cat-fg: #b54819; --cat-accent: #f27942; }
-[data-cat="쉬는 시간"] { --cat-bg: #f3eeff; --cat-fg: #5e3cb5; --cat-accent: #8a6be3; }
-[data-cat="온라인·디지털"] { --cat-bg: #edf0ff; --cat-fg: #3545b5; --cat-accent: #586be0; }
-[data-cat="가정·방과 후"] { --cat-bg: #ecf9ee; --cat-fg: #216b2d; --cat-accent: #3da654; }
+/* 8개 카테고리 시그니처 컬러 시스템 (도자기 파스텔 조화) */
+[data-cat="친구 관계"] { --cat-bg: #fdf0f4; --cat-fg: #a8345c; --cat-accent: #ee7a9b; }
+[data-cat="모둠 활동"] { --cat-bg: #e6f6f0; --cat-fg: #186452; --cat-accent: #37a88a; }
+[data-cat="수업 중"] { --cat-bg: #eaf3fc; --cat-fg: #1f5596; --cat-accent: #4b8be0; }
+[data-cat="놀이터"] { --cat-bg: #fef6e4; --cat-fg: #8c5308; --cat-accent: #e5a135; }
+[data-cat="급식시간"] { --cat-bg: #fdf2ea; --cat-fg: #a6461d; --cat-accent: #e88454; }
+[data-cat="쉬는 시간"] { --cat-bg: #f3effc; --cat-fg: #593aa6; --cat-accent: #886bd6; }
+[data-cat="온라인·디지털"] { --cat-bg: #eef1fc; --cat-fg: #3444a8; --cat-accent: #5b6ed4; }
+[data-cat="가정·방과 후"] { --cat-bg: #ecf7ee; --cat-fg: #1f642c; --cat-accent: #449e58; }
 
 :focus-visible {
   outline: 3px solid var(--primary-dark);

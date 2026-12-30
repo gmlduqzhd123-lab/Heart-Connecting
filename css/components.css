@@ -515,8 +515,8 @@ body.has-timer .scroll-top-btn {
   justify-content: space-between;
   gap: 0.8rem;
   flex-wrap: wrap;
-  background: linear-gradient(135deg, #fff5f9 0%, #f5f8ff 100%);
-  border: 1.5px solid #f6bfd2;
+  background: linear-gradient(135deg, #eef7f2 0%, #fdf6f0 100%);
+  border: 1.5px solid #bfe0d2;
   border-radius: 16px;
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;
@@ -580,9 +580,9 @@ mark.search-hl {
 }
 
 .save-shared-btn {
-  background: #fff0f5;
+  background: #ebf6f1;
   color: var(--primary-dark);
-  border-color: #f3b5ca;
+  border-color: #bfe0d2;
   font-weight: 800;
 }
 
@@ -597,7 +597,7 @@ mark.search-hl {
 .weekly-mission-chip:hover {
   transform: translateY(-1px);
   border-color: var(--primary);
-  background: #fff7fa;
+  background: #f1faf5;
 }
 .weekly-mission-chip:focus-visible {
   outline: 2.5px solid var(--primary-dark);
@@ -611,9 +611,9 @@ mark.search-hl {
   margin: 0.5rem auto 0;
   padding: 0.36rem 0.85rem;
   border-radius: 999px;
-  border: 1.5px solid #86efac;
+  border: 1.5px solid #96d6bc;
   background: #ffffff;
-  color: #166534;
+  color: #1d5b4e;
   font-family: inherit;
   font-size: 0.8rem;
   font-weight: 800;
@@ -621,8 +621,8 @@ mark.search-hl {
   transition: all 0.14s ease;
 }
 .garden-next-cat-btn:hover {
-  background: #dcfce7;
-  border-color: #22c55e;
+  background: #e5f5ee;
+  border-color: #2e8b74;
 }
 
 
@@ -631,8 +631,8 @@ mark.search-hl {
   margin: 0;
   padding: 0.9rem 1.02rem;
   border-radius: var(--radius-lg);
-  background: linear-gradient(145deg, #fff9f5 0%, #fff4f8 100%);
-  border: 1.5px solid #fbd2df;
+  background: linear-gradient(145deg, #f3faf6 0%, #fdf5f0 100%);
+  border: 1.5px solid #d6e6de;
   box-shadow: var(--shadow-sm);
 }
 .streak-widget-head {
@@ -656,7 +656,7 @@ mark.search-hl {
   gap: 0.1rem;
   padding: 0.3rem 0.15rem;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   border: 1px solid var(--border);
   color: var(--muted);
   font-size: 0.72rem;
@@ -672,14 +672,14 @@ mark.search-hl {
   font-weight: 800;
 }
 .streak-day.is-done {
-  background: #fff0f5;
-  border-color: #f472b6;
-  color: #be185d;
+  background: #fdf1f5;
+  border-color: #ee7a9b;
+  color: #a8345c;
 }
 .streak-day.is-today {
   border-width: 1.8px;
-  border-color: #f59e0b;
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+  border-color: #2e8b74;
+  box-shadow: 0 0 0 2px rgba(46, 139, 116, 0.16);
 }
 .streak-caption {
   margin: 0.5rem 0 0;

@@ -78,7 +78,7 @@ export function renderMindCardCanvas(payload = {}) {
   ctx.restore();
 
   ctx.lineWidth = 3;
-  ctx.strokeStyle = '#ffd5e3';
+  ctx.strokeStyle = '#c8e0d5';
   drawRoundedRect(ctx, 64, 64, 952, 952, 42);
   ctx.stroke();
 
@@ -87,28 +87,28 @@ export function renderMindCardCanvas(payload = {}) {
   drawRoundedRect(ctx, 64, 64, 952, 168, 42);
   ctx.clip();
   const hdr = ctx.createLinearGradient(64, 64, 1016, 232);
-  hdr.addColorStop(0, '#ff7aa2');
-  hdr.addColorStop(1, '#d94378');
+  hdr.addColorStop(0, '#1d5b4e');
+  hdr.addColorStop(1, '#2e8b74');
   ctx.fillStyle = hdr;
   ctx.fillRect(64, 64, 952, 168);
   ctx.restore();
 
   ctx.fillStyle = '#ffffff';
   ctx.font = `800 38px ${fontStack}`;
-  ctx.fillText('💖 마음잇기 AI · 오늘의 마음 카드', 112, 144);
+  ctx.fillText('🌱 마음잇기 AI · 오늘의 마음 카드', 112, 144);
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
   ctx.font = `600 24px ${fontStack}`;
   ctx.fillText(`연습 날짜: ${date}`, 112, 192);
 
   // 카테고리 배지 + 제목
   drawRoundedRect(ctx, 112, 266, 210, 44, 22);
-  ctx.fillStyle = '#ffeaf1';
+  ctx.fillStyle = '#ebf6f1';
   ctx.fill();
-  ctx.fillStyle = '#c92a61';
+  ctx.fillStyle = '#1d5b4e';
   ctx.font = `800 22px ${fontStack}`;
   ctx.fillText(category.slice(0, 12), 134, 296);
 
-  ctx.fillStyle = '#1f2430';
+  ctx.fillStyle = '#1b312b';
   ctx.font = `800 36px ${fontStack}`;
   const titleLines = wrapTextLines(ctx, title, 856, 2);
   let y = 362;
@@ -227,7 +227,7 @@ export function renderChallengeCardCanvas(payload = {}) {
   ctx.restore();
 
   ctx.lineWidth = 3;
-  ctx.strokeStyle = '#ffd5e3';
+  ctx.strokeStyle = '#c8e0d5';
   drawRoundedRect(ctx, 72, 72, 936, 936, 44);
   ctx.stroke();
 
@@ -235,8 +235,8 @@ export function renderChallengeCardCanvas(payload = {}) {
   drawRoundedRect(ctx, 72, 72, 936, 174, 44);
   ctx.clip();
   const hdr = ctx.createLinearGradient(72, 72, 1008, 246);
-  hdr.addColorStop(0, '#ff7aa2');
-  hdr.addColorStop(1, '#f59e0b');
+  hdr.addColorStop(0, '#1d5b4e');
+  hdr.addColorStop(1, '#349078');
   ctx.fillStyle = hdr;
   ctx.fillRect(72, 72, 936, 174);
   ctx.restore();
@@ -253,29 +253,29 @@ export function renderChallengeCardCanvas(payload = {}) {
   ctx.font = `800 120px ${fontStack}`;
   ctx.fillText(badgeIcon, 540, 410);
 
-  ctx.fillStyle = '#d94378';
+  ctx.fillStyle = '#1d5b4e';
   ctx.font = `800 28px ${fontStack}`;
   ctx.fillText('오늘의 공감 타이틀', 540, 480);
 
-  ctx.fillStyle = '#1f2430';
+  ctx.fillStyle = '#163029';
   ctx.font = `800 50px ${fontStack}`;
   ctx.fillText(title, 540, 550);
 
   // 점수 & 콤보 박스
   drawRoundedRect(ctx, 150, 610, 360, 148, 28);
-  ctx.fillStyle = '#fff5f8';
+  ctx.fillStyle = '#ebf6f1';
   ctx.fill();
-  ctx.strokeStyle = '#fbcfe8';
+  ctx.strokeStyle = '#b7dccd';
   ctx.lineWidth = 2;
   ctx.stroke();
 
   drawRoundedRect(ctx, 570, 610, 360, 148, 28);
-  ctx.fillStyle = '#fffbeb';
+  ctx.fillStyle = '#fef7ee';
   ctx.fill();
-  ctx.strokeStyle = '#fde68a';
+  ctx.strokeStyle = '#edd2b4';
   ctx.stroke();
 
-  ctx.fillStyle = '#9d174d';
+  ctx.fillStyle = '#1d5b4e';
   ctx.font = `700 24px ${fontStack}`;
   ctx.fillText('정답 점수', 330, 662);
   ctx.font = `800 52px ${fontStack}`;

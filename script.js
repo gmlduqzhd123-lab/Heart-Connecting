@@ -1,4 +1,4 @@
-// 마음잇기 AI — 메인 앱 오케스트레이션 (v14: 공용 태블릿 안전 QR · 수업 일지 메모/CSV · 전자칠판 판서 메모 · 사과 조립 · 스튜디오 반응 비교 · 10가지 감정 돋보기 · 모듈형 6컨트롤러 + app-shell)
+// 마음잇기 AI — 메인 앱 오케스트레이션 (v15: 포근한 마음 정원 Botanical Porcelain 메인 커버 & 전체 디자인 통합 · 모듈형 6컨트롤러 + app-shell)
 import {
   STORAGE_PREFIX,
   STORAGE_KEYS,
@@ -85,6 +85,33 @@ let savedIntroScrollY = 0;
 let welcomeForceOpen = false;
 let guidedMode = true;
 let settingsOpen = false;
+let skipCover = false;
+let persistedSkipCover = false;
+let coverActive = false;
+let selectedCoverPebble = '';
+let selectedCoverEmotion = '';
+
+const COVER_DEFAULT_WHISPER = '🌿 “지금 어떤 마음이라도 괜찮아. 함께 차분히 정리해 보자!”';
+const COVER_PEBBLE_DATA = {
+  sad: {
+    emotion: '서운함',
+    heart: '#EE7A9B',
+    mouth: 'M52 117 Q58 123 64 117',
+    msg: '😢 “서운한 마음을 꾹 참지 말고, ‘나는 그때 조금 서운했어’라고 부드럽게 전해 볼까?”',
+  },
+  angry: {
+    emotion: '화남',
+    heart: '#F29568',
+    mouth: 'M53 119 Q58 117 63 119',
+    msg: '🌬️ “화가 날 땐 10초만 숨을 고른 뒤, 비난은 빼고 내 기분만 말해 보면 훨씬 잘 통해요!”',
+  },
+  sorry: {
+    emotion: '배려·사과',
+    heart: '#52B390',
+    mouth: 'M51 116 Q58 124 65 116',
+    msg: '🤝 “먼저 미안하다고 말하는 용기가 제일 멋져요! 변명 빼고 다음 약속까지 전해 봐요.”',
+  },
+};
 
 let reflectionAutosaveTimer = null;
 let saveMessageTimer = null;
@@ -262,6 +289,12 @@ function loadSettings() {
   if (memoryEl) {
     memoryEl.checked = memoryMode;
   }
+  persistedSkipCover = typeof settings.skipCover === 'boolean' ? settings.skipCover : false;
+  skipCover = sessionSharedLock ? false : persistedSkipCover;
+  const coverSkipEl = document.getElementById('cover-skip-checkbox');
+  if (coverSkipEl) {
+    coverSkipEl.checked = skipCover;
+  }
   if (typeof settings.fontSizeLevel === 'number') {
     fontSizeLevel = Math.max(0, Math.min(2, settings.fontSizeLevel));
   }
@@ -282,6 +315,7 @@ function loadSettings() {
   applyTtsRateUI();
   applySoundToggleUI();
   updateMemoryBanner();
+  applyInitialCoverState();
 }
 
 function saveSettings() {
@@ -289,12 +323,148 @@ function saveSettings() {
   setStorage(STORAGE_KEYS.settings, {
     teacherMode: Boolean(teacherEl?.checked),
     memoryMode: sessionSharedLock ? persistedMemoryMode : memoryMode,
+    skipCover: sessionSharedLock ? persistedSkipCover : skipCover,
     fontSizeLevel,
     themeIndex,
     ttsRateIndex,
     soundEnabled,
     guidedMode,
   });
+}
+
+// ===== v15 포근한 마음 정원 메인 커버 화면 제어 =====
+function hasDeepLinkHash() {
+  return /^#(scenario=|custom=|studio(?:&|$)|challenge(?:&|$)|emotions(?:&|$))/.test(location.hash || '');
+}
+
+function resetCoverPebbleUI() {
+  selectedCoverPebble = '';
+  selectedCoverEmotion = '';
+  const heartEl = document.getElementById('cover-flower-heart');
+  if (heartEl) heartEl.setAttribute('fill', '#EE7A9B');
+  const mouthEl = document.getElementById('cover-pot-mouth');
+  if (mouthEl) mouthEl.setAttribute('d', 'M52 117 Q58 123 64 117');
+  const whisperEl = document.getElementById('cover-whisper');
+  if (whisperEl) whisperEl.textContent = COVER_DEFAULT_WHISPER;
+  document.querySelectorAll('.cover-pebble').forEach(btn => {
+    btn.classList.remove('active');
+    btn.setAttribute('aria-pressed', 'false');
+  });
+  const enterBtn = document.getElementById('cover-enter-btn');
+  if (enterBtn) enterBtn.textContent = '🌱 정원 문 열고 시작하기 →';
+}
+
+function dismissCoverSilent() {
+  coverActive = false;
+  document.body.classList.remove('in-cover');
+  document.getElementById('garden-cover')?.classList.add('hidden');
+}
+
+function applyInitialCoverState() {
+  if (!skipCover && !hasDeepLinkHash()) {
+    coverActive = true;
+    document.body.classList.add('in-cover');
+    document.getElementById('garden-cover')?.classList.remove('hidden');
+    document.getElementById('intro')?.classList.add('hidden');
+    document.getElementById('practice')?.classList.add('hidden');
+  } else {
+    dismissCoverSilent();
+    document.getElementById('intro')?.classList.remove('hidden');
+  }
+}
+
+function showGardenCover(resetPebble = true) {
+  stopSpeaking();
+  practiceExtras.cancelBreathing();
+  practiceExtras.cancelSpeakRehearsal();
+  teacherTools.closeBoardPollPanel();
+  teacherTools.closeBoardMemoPanel();
+  setPracticeMoreOpen(false);
+  setSettingsOpen(false);
+  clearTimeout(reflectionAutosaveTimer);
+  practice.clearAutosaveTimer();
+  if (currentScenario) {
+    practice.saveCurrentStepInput();
+    if (!memoryMode) {
+      const val = (document.getElementById('reflection')?.value || '').trim();
+      if (val) persistReflectionNow(true);
+    }
+    if (teacher.isBoardMode()) teacher.toggleBoardMode(false);
+    currentScenario = null;
+    roleSwapped = false;
+    swappedInCurrentScenario = false;
+    if (location.hash.startsWith('#scenario=') || location.hash.startsWith('#custom=')) {
+      try {
+        history.pushState({ hcEpoch: studentSessionEpoch }, '', `${location.pathname}${location.search}`);
+      } catch {}
+    }
+  }
+  document.body.classList.remove('in-practice', 'guided-mode');
+  document.getElementById('practice')?.classList.add('hidden');
+  document.getElementById('intro')?.classList.add('hidden');
+  document.getElementById('garden-cover')?.classList.remove('hidden');
+  document.body.classList.add('in-cover');
+  coverActive = true;
+  const coverSkipEl = document.getElementById('cover-skip-checkbox');
+  if (coverSkipEl) coverSkipEl.checked = skipCover;
+  if (resetPebble) resetCoverPebbleUI();
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+function enterWorkspaceFromCover({ emotion = '', openTool = null, scrollToTop = true } = {}) {
+  dismissCoverSilent();
+  document.getElementById('intro')?.classList.remove('hidden');
+  updateHomeExperience();
+  if (scenarios.length > 0) {
+    explore.refreshCurrentList();
+  }
+  if (emotion) {
+    explore.filterByEmotionFromGuide(emotion);
+    return;
+  }
+  if (openTool === 'challenge') {
+    studentTools.openChallengeModal();
+    return;
+  }
+  if (openTool === 'studio') {
+    studentTools.openStudioModal();
+    return;
+  }
+  if (openTool === 'emotions') {
+    studentTools.openEmotionGuideModal();
+    return;
+  }
+  if (openTool === 'teacher') {
+    openModal('teacher-quickstart-modal');
+    return;
+  }
+  if (scrollToTop) {
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+}
+
+function selectCoverPebble(pebbleKey) {
+  const data = COVER_PEBBLE_DATA[pebbleKey];
+  if (!data) return;
+  if (selectedCoverPebble === pebbleKey) {
+    enterWorkspaceFromCover({ emotion: data.emotion });
+    return;
+  }
+  selectedCoverPebble = pebbleKey;
+  selectedCoverEmotion = data.emotion;
+  const heartEl = document.getElementById('cover-flower-heart');
+  if (heartEl) heartEl.setAttribute('fill', data.heart);
+  const mouthEl = document.getElementById('cover-pot-mouth');
+  if (mouthEl) mouthEl.setAttribute('d', data.mouth);
+  const whisperEl = document.getElementById('cover-whisper');
+  if (whisperEl) whisperEl.textContent = data.msg;
+  document.querySelectorAll('.cover-pebble').forEach(btn => {
+    const isActive = btn.dataset.coverPebble === pebbleKey;
+    btn.classList.toggle('active', isActive);
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  });
+  const enterBtn = document.getElementById('cover-enter-btn');
+  if (enterBtn) enterBtn.textContent = `🌱 ‘#${data.emotion}’ 정원 문 열고 시작하기 →`;
 }
 
 // ===== 음성 읽어주기 (TTS) & 1인 번갈아 역할극 =====
@@ -974,6 +1144,7 @@ function showScenarioObject(scenarioObj) {
   setLastScenarioId(id);
   renderDashboard(true);
 
+  dismissCoverSilent();
   document.body.classList.add('in-practice');
   introEl?.classList.add('hidden');
   document.getElementById('practice').classList.remove('hidden');
@@ -1060,6 +1231,7 @@ function showIntro(skipHashUpdate = false, options = {}) {
     }
   }
   if (teacher.isBoardMode()) teacher.toggleBoardMode(false);
+  dismissCoverSilent();
   document.body.classList.remove('in-practice', 'guided-mode');
   document.getElementById('practice').classList.add('hidden');
   document.getElementById('intro').classList.remove('hidden');
@@ -1107,6 +1279,8 @@ function handleHashRoute() {
 
   const deepMatch = location.hash.match(/^#(studio|challenge|emotions)(?:&|$)/);
   if (deepMatch) {
+    dismissCoverSilent();
+    document.getElementById('intro')?.classList.remove('hidden');
     if (currentScenario) showIntro(true, { skipSave: true });
     const target = deepMatch[1];
     if (target === 'studio') studentTools.openStudioModal();
@@ -1124,6 +1298,8 @@ function handleHashRoute() {
       return;
     }
     try { history.replaceState({ hcEpoch: studentSessionEpoch }, '', `${location.pathname}${location.search}`); } catch {}
+    dismissCoverSilent();
+    document.getElementById('intro')?.classList.remove('hidden');
     showToast('공유 링크가 손상되어 전체 목록으로 이동했어요.');
     return;
   }
@@ -1139,6 +1315,10 @@ function handleHashRoute() {
     if (scenarios.length > 0) {
       try { history.replaceState({ hcEpoch: studentSessionEpoch }, '', `${location.pathname}${location.search}`); } catch {}
       if (currentScenario) showIntro(true);
+      else {
+        dismissCoverSilent();
+        document.getElementById('intro')?.classList.remove('hidden');
+      }
       showToast('요청하신 상황을 찾지 못해 전체 목록으로 이동했어요.');
       return;
     }
@@ -1311,6 +1491,7 @@ function switchToNextStudent() {
   practiceExtras.resetTransient();
   studentTools.resetTransient();
   teacherTools.resetTransient();
+  resetCoverPebbleUI();
 
   stopSpeaking();
   setSettingsOpen(false);
@@ -1622,8 +1803,53 @@ function bindHomeAndSettingsEvents() {
     document.getElementById('explore-section')?.scrollIntoView({ behavior: 'smooth' });
   });
 
+  // v15 포근한 마음 정원 메인 커버 인터랙션
+  document.querySelectorAll('.cover-pebble').forEach(btn => {
+    btn.addEventListener('click', () => selectCoverPebble(btn.dataset.coverPebble));
+  });
+  document.getElementById('cover-enter-btn')?.addEventListener('click', () => {
+    enterWorkspaceFromCover({ emotion: selectedCoverEmotion });
+  });
+  document.getElementById('cover-challenge-btn')?.addEventListener('click', () => {
+    enterWorkspaceFromCover({ openTool: 'challenge' });
+  });
+  document.getElementById('cover-studio-btn')?.addEventListener('click', () => {
+    enterWorkspaceFromCover({ openTool: 'studio' });
+  });
+  document.getElementById('cover-emotion-btn')?.addEventListener('click', () => {
+    enterWorkspaceFromCover({ openTool: 'emotions' });
+  });
+  document.getElementById('cover-teacher-btn')?.addEventListener('click', () => {
+    enterWorkspaceFromCover({ openTool: 'teacher' });
+  });
+  document.getElementById('cover-skip-checkbox')?.addEventListener('change', e => {
+    skipCover = e.target.checked;
+    if (!sessionSharedLock) {
+      persistedSkipCover = skipCover;
+      saveSettings();
+    }
+    showToast(skipCover
+      ? '⚡ 다음부터 바로 연습실로 열도록 저장했어요. (상단 로고·설정에서 언제든 다시 열 수 있어요)'
+      : '🌱 다음에도 포근한 마음 정원 첫 화면으로 맞이할게요.');
+  });
+  document.getElementById('open-cover-btn')?.addEventListener('click', () => {
+    showGardenCover(true);
+  });
+  const headerHomeEl = document.getElementById('header-home-title');
+  headerHomeEl?.addEventListener('click', () => showGardenCover(true));
+  headerHomeEl?.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      showGardenCover(true);
+    }
+  });
+
   document.getElementById('welcome-reopen-btn')?.addEventListener('click', () => {
     welcomeForceOpen = true;
+    if (coverActive) {
+      enterWorkspaceFromCover({ scrollToTop: true });
+      return;
+    }
     if (currentScenario) {
       showIntro(false, { scrollToTop: true });
     } else {

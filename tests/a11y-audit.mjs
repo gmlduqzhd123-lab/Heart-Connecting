@@ -54,40 +54,13 @@ check(validShortcuts, `manifest.webmanifest PWA shortcuts 3종 이상 유효 (${
 const browser = await chromium.launch();
 
 try {
-  // 2. 3종 테마(기본 · 어두운 교실 · 고대비) WCAG AA 텍스트 대비(>= 4.5:1) 점검
+  // 2. 3종 테마(기본 · 어두운 교실 · 고대비) WCAG AA 텍스트 대비(>= 4.5:1) 점검 (커버 + 본 화면 + 연습 화면)
   const themeCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const page = await themeCtx.newPage();
   await page.goto(BASE_URL, { waitUntil: 'load' });
-  await page.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
+  await page.waitForSelector('#garden-cover:not(.hidden)', { timeout: 8000 });
 
-  // 재방문 대시보드 + 교사용 모드 활성화로 모든 주요 UI 요소 노출
-  await page.evaluate(() => {
-    localStorage.setItem('hc_opened', JSON.stringify(['conflict_0001']));
-    localStorage.setItem('hc_completed', JSON.stringify(['conflict_0001']));
-  });
-  await page.reload({ waitUntil: 'load' });
-  await page.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
-  if (!(await page.isChecked('#teacher-mode'))) await page.click('.switch-pill');
-  await page.waitForSelector('#course-grid .course-card', { state: 'visible' });
-
-  // 2-A. 교사용 패널 3그룹 + 7개 커리큘럼 코스 + A1 데스크톱 카테고리 탭 1줄 + 스트릭 14일 위젯 점검
-  const layoutBalance = await page.evaluate(() => {
-    const courses = document.querySelectorAll('#course-grid .course-card').length;
-    const toolGroups = document.querySelectorAll('.teacher-tool-groups .teacher-tool-group').length;
-    const streakDays = document.querySelectorAll('#streak-calendar-row .streak-day').length;
-    const rail = document.getElementById('category-filter');
-    const visibleTabs = [...document.querySelectorAll('#category-filter .filter-btn')]
-      .filter(b => getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().width > 0);
-    const tabRows = new Set(visibleTabs.map(b => Math.round(b.getBoundingClientRect().top))).size;
-    const railOverflow = rail ? rail.scrollWidth - rail.clientWidth : 999;
-    return { courses, toolGroups, streakDays, tabCount: visibleTabs.length, tabRows, railOverflow };
-  });
-  check(layoutBalance.courses === 7, `교사용 학사 일정별 코스 7개(가정·방과 후 포함) 확인 (${layoutBalance.courses}개)`);
-  check(layoutBalance.toolGroups === 3, `교사용 패널 3개 도구 그룹 확인 (${layoutBalance.toolGroups}개)`);
-  check(layoutBalance.streakDays === 14, `대시보드 최근 14일 스티커 달력 셀 14개 확인 (${layoutBalance.streakDays}개)`);
-  check(layoutBalance.tabCount === 10 && layoutBalance.tabRows === 1 && layoutBalance.railOverflow <= 4, `A1 데스크톱 10개 영역 탭 1줄 정렬 (${layoutBalance.tabCount}개 · ${layoutBalance.tabRows}줄 · overflow=${layoutBalance.railOverflow}px)`);
-
-  // 2-B. 3종 테마 대비 측정 함수 (페이지 내부 실행)
+  // 2-0. 3종 테마 대비 측정 함수 (페이지 내부 실행)
   const auditContrastInPage = async (themeLabel, selectors) => {
     return page.evaluate(({ label, sels }) => {
       const parseRgba = (str) => {
@@ -115,9 +88,9 @@ try {
           if (bg[3] >= 0.999) break;
           cur = cur.parentElement;
         }
-        let base = [255, 255, 255, 1];
-        if (document.body.classList.contains('theme-dark')) base = [15, 23, 42, 1];
-        else if (document.body.classList.contains('theme-contrast')) base = [255, 255, 255, 1];
+        let base = [250, 251, 249, 1];
+        if (document.body.classList.contains('theme-dark')) base = [15, 26, 24, 1];
+        else if (document.body.classList.contains('theme-contrast')) base = [0, 0, 0, 1];
         for (let i = layers.length - 1; i >= 0; i--) {
           base = blendOver(layers[i], base);
         }
@@ -162,6 +135,68 @@ try {
     }, { label: themeLabel, sels: selectors });
   };
 
+  const themes = [
+    { cls: null, label: '기본 테마' },
+    { cls: 'theme-dark', label: '어두운 교실' },
+    { cls: 'theme-contrast', label: '고대비' },
+  ];
+
+  // 2-1. v15 포근한 마음 정원 메인 커버 3종 테마 WCAG AA 대비 점검
+  const coverSelectors = [
+    '#welcome-reopen-btn',
+    '#settings-btn',
+    '.ys-chip',
+    '.cover-brand-pill',
+    '.cover-title',
+    '.cover-sub',
+    '#cover-whisper',
+    '.cover-pebble[data-cover-pebble="sad"] .cover-pebble-title',
+    '.cover-pebble[data-cover-pebble="angry"] .cover-pebble-title',
+    '.cover-pebble[data-cover-pebble="sorry"] .cover-pebble-title',
+    '.cover-pebble-sub',
+    '#cover-challenge-btn',
+    '.cover-skip-toggle',
+    '.cover-trust-row span',
+  ];
+  for (const t of themes) {
+    await page.evaluate((cls) => {
+      document.body.classList.remove('theme-dark', 'theme-contrast');
+      if (cls) document.body.classList.add(cls);
+    }, t.cls);
+    await page.waitForTimeout(250);
+    const res = await auditContrastInPage(`${t.label}(커버)`, coverSelectors);
+    check(res.checked >= 10 && res.issues.length === 0, `${t.label} 메인 커버 WCAG AA 대비 점검 (${res.checked}개 검사): ${res.issues.join(' | ')}`);
+  }
+
+  // 기본 테마 복귀 + 재방문 대시보드 + 교사용 모드 활성화로 본 화면 주요 UI 노출
+  await page.evaluate(() => {
+    document.body.classList.remove('theme-dark', 'theme-contrast');
+    localStorage.setItem('hc_opened', JSON.stringify(['conflict_0001']));
+    localStorage.setItem('hc_completed', JSON.stringify(['conflict_0001']));
+    localStorage.setItem('hc_settings', JSON.stringify({ skipCover: true }));
+  });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
+  if (!(await page.isChecked('#teacher-mode'))) await page.click('.switch-pill');
+  await page.waitForSelector('#course-grid .course-card', { state: 'visible' });
+
+  // 2-A. 교사용 패널 3그룹 + 7개 커리큘럼 코스 + A1 데스크톱 카테고리 탭 1줄 + 스트릭 14일 위젯 점검
+  const layoutBalance = await page.evaluate(() => {
+    const courses = document.querySelectorAll('#course-grid .course-card').length;
+    const toolGroups = document.querySelectorAll('.teacher-tool-groups .teacher-tool-group').length;
+    const streakDays = document.querySelectorAll('#streak-calendar-row .streak-day').length;
+    const rail = document.getElementById('category-filter');
+    const visibleTabs = [...document.querySelectorAll('#category-filter .filter-btn')]
+      .filter(b => getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().width > 0);
+    const tabRows = new Set(visibleTabs.map(b => Math.round(b.getBoundingClientRect().top))).size;
+    const railOverflow = rail ? rail.scrollWidth - rail.clientWidth : 999;
+    return { courses, toolGroups, streakDays, tabCount: visibleTabs.length, tabRows, railOverflow };
+  });
+  check(layoutBalance.courses === 7, `교사용 학사 일정별 코스 7개(가정·방과 후 포함) 확인 (${layoutBalance.courses}개)`);
+  check(layoutBalance.toolGroups === 3, `교사용 패널 3개 도구 그룹 확인 (${layoutBalance.toolGroups}개)`);
+  check(layoutBalance.streakDays === 14, `대시보드 최근 14일 스티커 달력 셀 14개 확인 (${layoutBalance.streakDays}개)`);
+  check(layoutBalance.tabCount === 10 && layoutBalance.tabRows === 1 && layoutBalance.railOverflow <= 4, `A1 데스크톱 10개 영역 탭 1줄 정렬 (${layoutBalance.tabCount}개 · ${layoutBalance.tabRows}줄 · overflow=${layoutBalance.railOverflow}px)`);
+
   const introSelectors = [
     '#welcome-reopen-btn',
     '#settings-btn',
@@ -186,12 +221,6 @@ try {
     '.scenario-item .item-title',
     '.scenario-item .item-preview',
     '.ys-credit',
-  ];
-
-  const themes = [
-    { cls: null, label: '기본 테마' },
-    { cls: 'theme-dark', label: '어두운 교실' },
-    { cls: 'theme-contrast', label: '고대비' },
   ];
 
   for (const t of themes) {
@@ -231,11 +260,21 @@ try {
   }
   await themeCtx.close();
 
-  // 3. 320 / 390 / 768 / 1280px 뷰포트 가로 넘침 0px + 모바일 필터 서랍(A2) + 연습 툴바 우측 잘림 0건 검증
+  // 3. 320 / 390 / 768 / 1280px 뷰포트 가로 넘침 0px (커버 + 본 화면 + 연습 화면) + 모바일 필터 서랍(A2) + 연습 툴바 우측 잘림 0건 검증
   for (const width of [320, 390, 768, 1280]) {
     const vpCtx = await browser.newContext({ viewport: { width, height: 844 } });
     const vpPage = await vpCtx.newPage();
     await vpPage.goto(BASE_URL, { waitUntil: 'load' });
+    await vpPage.waitForSelector('#garden-cover:not(.hidden)', { timeout: 8000 });
+
+    const coverOverflow = await vpPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(coverOverflow <= 1, `${width}px 메인 커버 가로 넘침 0px (${coverOverflow}px)`);
+    if (width === 390) {
+      const coverHeaderH = await vpPage.evaluate(() => Math.round(document.querySelector('.header-controls')?.getBoundingClientRect().height || 999));
+      check(coverHeaderH <= 54, `390px 커버 화면 상단 헤더 1줄 유지 (height: ${coverHeaderH}px)`);
+    }
+
+    await vpPage.click('#cover-enter-btn');
     await vpPage.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
 
     const introOverflow = await vpPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

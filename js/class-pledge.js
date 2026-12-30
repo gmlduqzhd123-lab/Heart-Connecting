@@ -130,15 +130,15 @@ export function renderClassPledgeCanvas(data) {
   clean.pledges.forEach((line, idx) => {
     const y = startY + idx * rowGap;
     drawRoundRect(ctx, 112, y, 856, boxH, 24);
-    ctx.fillStyle = idx % 2 === 0 ? '#f4fbf8' : '#fff8fa';
+    ctx.fillStyle = idx % 2 === 0 ? '#f2faf6' : '#fef7f2';
     ctx.fill();
     ctx.lineWidth = 2;
-    ctx.strokeStyle = idx % 2 === 0 ? '#bce4d8' : '#f6cad9';
+    ctx.strokeStyle = idx % 2 === 0 ? '#c3dfd3' : '#ebd1bf';
     ctx.stroke();
 
     ctx.beginPath();
     ctx.arc(164, y + boxH / 2, 26, 0, Math.PI * 2);
-    ctx.fillStyle = idx % 2 === 0 ? '#1f7a68' : '#d94378';
+    ctx.fillStyle = idx % 2 === 0 ? '#1d5b4e' : '#2e8b74';
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.font = `800 26px ${fontStack}`;
@@ -146,7 +146,7 @@ export function renderClassPledgeCanvas(data) {
     ctx.fillText(String(idx + 1), 164, y + boxH / 2 + 9);
     ctx.textAlign = 'left';
 
-    ctx.fillStyle = '#1f2430';
+    ctx.fillStyle = '#1b312b';
     ctx.font = `700 27px ${fontStack}`;
     const trimmed = line.length > 36 ? `${line.slice(0, 35)}…` : line;
     ctx.fillText(trimmed, 212, y + boxH / 2 + 10);

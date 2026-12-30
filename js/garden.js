@@ -3,7 +3,7 @@ import { CATEGORY_ORDER, STORAGE_KEYS, escapeHtml } from './constants.js';
 import { getStorage, setStorage, isMemoryMode } from './storage.js';
 
 const GARDEN_PALETTE = [
-  { cat: '친구 관계', petal: '#ff7aa2', center: '#fde047' },
+  { cat: '친구 관계', petal: '#ee7a9b', center: '#fde047' },
   { cat: '모둠 활동', petal: '#34d399', center: '#fef08a' },
   { cat: '수업 중', petal: '#60a5fa', center: '#fde68a' },
   { cat: '놀이터', petal: '#fbbf24', center: '#fb7185' },
@@ -31,7 +31,7 @@ export function renderMindGarden(scenarios, openedIds, completedIds) {
   const allBloomed = bloomCount >= totalCats;
 
   const rainbowSvg = allBloomed
-    ? `<path d="M32,96 A160,86 0 0,1 352,96" fill="none" stroke="#ff7aa2" stroke-width="5" opacity="0.45"/>
+    ? `<path d="M32,96 A160,86 0 0,1 352,96" fill="none" stroke="#ee7a9b" stroke-width="5" opacity="0.45"/>
        <path d="M40,96 A152,80 0 0,1 344,96" fill="none" stroke="#fbbf24" stroke-width="5" opacity="0.45"/>
        <path d="M48,96 A144,74 0 0,1 336,96" fill="none" stroke="#34d399" stroke-width="5" opacity="0.45"/>
        <path d="M56,96 A136,68 0 0,1 328,96" fill="none" stroke="#60a5fa" stroke-width="5" opacity="0.45"/>`

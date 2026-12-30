@@ -172,9 +172,9 @@ export function renderStudioCardCanvas({ recipient = '소중한 너에게', mess
   if (!ctx) return null;
 
   const bg = ctx.createLinearGradient(0, 0, 1080, 1080);
-  bg.addColorStop(0, '#fff5f8');
-  bg.addColorStop(0.5, '#fefce8');
-  bg.addColorStop(1, '#ecfdf5');
+  bg.addColorStop(0, '#ebf6f1');
+  bg.addColorStop(0.5, '#fafbf9');
+  bg.addColorStop(1, '#fdf2e9');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 1080, 1080);
 
@@ -182,34 +182,34 @@ export function renderStudioCardCanvas({ recipient = '소중한 너에게', mess
   ctx.fillStyle = '#ffffff';
   ctx.fill();
   ctx.lineWidth = 6;
-  ctx.strokeStyle = '#f9a8d4';
+  ctx.strokeStyle = '#9fd0bf';
   ctx.stroke();
 
-  ctx.fillStyle = '#be185d';
+  ctx.fillStyle = '#1d5b4e';
   ctx.font = '700 32px sans-serif';
-  ctx.fillText('💌 마음잇기 AI · 따뜻한 마음 쪽지', 124, 160);
+  ctx.fillText('🌱 마음잇기 AI · 따뜻한 마음 쪽지', 124, 160);
 
-  ctx.fillStyle = '#0f766e';
+  ctx.fillStyle = '#163029';
   ctx.font = '800 48px sans-serif';
   ctx.fillText(`To. ${String(recipient || '소중한 너에게').slice(0, 20)}`, 124, 245);
 
   if (feeling) {
     drawRoundedRect(ctx, 124, 282, 260, 56, 28);
-    ctx.fillStyle = '#fdf2f8';
+    ctx.fillStyle = '#fdf1f5';
     ctx.fill();
-    ctx.fillStyle = '#9d174d';
+    ctx.fillStyle = '#a8345c';
     ctx.font = '700 26px sans-serif';
     ctx.fillText(`💭 내 마음: ${String(feeling).slice(0, 10)}`, 148, 319);
   }
 
   drawRoundedRect(ctx, 124, 376, 832, 460, 32);
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = '#f5faf7';
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = '#e2e8f0';
+  ctx.strokeStyle = '#d6e6de';
   ctx.stroke();
 
-  ctx.fillStyle = '#1e293b';
+  ctx.fillStyle = '#1b312b';
   ctx.font = '700 40px sans-serif';
   const lines = wrapLines(ctx, `“${String(message || '서로 상처 주지 않고 마음을 전해 봐요.').trim()}”`, 740, 7);
   let y = 468;

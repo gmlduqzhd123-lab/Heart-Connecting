@@ -24,7 +24,53 @@ async function runSuite() {
   });
 
   await page.goto(url, { waitUntil: 'load' });
+  await page.waitForSelector('#garden-cover:not(.hidden)', { timeout: 8000 });
+
+  // v15 포근한 마음 정원 메인 커버 E2E (조약돌 반응 → 감정 필터 진입 → 로고 복귀 → 다음부터 바로 열기 영속성)
+  const coverInit = await page.evaluate(() => ({
+    coverVisible: !document.getElementById('garden-cover')?.classList.contains('hidden'),
+    introHidden: Boolean(document.getElementById('intro')?.classList.contains('hidden')),
+    inCoverBody: document.body.classList.contains('in-cover'),
+  }));
+  check(coverInit.coverVisible && coverInit.introHidden && coverInit.inCoverBody, 'v15 첫 방문 시 포근한 마음 정원 메인 커버 노출 및 본 화면 대기');
+
+  await page.click('.cover-pebble[data-cover-pebble="angry"]');
+  const pebbleReact = await page.evaluate(() => ({
+    whisper: document.getElementById('cover-whisper')?.textContent || '',
+    heartFill: document.getElementById('cover-flower-heart')?.getAttribute('fill') || '',
+    enterText: document.getElementById('cover-enter-btn')?.textContent || '',
+    pressed: document.querySelector('.cover-pebble[data-cover-pebble="angry"]')?.getAttribute('aria-pressed'),
+  }));
+  check(
+    pebbleReact.whisper.includes('10초') && pebbleReact.heartFill === '#F29568' && pebbleReact.enterText.includes('#화남') && pebbleReact.pressed === 'true',
+    'v15 커버 감정 조약돌 클릭 시 도자기 캐릭터 표정·하트색·속삭임·진입 버튼 실시간 반응'
+  );
+
+  await page.click('#cover-enter-btn');
   await page.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
+  const afterCoverEnter = await page.evaluate(() => ({
+    coverHidden: Boolean(document.getElementById('garden-cover')?.classList.contains('hidden')),
+    introVisible: !document.getElementById('intro')?.classList.contains('hidden'),
+    emotionPill: document.getElementById('active-emotion-pill')?.textContent || '',
+  }));
+  check(
+    afterCoverEnter.coverHidden && afterCoverEnter.introVisible && afterCoverEnter.emotionPill.includes('화남'),
+    'v15 커버 조약돌 선택 후 정원 문 열기 시 #화남 감정 필터 적용 본 화면 진입'
+  );
+  // 감정 필터 초기화 후 상단 로고 클릭 → 커버 복귀 → '다음부터 바로 연습실로 열기' 영속성 검증
+  const resetBtn = page.locator('#progress-reset-btn');
+  if (await resetBtn.isVisible().catch(() => false)) await resetBtn.click();
+  await page.click('#header-home-title');
+  await page.waitForSelector('#garden-cover:not(.hidden)');
+  await page.check('#cover-skip-checkbox');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
+  const skipPersistOk = await page.evaluate(() => (
+    Boolean(document.getElementById('garden-cover')?.classList.contains('hidden'))
+    && !document.getElementById('intro')?.classList.contains('hidden')
+    && JSON.parse(localStorage.getItem('hc_settings') || '{}').skipCover === true
+  ));
+  check(skipPersistOk, 'v15 상단 로고로 커버 복귀 및 다음부터 바로 연습실로 열기 체크 영속성 유지');
 
   // 초기 웰컴 카드 노출 (첫 방문자)
   check(await page.isVisible('#welcome-card'), '첫 방문 시 웰컴 카드가 보여야 함');
@@ -1458,16 +1504,20 @@ async function runSuite() {
   const sharedPage = await sharedCtx.newPage();
   await sharedPage.addInitScript(() => {
     if (!localStorage.getItem('hc_settings')) {
-      localStorage.setItem('hc_settings', JSON.stringify({ memoryMode: false, themeIndex: 0 }));
+      localStorage.setItem('hc_settings', JSON.stringify({ memoryMode: false, skipCover: true, themeIndex: 0 }));
     }
   });
   await sharedPage.goto(`${url}?shared=1`, { waitUntil: 'load' });
+  await sharedPage.waitForSelector('#garden-cover:not(.hidden)', { timeout: 8000 });
+  const sharedCoverFresh = await sharedPage.isVisible('#garden-cover');
+  await sharedPage.click('#cover-enter-btn');
   await sharedPage.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
   const sharedInitState = await sharedPage.evaluate(() => ({
     bannerVisible: !document.getElementById('shared-device-banner')?.classList.contains('hidden'),
     bannerText: document.getElementById('shared-device-banner')?.textContent || '',
     memChecked: Boolean(document.getElementById('memory-mode')?.checked),
     savedSettingMem: JSON.parse(localStorage.getItem('hc_settings') || '{}').memoryMode,
+    savedSkipCover: JSON.parse(localStorage.getItem('hc_settings') || '{}').skipCover,
   }));
   await sharedPage.click('#scenario-list .scenario-item');
   await sharedPage.waitForSelector('#practice:not(.hidden)');
@@ -1480,19 +1530,19 @@ async function runSuite() {
     return { leakedKeys: keys, savedMemAfter };
   });
   check(
-    sharedInitState.bannerVisible && sharedInitState.bannerText.includes('?shared=1')
-      && sharedInitState.memChecked && sharedInitState.savedSettingMem === false
+    sharedCoverFresh && sharedInitState.bannerVisible && sharedInitState.bannerText.includes('?shared=1')
+      && sharedInitState.memChecked && sharedInitState.savedSettingMem === false && sharedInitState.savedSkipCover === true
       && sharedStorageClean.leakedKeys.length === 0 && sharedStorageClean.savedMemAfter === false,
-    'v14-1 ?shared=1 접속 시 세션 전용 공용 기기 안전 모드 자동 활성화 & 기존 설정 보존'
+    'v14-1 ?shared=1 접속 시 정원 커버 신선 노출 + 세션 전용 공용 기기 안전 모드 자동 활성화 & 기존 설정 보존'
   );
   await sharedCtx.close();
 
-  // v14-7) 📲 PWA shortcuts 딥링크 (#studio · #challenge · #emotions)
+  // v14-7) 📲 PWA shortcuts 딥링크 (#studio · #challenge · #emotions) — 커버 자동 우회
   const linkCtx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
   const linkPage = await linkCtx.newPage();
   await linkPage.goto(`${url}#studio`, { waitUntil: 'load' });
   await linkPage.waitForSelector('#studio-modal:not(.hidden)', { timeout: 8000 });
-  const studioDeepOk = await linkPage.isVisible('#studio-modal');
+  const studioDeepOk = await linkPage.isVisible('#studio-modal') && await linkPage.isHidden('#garden-cover');
   await linkPage.click('#close-studio-modal-btn');
 
   await linkPage.evaluate(() => { location.hash = '#challenge'; });
@@ -1504,7 +1554,7 @@ async function runSuite() {
   await linkPage.waitForSelector('#emotion-guide-modal:not(.hidden)', { timeout: 5000 });
   const emotionsDeepOk = await linkPage.isVisible('#emotion-guide-modal');
   await linkPage.click('#close-emotion-guide-btn');
-  check(studioDeepOk && challengeDeepOk && emotionsDeepOk, 'v14-7 PWA 딥링크 (#studio · #challenge · #emotions) 즉시 모달 실행');
+  check(studioDeepOk && challengeDeepOk && emotionsDeepOk, 'v14-7 PWA 딥링크 (#studio · #challenge · #emotions) 커버 우회 후 즉시 모달 실행');
   await linkCtx.close();
 
   // 2. 네트워크 실패 → 재시도 복구 & 오프라인/온라인 배너 검증
@@ -1520,6 +1570,8 @@ async function runSuite() {
     }
   });
   await netPage.goto(url, { waitUntil: 'load' });
+  await netPage.waitForSelector('#garden-cover:not(.hidden)', { timeout: 8000 });
+  await netPage.click('#cover-enter-btn');
   await netPage.waitForSelector('#retry-scenarios-btn', { timeout: 5000 });
   await netPage.click('#retry-scenarios-btn');
   await netPage.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
@@ -1558,6 +1610,10 @@ async function runSuite() {
     const errs = [];
     rPage.on('pageerror', e => errs.push(e.message));
     await rPage.goto(url, { waitUntil: 'load' });
+    await rPage.waitForSelector('#garden-cover:not(.hidden)', { timeout: 8000 });
+    const coverOv = await rPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    check(coverOv <= 1, `${width}px 정원 메인 커버 가로 넘침 없음 (${coverOv}px)`);
+    await rPage.click('#cover-enter-btn');
     await rPage.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
     const introOv = await rPage.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     check(introOv <= 1, `${width}px 첫 화면 가로 넘침 없음 (${introOv}px)`);
@@ -1602,6 +1658,8 @@ async function runSuite() {
   const rotCtx = await browser.newContext({ viewport: { width: 768, height: 1024 } });
   const rotPage = await rotCtx.newPage();
   await rotPage.goto(url, { waitUntil: 'load' });
+  await rotPage.waitForSelector('#garden-cover:not(.hidden)', { timeout: 8000 });
+  await rotPage.click('#cover-enter-btn');
   await rotPage.waitForSelector('#scenario-list .scenario-item', { timeout: 8000 });
   await rotPage.click('#scenario-list .scenario-item');
   await rotPage.waitForSelector('#practice:not(.hidden)');
